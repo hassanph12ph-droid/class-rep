@@ -2902,8 +2902,7 @@
       </div>
       <!-- Compact Stage Filter Chips -->
       <div id="meeting-stage-filters" class="max-w-3xl mx-auto px-3 pb-2.5 flex items-center gap-1.5 overflow-x-auto no-scrollbar text-[10px] font-extrabold">
-        <button type="button" data-mtg-stage="all" class="px-2.5 py-1 rounded-full bg-amber-400 text-slate-950 shrink-0">الكل</button>
-        <button type="button" data-mtg-stage="المرحلة الأولى" class="px-2.5 py-1 rounded-full bg-white/10 text-white hover:bg-white/20 shrink-0">الأولى</button>
+        <button type="button" data-mtg-stage="المرحلة الأولى" class="px-2.5 py-1 rounded-full bg-amber-400 text-slate-950 shrink-0">الأولى</button>
         <button type="button" data-mtg-stage="المرحلة الثانية" class="px-2.5 py-1 rounded-full bg-white/10 text-white hover:bg-white/20 shrink-0">الثانية</button>
         <button type="button" data-mtg-stage="المرحلة الثالثة" class="px-2.5 py-1 rounded-full bg-white/10 text-white hover:bg-white/20 shrink-0">الثالثة</button>
         <button type="button" data-mtg-stage="المرحلة الرابعة" class="px-2.5 py-1 rounded-full bg-white/10 text-white hover:bg-white/20 shrink-0">الرابعة</button>
@@ -13664,7 +13663,7 @@ ${body}`;
   });
 
   // ============ محادثة الممثلين والمدير لكل كلية (Meeting · اجتماع) ============
-  let meetingUnsub = null, meetingPinUnsub = null, meetingStageFilter = 'all', meetingMsgs = [];
+  let meetingUnsub = null, meetingPinUnsub = null, meetingStageFilter = 'المرحلة الأولى', meetingMsgs = [];
   let meetingPinnedId = '', meetingEditingMsgId = null;
   const myCollegeKey = () => profile ? `${profile.uniId}__${profile.collegeId}` : '';
   const meetingSeenKey = () => `ph_meeting_seen_${myCollegeKey()}`;
@@ -13708,7 +13707,7 @@ ${body}`;
         if (meetingPinnedId === msg.id) await pinDoc.delete().catch(() => {});
         showToast('تم إلغاء تثبيت الرسالة');
       } else {
-        await pinDoc.set({ pinnedId: msg.id, text: `${msg.name || 'ممثل'}: ${msg.text}`, updatedAt: Date.now() }).catch(() => {});
+        await pinDoc.set({ pinnedId: msg.id, text: `${msg.isAdmin ? 'الإدارة' : (msg.name || 'ممثل')}: ${msg.text}`, updatedAt: Date.now() }).catch(() => {});
         showToast('تم تثبيت الرسالة 📌');
       }
     } catch (e) { showToast(errorText(e), 'error'); }
@@ -13741,7 +13740,7 @@ ${body}`;
     const canPin = adminUser;
     const isPinnedNow = !!msg.pinned || meetingPinnedId === msg.id;
 
-    if (sender) sender.textContent = msg.isAdmin ? `${msg.name || 'مدير'} • مدير` : `${msg.name || 'ممثل'}${msg.stage ? ' • ' + msg.stage : ''}`;
+    if (sender) sender.textContent = msg.isAdmin ? 'الإدارة' : `${msg.name || 'ممثل'}${msg.stage ? ' • ' + msg.stage : ''}`;
     if (preview) preview.textContent = msg.text || '';
 
     const btnCls = 'w-full px-4 py-3 rounded-2xl text-right text-sm font-extrabold flex items-center gap-3 transition active:scale-[0.98]';
@@ -13774,12 +13773,10 @@ ${body}`;
   function renderMeetingMessages() {
     const list = $('meeting-messages-list');
     if (!list) return;
-    const filtered = meetingStageFilter === 'all'
-      ? meetingMsgs
-      : meetingMsgs.filter(m => {
-          const tgt = m.targetStage || (m.isAdmin ? 'all' : m.stage);
-          return tgt === 'all' || tgt === meetingStageFilter;
-        });
+    const filtered = meetingMsgs.filter(m => {
+      const tgt = (m.targetStage && m.targetStage !== 'all') ? m.targetStage : (m.stage || 'المرحلة الأولى');
+      return tgt === meetingStageFilter;
+    });
     if (!filtered.length) {
       list.innerHTML = '<div class="text-center text-xs font-bold text-slate-400 py-10">لا توجد رسائل بعد في هذه الغرفة — ابدأ المحادثة مع ممثلي الكلية!</div>';
       return;
@@ -13801,7 +13798,7 @@ ${body}`;
         <div class="flex flex-col ${mine ? 'items-start' : 'items-end'}">
           <div data-mtg-bubble="${escH(m.id)}" style="-webkit-touch-callout:none;-webkit-user-select:none;user-select:none;" class="max-w-[88%] sm:max-w-[78%] rounded-2xl border p-3 shadow-sm space-y-1 transition active:scale-[0.985] cursor-pointer ${bubbleCls}">
             <div class="flex items-center flex-wrap gap-1.5 text-[10px] font-extrabold text-slate-500 dark:text-slate-400">
-              <span class="text-slate-900 dark:text-white">${escH(m.name || 'ممثل')}</span>
+              <span class="text-slate-900 dark:text-white">${escH(isAdminMsg ? 'الإدارة' : (m.name || 'ممثل'))}</span>
               ${isAdminMsg
                 ? '<span class="px-1.5 py-0.5 rounded-full bg-amber-400 text-slate-950 font-black">مدير</span>'
                 : `<span class="px-1.5 py-0.5 rounded-full bg-sky-200/80 dark:bg-sky-900/60 text-sky-900 dark:text-sky-200">${escH(m.stage || '')}${m.section ? ' • ' + escH(m.section) : ''}</span>`}
@@ -13890,6 +13887,14 @@ ${body}`;
     }
     const sub = $('meeting-college-subtitle');
     if (sub) sub.textContent = `${profile.uniName} • ${profile.collegeName}`;
+    if (!isMeetingAdmin() && profile.stage) meetingStageFilter = profile.stage;
+    else if (!meetingStageFilter || meetingStageFilter === 'all') meetingStageFilter = 'المرحلة الأولى';
+    $('meeting-stage-filters')?.querySelectorAll('[data-mtg-stage]').forEach(b => {
+      const act = b.dataset.mtgStage === meetingStageFilter;
+      b.className = act
+        ? 'px-2.5 py-1 rounded-full bg-amber-400 text-slate-950 shrink-0'
+        : 'px-2.5 py-1 rounded-full bg-white/10 text-white hover:bg-white/20 shrink-0';
+    });
     $('meeting-chat-modal')?.classList.remove('hidden');
     try { localStorage.setItem(meetingSeenKey(), String(Date.now())); } catch (_) {}
     $('meeting-unread-badge')?.classList.add('hidden');
@@ -14107,7 +14112,7 @@ ${body}`;
           const orig = meetingMsgs.find(x => x.id === meetingEditingMsgId);
           await db.collection('colleges').doc(myCollegeKey()).collection('meeting_meta').doc('pinned').set({
             pinnedId: meetingEditingMsgId,
-            text: `${orig?.name || 'ممثل'}: ${text}`,
+            text: `${orig?.isAdmin ? 'الإدارة' : (orig?.name || 'ممثل')}: ${text}`,
             updatedAt: Date.now()
           }).catch(() => {});
         }
@@ -14116,11 +14121,11 @@ ${body}`;
       } else {
         await db.collection('colleges').doc(myCollegeKey()).collection('meeting_chat').add({
           uid: auth?.currentUser?.uid || '',
-          name: profile.name || 'ممثل',
+          name: (profile.role === 'admin' || !!window.__isOwner) ? 'الإدارة' : (profile.name || 'ممثل'),
           role: profile.role || 'rep',
           isAdmin: profile.role === 'admin' || !!window.__isOwner,
           stage: profile.stage || '',
-          targetStage: meetingStageFilter || 'all',
+          targetStage: meetingStageFilter || 'المرحلة الأولى',
           section: window.__customSectionName || profile.section || '',
           text,
           pinned: false,
