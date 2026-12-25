@@ -152,10 +152,10 @@
     }
     .animate-fade { animation: fadeIn 0.25s ease-out; }
   </style>
-  <link rel="manifest" href="/manifest.webmanifest">
+  <link rel="manifest" href="./manifest.webmanifest">
   <meta name="theme-color" content="#0d9488">
-  <link rel="apple-touch-icon" href="/icon-192.png">
-  <script>if ('serviceWorker' in navigator) navigator.serviceWorker.register('/sw.js').catch(() => {});</script>
+  <link rel="apple-touch-icon" href="./icon-192.png">
+  <script>if ('serviceWorker' in navigator) navigator.serviceWorker.register('./sw.js').catch(() => {});</script>
   <style>.student-preview #fb-account-box,.student-preview #view-admin,.student-preview #stage-form,.student-preview #stage-list button{display:none!important}body:has(#lecture-studio:not(.hidden)) #owner-uni-banner{display:none!important}</style>
 </head>
 <body class="bg-slate-50 text-slate-900 dark:bg-slate-950 dark:text-slate-100 min-h-screen transition-colors duration-200">
@@ -400,6 +400,15 @@
         <div class="flex flex-wrap items-center gap-2">
           <div id="sch-group-tabs" class="inline-flex bg-white dark:bg-slate-900 p-1 rounded-xl border border-slate-200 dark:border-slate-800 shadow-sm flex-wrap gap-1"></div>
           <button type="button" id="sch-add-group-btn" class="hidden px-3 py-2 rounded-xl bg-sky-600 hover:bg-sky-700 text-white text-xs font-extrabold">+ كروب</button>
+          <label id="sch-upload-media-btn" class="hidden cursor-pointer px-3 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-extrabold inline-flex items-center gap-1.5 shadow-sm transition">
+            <i data-lucide="upload" class="w-4 h-4"></i>
+            <span>رفع صورة / PDF</span>
+            <input type="file" id="sch-upload-file-inp" accept="image/*,application/pdf,.pdf" class="hidden" />
+          </label>
+          <button type="button" id="sch-delete-media-btn" class="hidden px-3 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-extrabold inline-flex items-center gap-1.5 shadow-sm transition">
+            <i data-lucide="trash-2" class="w-4 h-4"></i>
+            <span>حذف الجدول</span>
+          </button>
           <button type="button" id="sch-download-img-btn" class="px-3.5 py-2 rounded-xl bg-brand-600 hover:bg-brand-700 text-white text-xs font-extrabold inline-flex items-center gap-1.5 shadow-sm">
             <i data-lucide="image-down" class="w-4 h-4"></i>
             تحميل كصورة
@@ -460,7 +469,8 @@
       <!-- Rendered Schedule Card -->
       <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-4 sm:p-5 shadow-sm space-y-3">
         <div id="sch-top-note-view" class="hidden rounded-xl bg-sky-50 dark:bg-sky-950/30 border border-sky-200 dark:border-sky-800 p-3 text-xs sm:text-sm font-bold text-sky-900 dark:text-sky-200 whitespace-pre-line"></div>
-        <div class="overflow-x-auto">
+        <div id="sch-media-view" class="hidden space-y-2.5 text-center"></div>
+        <div id="sch-table-wrap" class="overflow-x-auto">
           <table id="sch-custom-table" class="border-collapse mx-auto text-center"></table>
         </div>
         <div id="sch-bottom-note-view" class="hidden rounded-xl bg-amber-50 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-800 p-3 text-xs sm:text-sm font-bold text-amber-900 dark:text-amber-200 whitespace-pre-line"></div>
@@ -3109,9 +3119,16 @@
           </div>
 
           <div class="p-3 rounded-2xl border-2 border-dashed border-sky-300 dark:border-sky-800 bg-sky-50/50 dark:bg-sky-950/20 space-y-2">
-            <label class="block text-xs font-extrabold text-sky-700 dark:text-sky-300">اختر ملفاً للرفع إلى Cloudinary (PDF، صورة، مستند — حد أقصى 10MB للملف)</label>
+            <label id="cdm-upload-label" class="block text-xs font-extrabold text-sky-700 dark:text-sky-300">اختر ملفاً للرفع (PDF، صورة، مستند — حد أقصى 20MB للملف)</label>
             <input id="cdm-up-file" type="file" accept=".pdf,.png,.jpg,.jpeg,.webp,.gif,.doc,.docx,.ppt,.pptx,.xls,.xlsx,.zip,.txt" class="w-full text-xs text-slate-600 dark:text-slate-300 file:ml-3 file:py-2 file:px-3 file:rounded-xl file:border-0 file:bg-sky-600 file:text-white file:text-xs file:font-extrabold hover:file:bg-sky-700 cursor-pointer" />
             <div id="cdm-file-preview" class="hidden text-[11px] font-bold text-slate-700 dark:text-slate-200"></div>
+            <div id="cdm-split-banner" class="hidden p-2.5 rounded-xl bg-amber-50 dark:bg-amber-950/40 border border-amber-300 dark:border-amber-700 space-y-1.5">
+              <p class="text-[11px] font-extrabold text-amber-800 dark:text-amber-200">حجم الملف أكبر من 20 MB — نقترح تقسيم المحاضرة تلقائياً إلى ملفين متكاملين (الجزء 1 + الجزء 2) لسهولة الرفع والفتح.</p>
+              <label class="flex items-center gap-2 text-[11px] font-bold text-amber-900 dark:text-amber-100 cursor-pointer select-none">
+                <input id="cdm-auto-split" type="checkbox" checked class="w-4 h-4 accent-amber-600 rounded" />
+                <span>تقسيم المحاضرة تلقائياً ورفع الملفين معاً (الجزء 1 يكمّل الجزء 2)</span>
+              </label>
+            </div>
           </div>
 
           <div>
@@ -4003,7 +4020,7 @@
       }
     });
 
-    document.getElementById('admin-add-lecture-form').addEventListener('submit', (e) => {
+    document.getElementById('admin-add-lecture-form').addEventListener('submit', async (e) => {
       e.preventDefault();
       const title = document.getElementById('adm-lec-title').value.trim();
       const subject = document.getElementById('adm-lec-subject').value.trim();
@@ -4013,6 +4030,52 @@
       const rawContent = document.getElementById('adm-lec-content').value.trim();
 
       if (pendingAdminPdf) {
+        if (pendingAdminPdf.file && pendingAdminPdf.file.size > 20 * 1024 * 1024 && window.__splitPdfIntoTwoParts) {
+          const wantSplit = confirm('حجم ملف PDF أكبر من 20 MB.\nهل تريد تقسيم المحاضرة تلقائياً إلى ملفين متكاملين (الجزء 1 + الجزء 2) ورفعهما معاً؟');
+          if (wantSplit) {
+            try {
+              showToast('جاري تقسيم المحاضرة إلى جزأين...', 'info');
+              const parts = await window.__splitPdfIntoTwoParts(pendingAdminPdf.file);
+              const firstId = 'lec-pdf-' + (Date.now() + 1);
+              const baseTags = pendingAdminPdf.extractedTags || [];
+              const baseTexts = pendingAdminPdf.pageTexts || [];
+              const ordered = [parts[1], parts[0]]; // unshift Part 2 then Part 1 so Part 1 sits on top
+              const persistJobs = [];
+              for (const part of ordered) {
+                const pId = part.partNum === 1 ? firstId : ('lec-pdf-' + Date.now() + '_p2');
+                const pSlides = Array.from({ length: part.toPage - part.fromPage + 1 }, (_, i) => ({
+                  heading: `صفحة ${part.fromPage + i}`,
+                  tag: baseTags[part.fromPage - 1 + i] || `ص ${part.fromPage + i}`,
+                  pdfPageNum: i + 1
+                }));
+                state.lectures.unshift({
+                  id: pId,
+                  title: `${title} — الجزء ${part.partNum} (ص ${part.fromPage}–${part.toPage})`,
+                  subject,
+                  doctor,
+                  type,
+                  date,
+                  isPdfSession: true,
+                  isTextPdf: !!pendingAdminPdf.isTextPdf,
+                  slides: pSlides
+                });
+                const pTexts = baseTexts.slice(part.fromPage - 1, part.toPage);
+                persistJobs.push(persistPdf(pId, part.file, pTexts, !!pendingAdminPdf.isTextPdf));
+              }
+              await Promise.all(persistJobs);
+              saveState();
+              window.__cloudPush?.();
+              resetAdminPdfPicker();
+              e.target.reset();
+              renderAll();
+              showToast('تم تقسيم المحاضرة إلى جزأين (1 و 2) وجاري رفعهما للطلبة ✓');
+              return;
+            } catch (err) {
+              showToast(err?.message || 'تعذّر تقسيم ملف PDF', 'error');
+              return;
+            }
+          }
+        }
         const lecId = 'lec-pdf-' + Date.now();
         pdfMemoryStore[lecId] = {
           pdfDoc: pendingAdminPdf.pdfDoc,
@@ -4823,6 +4886,51 @@
           showToast('مكتبة قراءة PDF غير متوفرة حالياً، تحقق من الإنترنت.', 'error');
           e.target.value = '';
           return;
+        }
+        if (file.size > 20 * 1024 * 1024 && window.__splitPdfIntoTwoParts) {
+          const wantSplit = confirm('حجم ملف PDF أكبر من 20 MB.\nهل تريد تقسيم المحاضرة تلقائياً إلى ملفين متكاملين (الجزء 1 + الجزء 2) ورفعهما معاً؟');
+          if (wantSplit) {
+            try {
+              showToast('جاري تقسيم المحاضرة إلى جزأين...', 'info');
+              const parts = await window.__splitPdfIntoTwoParts(file);
+              const baseTitle = file.name.replace(/\.pdf$/i, '');
+              const persistJobs = [];
+              let part1Id = null;
+              for (const part of [parts[1], parts[0]]) {
+                const pId = 'lec-pdf-' + Date.now() + '_p' + part.partNum;
+                if (part.partNum === 1) part1Id = pId;
+                const pSlides = Array.from({ length: part.toPage - part.fromPage + 1 }, (_, i) => ({
+                  heading: `صفحة ${part.fromPage + i}`,
+                  tag: `ص ${part.fromPage + i}`,
+                  pdfPageNum: i + 1
+                }));
+                state.lectures.unshift({
+                  id: pId,
+                  title: `${baseTitle} — الجزء ${part.partNum} (ص ${part.fromPage}–${part.toPage})`,
+                  subject: 'محاضرة PDF',
+                  doctor: 'نسخة محاضرة أصلية',
+                  type: 'عملي',
+                  isPdfSession: true,
+                  isTextPdf: true,
+                  date: todayStr(),
+                  slides: pSlides
+                });
+                persistJobs.push(persistPdf(pId, part.file, [], true));
+              }
+              await Promise.all(persistJobs);
+              saveState();
+              window.__cloudPush?.();
+              renderAll();
+              if (part1Id) openLectureStudio(part1Id);
+              showToast('تم تقسيم المحاضرة إلى جزأين (1 و 2) وجاري رفعهما للطلبة ✓');
+              e.target.value = '';
+              return;
+            } catch (err) {
+              showToast(err?.message || 'تعذّر تقسيم ملف PDF', 'error');
+              e.target.value = '';
+              return;
+            }
+          }
         }
         showToast('جاري قراءة ملف PDF وتجهيز الصفحات...', 'info');
         try {
@@ -9656,10 +9764,56 @@ ${body}`;
         }));
       }
 
-      document.getElementById('sch-add-group-btn')?.classList.toggle('hidden', !isAdminUnlocked);
-      document.getElementById('sch-admin-toolbar')?.classList.toggle('hidden', !isAdminUnlocked);
-
       const tbl = getActiveSchTable();
+      const hasMedia = !!(tbl && tbl.mediaUrl);
+      document.getElementById('sch-add-group-btn')?.classList.toggle('hidden', !isAdminUnlocked);
+      document.getElementById('sch-upload-media-btn')?.classList.toggle('hidden', !isAdminUnlocked);
+      document.getElementById('sch-delete-media-btn')?.classList.toggle('hidden', !(isAdminUnlocked && hasMedia));
+      document.getElementById('sch-admin-toolbar')?.classList.toggle('hidden', !isAdminUnlocked || hasMedia);
+      document.getElementById('sch-download-img-btn')?.classList.toggle('hidden', hasMedia);
+
+      const mediaView = document.getElementById('sch-media-view');
+      const tableWrap = document.getElementById('sch-table-wrap');
+      if (mediaView) {
+        if (hasMedia) {
+          const isPdf = tbl.mediaType === 'pdf' || String(tbl.mediaName || '').toLowerCase().endsWith('.pdf');
+          if (isPdf) {
+            mediaView.innerHTML = `
+              <div class="p-4 rounded-2xl bg-slate-50 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-700 space-y-3">
+                <p class="text-sm font-extrabold text-slate-800 dark:text-slate-100 en-text truncate">${escH(tbl.mediaName || 'جدول الدوام.pdf')}</p>
+                <div class="flex flex-wrap items-center justify-center gap-2">
+                  <a href="${escH(tbl.mediaUrl)}" target="_blank" rel="noopener" class="px-4 py-2 rounded-xl bg-brand-600 hover:bg-brand-700 text-white text-xs font-extrabold inline-flex items-center gap-1.5 shadow-sm">
+                    <i data-lucide="external-link" class="w-4 h-4"></i>
+                    <span>فتح الجدول (PDF)</span>
+                  </a>
+                  <a href="${escH(tbl.mediaUrl)}" download="${escH(tbl.mediaName || 'schedule.pdf')}" class="px-4 py-2 rounded-xl bg-slate-200 hover:bg-slate-300 dark:bg-slate-700 dark:hover:bg-slate-600 text-slate-800 dark:text-white text-xs font-extrabold inline-flex items-center gap-1.5">
+                    <i data-lucide="download" class="w-4 h-4"></i>
+                    <span>تحميل</span>
+                  </a>
+                </div>
+              </div>`;
+          } else {
+            mediaView.innerHTML = `
+              <div class="space-y-2">
+                <a href="${escH(tbl.mediaUrl)}" target="_blank" rel="noopener" class="block">
+                  <img src="${escH(tbl.mediaUrl)}" alt="جدول الدوام — كروب ${escH(activeSchGroup)}" class="max-w-full mx-auto rounded-xl border border-slate-200 dark:border-slate-700 shadow-sm" />
+                </a>
+                <div class="flex items-center justify-center gap-2 pt-1">
+                  <a href="${escH(tbl.mediaUrl)}" target="_blank" rel="noopener" class="px-3 py-1.5 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 text-xs font-bold inline-flex items-center gap-1.5">
+                    <i data-lucide="maximize-2" class="w-3.5 h-3.5"></i>
+                    <span>عرض بالحجم الكامل</span>
+                  </a>
+                </div>
+              </div>`;
+          }
+          mediaView.classList.remove('hidden');
+          tableWrap?.classList.add('hidden');
+        } else {
+          mediaView.innerHTML = '';
+          mediaView.classList.add('hidden');
+          tableWrap?.classList.remove('hidden');
+        }
+      }
       const topV = document.getElementById('sch-top-note-view');
       const botV = document.getElementById('sch-bottom-note-view');
       if (topV) {
@@ -9714,6 +9868,50 @@ ${body}`;
     }
 
     // Toolbar actions
+    document.getElementById('sch-upload-file-inp')?.addEventListener('change', async (e) => {
+      const file = e.target.files?.[0];
+      if (!file) return;
+      if (!isAdminUnlocked) { e.target.value = ''; return showToast('هذه الميزة للممثل والمدير فقط', 'error'); }
+      const isPdf = (file.type || '').includes('pdf') || file.name.toLowerCase().endsWith('.pdf');
+      const isImg = (file.type || '').startsWith('image/');
+      if (!isPdf && !isImg) { e.target.value = ''; return showToast('اختار صورة أو ملف PDF للجدول', 'error'); }
+      showToast('جاري رفع الجدول...', 'info');
+      try {
+        let url = '';
+        if (window.__uploadScheduleMedia) {
+          url = await window.__uploadScheduleMedia(file, file.name);
+        } else {
+          throw new Error('إعدادات التخزين غير جاهزة بعد');
+        }
+        const tbl = getActiveSchTable();
+        tbl.mediaUrl = url;
+        tbl.mediaType = isPdf ? 'pdf' : 'image';
+        tbl.mediaName = file.name;
+        saveState();
+        renderCustomSchedule();
+        if (window.lucide) lucide.createIcons();
+        showToast('تم رفع الجدول وحفظه للطلبة ✓');
+      } catch (err) {
+        showToast(err?.message || 'تعذّر رفع الجدول', 'error');
+      } finally {
+        e.target.value = '';
+      }
+    });
+
+    document.getElementById('sch-delete-media-btn')?.addEventListener('click', () => {
+      if (!isAdminUnlocked) return;
+      openConfirm('حذف الجدول المرفوع', 'هل تريد حذف صورة / ملف الجدول المرفوع والرجوع للجدول العادي؟', () => {
+        const tbl = getActiveSchTable();
+        delete tbl.mediaUrl;
+        delete tbl.mediaType;
+        delete tbl.mediaName;
+        saveState();
+        renderCustomSchedule();
+        if (window.lucide) lucide.createIcons();
+        showToast('تم حذف الجدول المرفوع');
+      });
+    });
+
     document.getElementById('sch-add-group-btn')?.addEventListener('click', () => {
       let modal = document.getElementById('sch-add-group-modal');
       if (!modal) {
@@ -11566,6 +11764,7 @@ ${body}`;
     return changed;
   }
 
+  window.__uploadScheduleMedia = uploadToCloudinary;
   function stopCloud() { cloudSubs.forEach(f => f()); cloudSubs = []; }
 
   function startExtras(staff, uid) {
@@ -12556,13 +12755,71 @@ ${body}`;
       showToast('تم حفظ إعدادات Cloudinary بنجاح');
     } catch (e) { fail(e); }
   });
+  const CDM_SOFT_LIMIT = 20 * 1024 * 1024;
+  function loadPdfLibOnce() {
+    if (window.PDFLib) return Promise.resolve(window.PDFLib);
+    return new Promise((resolve, reject) => {
+      const s = document.createElement('script');
+      s.src = 'https://cdn.jsdelivr.net/npm/pdf-lib@1.17.1/dist/pdf-lib.min.js';
+      s.onload = () => window.PDFLib ? resolve(window.PDFLib) : reject(new Error('pdf-lib failed'));
+      s.onerror = () => reject(new Error('تعذّر تحميل أداة تقسيم PDF — تحقق من الإنترنت'));
+      document.head.appendChild(s);
+    });
+  }
+
+  async function splitPdfIntoTwoParts(file) {
+    const PDFLib = await loadPdfLibOnce();
+    const srcBytes = await file.arrayBuffer();
+    const srcDoc = await PDFLib.PDFDocument.load(srcBytes, { ignoreEncryption: true });
+    const total = srcDoc.getPageCount();
+    if (total < 2) {
+      throw new Error('ملف PDF يحتوي صفحة واحدة فقط ولا يمكن تقسيمه — يرجى ضغطه أولاً.');
+    }
+    const mid = Math.ceil(total / 2);
+    const baseName = file.name.replace(/\.pdf$/i, '');
+
+    const makePart = async (fromIdx, toIdx, partNum) => {
+      const out = await PDFLib.PDFDocument.create();
+      const indices = [];
+      for (let i = fromIdx; i < toIdx; i++) indices.push(i);
+      const copied = await out.copyPages(srcDoc, indices);
+      copied.forEach(p => out.addPage(p));
+      const pdfBytes = await out.save();
+      const partName = `${baseName}_part${partNum}.pdf`;
+      const partFile = new File([pdfBytes], partName, { type: 'application/pdf' });
+      return { file: partFile, fromPage: fromIdx + 1, toPage: toIdx, totalPages: total, partNum };
+    };
+
+    const p1 = await makePart(0, mid, 1);
+    const p2 = await makePart(mid, total, 2);
+    return [p1, p2];
+  }
+  window.__splitPdfIntoTwoParts = splitPdfIntoTwoParts;
+
   $('cdm-up-file')?.addEventListener('change', () => {
     const f = $('cdm-up-file').files?.[0];
     const prev = $('cdm-file-preview');
+    const splitBanner = $('cdm-split-banner');
+    const autoSplitChk = $('cdm-auto-split');
     if (!prev) return;
-    if (!f) { prev.classList.add('hidden'); return; }
-    const tooBig = f.size > 10 * 1024 * 1024;
-    prev.textContent = `الملف المختار: ${f.name} — الحجم: ${formatStorageBytes(f.size)} ${tooBig ? '⚠️ يتجاوز 10 MB' : '✓ جاهز للرفع'}`;
+    if (!f) {
+      prev.classList.add('hidden');
+      splitBanner?.classList.add('hidden');
+      return;
+    }
+    const isPdf = (f.type || '').includes('pdf') || f.name.toLowerCase().endsWith('.pdf');
+    const over20 = f.size > CDM_SOFT_LIMIT;
+    if (over20 && isPdf) {
+      prev.textContent = `الملف المختار: ${f.name} — الحجم: ${formatStorageBytes(f.size)} (أكبر من 20 MB)`;
+      splitBanner?.classList.remove('hidden');
+      if (autoSplitChk) autoSplitChk.checked = true;
+    } else if (over20) {
+      prev.textContent = `الملف المختار: ${f.name} — الحجم: ${formatStorageBytes(f.size)} ⚠️ يتجاوز 20 MB (حوّله إلى PDF لتقسيمه تلقائياً أو اضغطه)`;
+      splitBanner?.classList.add('hidden');
+    } else {
+      prev.textContent = `الملف المختار: ${f.name} — الحجم: ${formatStorageBytes(f.size)} ✓ جاهز للرفع`;
+      splitBanner?.classList.add('hidden');
+    }
     prev.classList.remove('hidden');
   });
   $('cdm-search')?.addEventListener('input', renderCdmUploadsList);
@@ -12595,80 +12852,99 @@ ${body}`;
 
     submitBtn.disabled = true;
     try {
-      let url = manualUrl;
-      let bytes = 0;
-      let format = '';
-      let publicId = '';
-      let resourceType = 'link';
-      let fileName = title;
+      const provLabel = getActiveStorageProvider() === 'r2' ? 'Cloudflare R2' : 'Cloudinary';
+      const isPdfFile = file && ((file.type || '').includes('pdf') || file.name.toLowerCase().endsWith('.pdf'));
+      const shouldSplit = file && isPdfFile && file.size > CDM_SOFT_LIMIT && $('cdm-auto-split')?.checked;
 
-      if (file) {
-        progWrap.classList.remove('hidden');
-        progLbl.textContent = 'جاري الرفع إلى Cloudinary...';
-        progBar.style.width = '0%';
-        progPct.textContent = '0%';
-        const res = await uploadFileWithProgress(file, pct => {
-          progBar.style.width = pct + '%';
-          progPct.textContent = pct + '%';
-        }, uniId);
-        url = res.secure_url;
-        bytes = res.bytes || file.size || 0;
-        format = res.format || '';
-        publicId = res.public_id || '';
-        resourceType = res.resource_type || 'auto';
-        fileName = file.name;
-        var uploadedProvider = res.provider || getActiveStorageProvider() || 'cloudinary';
-      }
+      // Helper to upload one item (either full file, split part, or manual link) and optionally link to lectures
+      const uploadAndSaveOne = async (upFile, itemTitle, partLabel) => {
+        let url = manualUrl;
+        let bytes = 0;
+        let format = '';
+        let publicId = '';
+        let resourceType = 'link';
+        let fileName = itemTitle;
+        let uploadedProvider = 'link';
 
-      progLbl.textContent = 'جاري الربط بقاعدة البيانات...';
-      const savedItem = await recordUniStorageStat(uniId, bytes, 1, {
-        title, category, subject, url, format, publicId, resourceType, provider: (typeof uploadedProvider !== 'undefined' ? uploadedProvider : 'link'),
-        collegeId: col.id, collegeName: col.name, stage, section, fileName,
-        linkedToLecture: linkLecture
-      });
-
-      // If checked, also push directly into that batch's lectures list in Firestore
-      if (linkLecture && db && url) {
-        const batchKey = `${uniId}__${col.id}__${stage}__${section}`;
-        const lecRef = db.collection('batches').doc(batchKey).collection('data').doc('lectures');
-        try {
-          const snap = await lecRef.get();
-          let lectures = [];
-          if (snap.exists && snap.data()?.json) {
-            try { lectures = JSON.parse(snap.data().json) || []; } catch (_) { lectures = []; }
-          }
-          const newLec = {
-            id: 'lec_cld_' + Date.now(),
-            title,
-            subject: subject || category,
-            doctor: profile?.name || 'إدارة المنصة',
-            type: category.includes('عملي') ? 'عملي' : 'نظري',
-            date: new Date().toISOString().slice(0, 10),
-            isPdfSession: format === 'pdf' || (fileName || '').toLowerCase().endsWith('.pdf') || category === 'محاضرة PDF',
-            pdfUrl: url,
-            slides: [],
-            bytes
-          };
-          lectures.unshift(newLec);
-          await lecRef.set({ json: JSON.stringify(lectures) });
-          // If admin is currently inside that exact batch, update live state immediately
-          if (batchKey === myBatch() && Array.isArray(state.lectures)) {
-            state.lectures.unshift(newLec);
-            saveState();
-            renderAll();
-          }
-        } catch (e) {
-          console.warn('Could not link to lectures:', e);
+        if (upFile) {
+          progWrap.classList.remove('hidden');
+          progLbl.textContent = partLabel ? `جاري رفع ${partLabel} إلى ${provLabel}...` : `جاري الرفع إلى ${provLabel}...`;
+          progBar.style.width = '0%';
+          progPct.textContent = '0%';
+          const res = await uploadFileWithProgress(upFile, pct => {
+            progBar.style.width = pct + '%';
+            progPct.textContent = pct + '%';
+          }, uniId);
+          url = res.secure_url;
+          bytes = res.bytes || upFile.size || 0;
+          format = res.format || '';
+          publicId = res.public_id || '';
+          resourceType = res.resource_type || 'auto';
+          fileName = upFile.name;
+          uploadedProvider = res.provider || getActiveStorageProvider() || 'r2';
         }
+
+        progLbl.textContent = partLabel ? `جاري حفظ ${partLabel} بقاعدة البيانات...` : 'جاري الربط بقاعدة البيانات...';
+        const savedItem = await recordUniStorageStat(uniId, bytes, 1, {
+          title: itemTitle, category, subject, url, format, publicId, resourceType, provider: uploadedProvider,
+          collegeId: col.id, collegeName: col.name, stage, section, fileName,
+          linkedToLecture: linkLecture
+        });
+
+        if (linkLecture && db && url) {
+          const batchKey = `${uniId}__${col.id}__${stage}__${section}`;
+          const lecRef = db.collection('batches').doc(batchKey).collection('data').doc('lectures');
+          try {
+            const snap = await lecRef.get();
+            let lectures = [];
+            if (snap.exists && snap.data()?.json) {
+              try { lectures = JSON.parse(snap.data().json) || []; } catch (_) { lectures = []; }
+            }
+            const newLec = {
+              id: 'lec_cld_' + Date.now() + '_' + Math.floor(Math.random() * 1000),
+              title: itemTitle,
+              subject: subject || category,
+              doctor: profile?.name || 'إدارة المنصة',
+              type: category.includes('عملي') ? 'عملي' : 'نظري',
+              date: new Date().toISOString().slice(0, 10),
+              isPdfSession: format === 'pdf' || (fileName || '').toLowerCase().endsWith('.pdf') || category === 'محاضرة PDF',
+              pdfUrl: url,
+              slides: [],
+              bytes
+            };
+            lectures.unshift(newLec);
+            await lecRef.set({ json: JSON.stringify(lectures) });
+            if (batchKey === myBatch() && Array.isArray(state.lectures)) {
+              state.lectures.unshift(newLec);
+              saveState();
+              renderAll();
+            }
+          } catch (e) {
+            console.warn('Could not link to lectures:', e);
+          }
+        }
+        if (savedItem) cdmCurrentUploads.unshift(savedItem);
+      };
+
+      if (shouldSplit) {
+        progWrap.classList.remove('hidden');
+        progLbl.textContent = 'جاري تقسيم ملف PDF إلى جزأين متكاملين...';
+        progBar.style.width = '15%';
+        progPct.textContent = '...';
+        const parts = await splitPdfIntoTwoParts(file);
+        // Upload Part 2 first so Part 1 sits at the very top of lectures after unshift
+        await uploadAndSaveOne(parts[1].file, `${title} — الجزء 2 (ص ${parts[1].fromPage}–${parts[1].toPage})`, 'الجزء 2');
+        await uploadAndSaveOne(parts[0].file, `${title} — الجزء 1 (ص ${parts[0].fromPage}–${parts[0].toPage})`, 'الجزء 1');
+        showToast('تم تقسيم المحاضرة ورفع الجزأين (1 و 2) بنجاح ✓');
+      } else {
+        await uploadAndSaveOne(file, title, '');
       }
 
-      if (savedItem) {
-        cdmCurrentUploads.unshift(savedItem);
-      }
       renderCdmStorageBar();
       renderCdmUploadsList();
       ev.target.reset();
       $('cdm-file-preview')?.classList.add('hidden');
+      $('cdm-split-banner')?.classList.add('hidden');
       showToast('تم رفع الملف وحفظ البيانات وتحديث شريط التخزين ✓');
     } catch (e) {
       showToast(e.message || 'حدث خطأ أثناء الرفع', 'error');
