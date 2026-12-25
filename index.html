@@ -156,7 +156,7 @@
   <meta name="theme-color" content="#0d9488">
   <link rel="apple-touch-icon" href="./icon-192.png">
   <script>if ('serviceWorker' in navigator) navigator.serviceWorker.register('./sw.js').catch(() => {});</script>
-  <style>.student-preview #fb-account-box,.student-preview #view-admin,.student-preview #stage-form,.student-preview #stage-list button{display:none!important}body:has(#lecture-studio:not(.hidden)) #owner-uni-banner{display:none!important}</style>
+  <style>.student-preview #fb-account-box,.student-preview #view-admin,.student-preview #stage-form,.student-preview #stage-list button{display:none!important}body:has(#lecture-studio:not(.hidden)) #owner-uni-banner,body:has(#lecture-studio:not(.hidden)) #student-reps-pill{display:none!important}</style>
 </head>
 <body class="bg-slate-50 text-slate-900 dark:bg-slate-950 dark:text-slate-100 min-h-screen transition-colors duration-200">
   <!-- يغطي المحتوى من أول لحظة حتى يتم التحقق من تسجيل الدخول -->
@@ -941,9 +941,21 @@
               </button>
             </div>
 
-            <div class="grid grid-cols-3 gap-3">
+            <div class="grid grid-cols-2 sm:grid-cols-3 gap-3">
+              <!-- Tile 8: Meeting · اجتماع (محادثة المدير وممثلي الكلية) -->
+              <button type="button" id="open-meeting-chat-btn" class="relative bg-gradient-to-l from-indigo-900 to-slate-900 text-white rounded-2xl border border-indigo-700/60 hover:border-amber-400 p-3.5 shadow-sm transition flex flex-col items-center justify-center text-center gap-2 active:scale-95">
+                <span id="meeting-unread-badge" class="hidden absolute top-2 left-2 min-w-[20px] h-5 px-1.5 rounded-full bg-rose-500 text-white text-[10px] font-black inline-flex items-center justify-center en-text">0</span>
+                <div class="w-11 h-11 sm:w-12 sm:h-12 rounded-2xl bg-amber-400/20 text-amber-300 flex items-center justify-center shrink-0">
+                  <i data-lucide="video" class="w-6 h-6"></i>
+                </div>
+                <div class="space-y-0.5">
+                  <span class="block text-xs font-black leading-tight">Meeting · اجتماع</span>
+                  <span class="block text-[10px] text-indigo-200 leading-tight">ممثلو الكلية والمدير</span>
+                </div>
+              </button>
+
               <!-- Tile 7: الطلبة (حسابات، أرقام، توزيع، مراسلة وأكواد واتساب) -->
-              <button type="button" data-admin-section="students" class="relative col-span-3 sm:col-span-1 bg-white dark:bg-slate-900 rounded-2xl border border-cyan-200 dark:border-cyan-900/60 hover:border-cyan-500 p-3.5 shadow-sm transition flex flex-row sm:flex-col items-center justify-center text-center gap-2.5 sm:gap-2 active:scale-95">
+              <button type="button" data-admin-section="students" class="relative bg-white dark:bg-slate-900 rounded-2xl border border-cyan-200 dark:border-cyan-900/60 hover:border-cyan-500 p-3.5 shadow-sm transition flex flex-col items-center justify-center text-center gap-2 active:scale-95">
                 <span id="admin-hub-students-badge" class="hidden absolute top-2 left-2 text-[10px] font-extrabold px-1.5 py-0.5 rounded-full bg-amber-100 text-amber-800 dark:bg-amber-900/60 dark:text-amber-300 en-text">0</span>
                 <div class="w-11 h-11 sm:w-12 sm:h-12 rounded-2xl bg-cyan-50 dark:bg-cyan-950/50 text-cyan-600 dark:text-cyan-400 flex items-center justify-center shrink-0">
                   <i data-lucide="contact-round" class="w-6 h-6"></i>
@@ -1777,19 +1789,37 @@
       </div>
     </div>
 
-    <!-- Floating Exit Fullscreen Button (visible ONLY in fullscreen mode) -->
-    <button type="button" id="studio-exit-fs-btn" class="hidden fixed top-3 left-3 z-[56] px-2.5 py-1.5 rounded-xl bg-slate-900/80 hover:bg-slate-900 text-white text-[11px] font-bold backdrop-blur shadow-lg inline-flex items-center gap-1" title="خروج من ملء الشاشة">
-      <i data-lucide="minimize-2" class="w-3.5 h-3.5"></i>
-      <span>خروج</span>
-    </button>
+    <!-- Unified Sleek Fullscreen Top Bar (auto-hides when idle, appears on tap!) -->
+    <div id="studio-fs-topbar" class="hidden fixed top-0 inset-x-0 z-[58] bg-slate-950/88 backdrop-blur-md text-white border-b border-white/10 px-2 py-2 transition-opacity duration-300" dir="rtl">
+      <div class="max-w-4xl mx-auto flex items-center justify-between gap-1.5 text-[11px] font-extrabold">
+        <div class="flex items-center gap-1.5 shrink-0">
+          <button type="button" id="studio-exit-fs-btn" class="px-2.5 py-1.5 rounded-xl bg-rose-600/90 hover:bg-rose-600 text-white inline-flex items-center gap-1" title="خروج من ملء الشاشة">
+            <i data-lucide="minimize-2" class="w-3.5 h-3.5"></i>
+            <span>خروج</span>
+          </button>
+          <button type="button" id="studio-fs-tools-btn" class="px-2.5 py-1.5 rounded-xl bg-white/15 hover:bg-white/25 text-white inline-flex items-center gap-1" title="الأدوات">
+            <i data-lucide="sliders-horizontal" class="w-3.5 h-3.5"></i>
+            <span>الأدوات</span>
+          </button>
+        </div>
 
-    <!-- Fullscreen Side Navigation Arrows (Right = Next, Left = Previous) -->
-    <button type="button" id="studio-fs-next-btn" aria-label="الصفحة التالية" class="hidden fixed right-1.5 sm:right-3 top-1/2 -translate-y-1/2 z-[54] w-11 h-16 sm:w-12 sm:h-20 rounded-2xl bg-slate-900/35 hover:bg-slate-900/55 active:bg-slate-900/70 text-white backdrop-blur-xs shadow-lg items-center justify-center transition">
-      <i data-lucide="chevron-right" class="w-7 h-7"></i>
-    </button>
-    <button type="button" id="studio-fs-prev-btn" aria-label="الصفحة السابقة" class="hidden fixed left-1.5 sm:left-3 top-1/2 -translate-y-1/2 z-[54] w-11 h-16 sm:w-12 sm:h-20 rounded-2xl bg-slate-900/35 hover:bg-slate-900/55 active:bg-slate-900/70 text-white backdrop-blur-xs shadow-lg items-center justify-center transition">
-      <i data-lucide="chevron-left" class="w-7 h-7"></i>
-    </button>
+        <div class="flex items-center gap-1 bg-white/10 rounded-xl px-1 py-0.5 shrink-0">
+          <button type="button" id="studio-fs-prev-btn" aria-label="الصفحة السابقة" class="p-1.5 rounded-lg hover:bg-white/20 active:bg-white/30">
+            <i data-lucide="chevron-right" class="w-4 h-4"></i>
+          </button>
+          <span id="studio-fs-page-ind" class="px-1.5 en-text text-[11px] min-w-[44px] text-center">1 / 1</span>
+          <button type="button" id="studio-fs-next-btn" aria-label="الصفحة التالية" class="p-1.5 rounded-lg hover:bg-white/20 active:bg-white/30">
+            <i data-lucide="chevron-left" class="w-4 h-4"></i>
+          </button>
+        </div>
+
+        <div class="flex items-center gap-1 bg-white/10 rounded-xl px-1 py-0.5 shrink-0">
+          <button type="button" id="studio-fs-zoom-out" class="px-2 py-1 rounded-lg hover:bg-white/20 text-sm leading-none" title="تصغير">−</button>
+          <button type="button" id="studio-fs-fit-btn" class="px-2 py-1 rounded-lg bg-brand-600/90 hover:bg-brand-600 text-[10px]" title="ملء عرض الشاشة">ملء</button>
+          <button type="button" id="studio-fs-zoom-in" class="px-2 py-1 rounded-lg hover:bg-white/20 text-sm leading-none" title="تكبير">+</button>
+        </div>
+      </div>
+    </div>
 
     <!-- Compact Floating Tools Box + Organized Popover Panel -->
     <div id="studio-tools-launcher" class="fixed bottom-5 right-4 z-[55] flex flex-col items-end gap-2.5">
@@ -2129,10 +2159,30 @@
             </div>
           </div>
           <div id="voice-status-bar" class="hidden px-2.5 py-1.5 rounded-lg text-[11px] font-bold"></div>
-          <textarea id="studio-side-notes" placeholder="دوّن أهم النقاط، أسئلة الامتحان المتوقعة، أو الشروحات التي ذكرها الدكتور..." class="flex-1 w-full p-3 rounded-xl bg-amber-50/60 dark:bg-slate-800 border border-amber-200/80 dark:border-slate-700 text-sm leading-relaxed focus:outline-none focus:ring-2 focus:ring-brand-500 resize-none"></textarea>
-          <div class="flex items-center justify-between text-[11px] text-slate-500">
+          <textarea id="studio-side-notes" placeholder="دوّن أهم النقاط، أسئلة الامتحان المتوقعة، أو الشروحات التي ذكرها الدكتور..." class="flex-1 min-h-[120px] w-full p-3 rounded-xl bg-amber-50/60 dark:bg-slate-800 border border-amber-200/80 dark:border-slate-700 text-sm leading-relaxed focus:outline-none focus:ring-2 focus:ring-brand-500 resize-none"></textarea>
+          <div id="notes-img-section" class="space-y-2 pt-1 border-t border-slate-100 dark:border-slate-800">
+            <div class="flex items-center justify-between gap-2">
+              <div class="flex items-center gap-1.5">
+                <button type="button" id="notes-img-add-btn" class="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 text-[11px] font-extrabold inline-flex items-center gap-1 transition border border-slate-200 dark:border-slate-700">
+                  <i data-lucide="image-plus" class="w-3.5 h-3.5 text-brand-600 dark:text-brand-400"></i>
+                  <span>إرفاق صورة</span>
+                </button>
+                <input type="file" id="notes-img-inp" accept="image/*" multiple class="hidden" />
+                <span class="text-[10px] text-slate-400">حد 2 ميغا</span>
+              </div>
+              <span id="notes-img-count" class="text-[10px] font-extrabold px-2 py-0.5 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 en-text">0 / 5</span>
+            </div>
+            <div id="notes-img-grid" class="hidden grid grid-cols-5 gap-1.5"></div>
+          </div>
+          <div class="flex items-center justify-between gap-2 text-[11px] text-slate-500">
             <span id="notes-char-count">0 حرف</span>
-            <span class="text-brand-600 dark:text-brand-400 font-bold">الحفظ فوري</span>
+            <div class="flex items-center gap-2">
+              <button type="button" id="notes-copy-btn" class="px-2 py-0.5 rounded-md bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-600 dark:text-slate-300 text-[10px] font-bold inline-flex items-center gap-1" title="نسخ الملاحظات">
+                <i data-lucide="copy" class="w-3 h-3"></i>
+                نسخ
+              </button>
+              <span class="text-brand-600 dark:text-brand-400 font-bold">مرتبط بحسابك</span>
+            </div>
           </div>
         </div>
       </aside>
@@ -2811,6 +2861,87 @@
     <span>وضع المدير</span>
   </button>
 
+  <!-- Student-only Floating "الممثلين" WhatsApp Contact Pill -->
+  <button type="button" id="student-reps-pill" class="hidden fixed top-2 left-2 z-[140] inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-emerald-600 hover:bg-emerald-700 text-white font-black text-[11px] shadow-lg border border-emerald-500/40 transition active:scale-95" dir="rtl" title="مراسلة ممثلي الدفعة عبر واتساب">
+    <i data-lucide="message-circle" class="w-3.5 h-3.5"></i>
+    <span>الممثلين</span>
+  </button>
+
+  <!-- Student Reps Contact Modal (names + sections + hidden phone WhatsApp button) -->
+  <div id="student-reps-modal" class="hidden fixed inset-0 z-[179] bg-slate-50 dark:bg-slate-950 flex flex-col" dir="rtl">
+    <div class="bg-gradient-to-l from-emerald-800 via-teal-700 to-slate-900 text-white border-b border-emerald-700 shrink-0">
+      <div class="max-w-2xl mx-auto px-3 py-3 flex items-center justify-between gap-2">
+        <div class="flex items-center gap-2 min-w-0">
+          <button type="button" id="stu-reps-close-btn" class="inline-flex items-center gap-1 px-3 py-1.5 rounded-xl bg-white/15 hover:bg-white/25 text-xs font-extrabold transition shrink-0">
+            <i data-lucide="arrow-right" class="w-4 h-4"></i>
+            <span>رجوع</span>
+          </button>
+          <div class="min-w-0">
+            <h3 class="text-sm font-black truncate">مراسلة ممثلي الدفعة</h3>
+            <p id="stu-reps-subtitle" class="text-[10px] text-emerald-100 truncate">تواصل مباشر عبر واتساب (الأرقام مخفية للخصوصية)</p>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div id="stu-reps-list" class="flex-1 overflow-y-auto max-w-2xl w-full mx-auto px-3 py-4 space-y-2.5"></div>
+  </div>
+
+  <!-- Meeting / Reps College Chat Modal ("Meeting · اجتماع") -->
+  <div id="meeting-chat-modal" class="hidden fixed inset-0 z-[179] bg-slate-50 dark:bg-slate-950 flex flex-col" dir="rtl">
+    <div class="bg-gradient-to-l from-indigo-950 via-indigo-900 to-slate-900 text-white border-b border-indigo-800 shrink-0">
+      <div class="max-w-3xl mx-auto px-3 py-3 flex items-center justify-between gap-2">
+        <div class="flex items-center gap-2 min-w-0">
+          <button type="button" id="meeting-close-btn" class="inline-flex items-center gap-1 px-3 py-1.5 rounded-xl bg-white/10 hover:bg-white/20 text-xs font-extrabold transition shrink-0">
+            <i data-lucide="arrow-right" class="w-4 h-4"></i>
+            <span>رجوع</span>
+          </button>
+          <div class="min-w-0">
+            <h3 class="text-sm font-black truncate flex items-center gap-1.5">
+              <span>Meeting · اجتماع</span>
+              <span class="px-1.5 py-0.5 rounded-full bg-amber-400 text-slate-950 text-[9px] font-black">للممثلين فقط</span>
+            </h3>
+            <p id="meeting-college-subtitle" class="text-[10px] text-indigo-200 truncate">غرفة التواصل الرسمية لممثلي الكلية</p>
+          </div>
+        </div>
+      </div>
+      <!-- Compact Stage Filter Chips -->
+      <div id="meeting-stage-filters" class="max-w-3xl mx-auto px-3 pb-2.5 flex items-center gap-1.5 overflow-x-auto no-scrollbar text-[10px] font-extrabold">
+        <button type="button" data-mtg-stage="all" class="px-2.5 py-1 rounded-full bg-amber-400 text-slate-950 shrink-0">الكل</button>
+        <button type="button" data-mtg-stage="المرحلة الأولى" class="px-2.5 py-1 rounded-full bg-white/10 text-white hover:bg-white/20 shrink-0">الأولى</button>
+        <button type="button" data-mtg-stage="المرحلة الثانية" class="px-2.5 py-1 rounded-full bg-white/10 text-white hover:bg-white/20 shrink-0">الثانية</button>
+        <button type="button" data-mtg-stage="المرحلة الثالثة" class="px-2.5 py-1 rounded-full bg-white/10 text-white hover:bg-white/20 shrink-0">الثالثة</button>
+        <button type="button" data-mtg-stage="المرحلة الرابعة" class="px-2.5 py-1 rounded-full bg-white/10 text-white hover:bg-white/20 shrink-0">الرابعة</button>
+        <button type="button" data-mtg-stage="المرحلة الخامسة" class="px-2.5 py-1 rounded-full bg-white/10 text-white hover:bg-white/20 shrink-0">الخامسة</button>
+        <button type="button" data-mtg-stage="المرحلة السادسة" class="px-2.5 py-1 rounded-full bg-white/10 text-white hover:bg-white/20 shrink-0">السادسة</button>
+      </div>
+    </div>
+
+    <!-- Pinned Decision / Announcement Bar -->
+    <div id="meeting-pinned-box" class="hidden max-w-3xl w-full mx-auto px-3 pt-2 shrink-0">
+      <div class="p-2.5 rounded-xl bg-amber-50 dark:bg-amber-950/40 border border-amber-300 dark:border-amber-700 flex items-start justify-between gap-2 text-xs">
+        <div class="min-w-0 space-y-0.5">
+          <div class="text-[10px] font-black text-amber-700 dark:text-amber-300">📌 رسالة مثبّتة</div>
+          <p id="meeting-pinned-text" class="font-bold text-slate-900 dark:text-amber-100 whitespace-pre-wrap break-words"></p>
+        </div>
+        <button type="button" id="meeting-unpin-btn" class="text-[10px] font-extrabold text-rose-600 hover:underline shrink-0">إزالة</button>
+      </div>
+    </div>
+
+    <!-- Messages Scroll Area -->
+    <div id="meeting-messages-list" class="flex-1 overflow-y-auto max-w-3xl w-full mx-auto px-3 py-3 space-y-2.5"></div>
+
+    <!-- Message Composer -->
+    <form id="meeting-send-form" class="bg-white dark:bg-slate-900 border-t border-slate-200 dark:border-slate-800 p-2.5 shrink-0">
+      <div class="max-w-3xl mx-auto flex items-center gap-2">
+        <input id="meeting-msg-input" type="text" maxlength="1000" required placeholder="اكتب رسالة للممثلين..." class="flex-1 px-3.5 py-2.5 rounded-2xl bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm font-medium focus:outline-none focus:border-indigo-500" />
+        <button type="submit" id="meeting-send-btn" class="px-4 py-2.5 rounded-2xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-extrabold inline-flex items-center gap-1.5 shrink-0 transition active:scale-95">
+          <i data-lucide="send" class="w-4 h-4"></i>
+          <span>إرسال</span>
+        </button>
+      </div>
+    </form>
+  </div>
+
   <!-- Batch Reps Hub Modal ("ممثلين الدفعة") -->
   <div id="batch-reps-modal" class="hidden fixed inset-0 z-[178] bg-slate-50 dark:bg-slate-950 overflow-y-auto" dir="rtl">
     <div class="sticky top-0 z-10 bg-indigo-900 text-white border-b border-indigo-800">
@@ -2914,11 +3045,24 @@
     </div>
   </div>
 
-  <!-- Edit Rep Assigned Sections Modal -->
+  <!-- Edit Rep Assigned Sections & Transfer University Modal -->
   <div id="sa-edit-rep-secs-modal" class="hidden fixed inset-0 z-[195] bg-slate-950/70 backdrop-blur-sm flex items-center justify-center p-4" dir="rtl">
     <form id="sa-edit-rep-secs-form" class="w-full max-w-sm bg-white dark:bg-slate-900 rounded-3xl border border-slate-200 dark:border-slate-700 p-5 space-y-3 shadow-2xl">
-      <div class="text-sm font-black text-slate-900 dark:text-white">تعديل الشعب المسؤولة عنها</div>
+      <div class="text-sm font-black text-slate-900 dark:text-white">تعديل بيانات الممثل / نقل الجامعة</div>
       <div id="sa-edit-rep-name-lbl" class="text-xs font-bold text-slate-500"></div>
+      <div class="space-y-2 text-xs">
+        <select id="sa-edit-rep-uni" class="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 font-bold"></select>
+        <select id="sa-edit-rep-col" class="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 font-bold"></select>
+        <select id="sa-edit-rep-stage" class="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 font-bold">
+          <option>المرحلة الأولى</option>
+          <option>المرحلة الثانية</option>
+          <option>المرحلة الثالثة</option>
+          <option>المرحلة الرابعة</option>
+          <option>المرحلة الخامسة</option>
+          <option>المرحلة السادسة</option>
+        </select>
+      </div>
+      <div class="text-[11px] font-extrabold text-slate-600 dark:text-slate-300 pt-1">الشعب المسؤولة عنها:</div>
       <div id="sa-edit-rep-boxes" class="grid grid-cols-3 gap-2">
         <label class="flex items-center justify-center gap-1 py-2 px-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs font-bold cursor-pointer"><input type="checkbox" name="sa-edit-sec" value="شعبة A" class="accent-indigo-600" /> A</label>
         <label class="flex items-center justify-center gap-1 py-2 px-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs font-bold cursor-pointer"><input type="checkbox" name="sa-edit-sec" value="شعبة B" class="accent-indigo-600" /> B</label>
@@ -5045,7 +5189,8 @@
     let redoStack = [];
 
     function ensureAnnotationBucket(lecId, slideIdx) {
-      if (!annotations[lecId]) annotations[lecId] = { sideNotes: '', pages: {} };
+      if (!annotations[lecId]) annotations[lecId] = { sideNotes: '', noteImages: [], pages: {} };
+      if (!Array.isArray(annotations[lecId].noteImages)) annotations[lecId].noteImages = [];
       if (!annotations[lecId].pages[slideIdx]) annotations[lecId].pages[slideIdx] = { imgData: null, notes: [], translations: [], images: [] };
       if (!Array.isArray(annotations[lecId].pages[slideIdx].translations)) annotations[lecId].pages[slideIdx].translations = [];
       if (!Array.isArray(annotations[lecId].pages[slideIdx].images)) annotations[lecId].pages[slideIdx].images = [];
@@ -5053,12 +5198,25 @@
       return annotations[lecId].pages[slideIdx];
     }
 
-    function saveAnnotationsToStorage() {
+    window.__getAnnotationsObj = () => annotations;
+    window.__setAnnotationsObj = (obj) => { annotations = (obj && typeof obj === 'object') ? obj : {}; };
+    window.__getActiveLectureId = () => (typeof currentLecture !== 'undefined' && currentLecture) ? currentLecture.id : null;
+    function saveAnnotationsToStorage(targetLecId) {
+      const lid = targetLecId || ((typeof currentLecture !== 'undefined' && currentLecture) ? currentLecture.id : null);
+      if (lid && annotations[lid]) annotations[lid].updatedAt = Date.now();
       const ok = saveStateSafe(ANNOTATIONS_KEY, annotations);
+      if (window.__userUid) {
+        try { localStorage.setItem('ph_user_ann_v1_' + window.__userUid, JSON.stringify(annotations)); } catch (_) {}
+      }
+      if (lid && annotations[lid] && typeof window.__scheduleUserAnnotationSync === 'function') {
+        window.__scheduleUserAnnotationSync(lid);
+      }
       const status = document.getElementById('studio-save-status');
       if (status) {
         if (ok) {
-          status.innerHTML = `<i data-lucide="check-check" class="w-3 h-3"></i> محفوظ`;
+          status.innerHTML = window.__userUid
+            ? `<i data-lucide="cloud-check" class="w-3 h-3 text-emerald-600"></i> محفوظ بحسابك`
+            : `<i data-lucide="check-check" class="w-3 h-3"></i> محفوظ`;
         } else {
           status.innerHTML = `<i data-lucide="alert-circle" class="w-3 h-3 text-amber-500"></i> غير محفوظ`;
         }
@@ -5147,6 +5305,7 @@
       const sideNotesEl = document.getElementById('studio-side-notes');
       sideNotesEl.value = annotations[lec.id].sideNotes || '';
       document.getElementById('notes-char-count').textContent = `${sideNotesEl.value.length} حرف`;
+      if (typeof renderNoteImages === 'function') renderNoteImages(lec.id);
 
       document.getElementById('lecture-studio').classList.remove('hidden');
       document.body.classList.add('overflow-hidden');
@@ -5175,6 +5334,227 @@
       annotations[currentLecture.id].sideNotes = e.target.value;
       document.getElementById('notes-char-count').textContent = `${e.target.value.length} حرف`;
       saveAnnotationsToStorage();
+    });
+
+    // Side notes image attachments (max 5 images/lecture, max 2 MB each, stored in IndexedDB)
+    const MAX_NOTE_IMAGES = 5;
+    const MAX_NOTE_IMAGE_BYTES = 2 * 1024 * 1024;
+    function noteImgDbRequest(mode, run) {
+      return new Promise((resolve, reject) => {
+        const open = indexedDB.open('pharmacy_note_images_v1', 1);
+        open.onupgradeneeded = () => {
+          if (!open.result.objectStoreNames.contains('images')) {
+            open.result.createObjectStore('images');
+          }
+        };
+        open.onerror = () => reject(open.error);
+        open.onsuccess = () => {
+          const db = open.result;
+          const tx = db.transaction('images', mode);
+          const req = run(tx.objectStore('images'));
+          tx.oncomplete = () => { db.close(); resolve(req.result); };
+          tx.onerror = tx.onabort = () => { db.close(); reject(tx.error); };
+        };
+      });
+    }
+    function noteImgKey(lecId, imgId) {
+      return `${window.__userUid || 'local'}::${lecId}::${imgId}`;
+    }
+    function legacyNoteImgKey(lecId, imgId) {
+      return `${lecId}::${imgId}`;
+    }
+    function readFileAsDataUrl(file) {
+      return new Promise((resolve, reject) => {
+        const r = new FileReader();
+        r.onload = () => resolve(String(r.result || ''));
+        r.onerror = () => reject(r.error || new Error('read_failed'));
+        r.readAsDataURL(file);
+      });
+    }
+    function dataUrlToBlob(dataUrl) {
+      const parts = String(dataUrl || '').split(',');
+      const mime = (parts[0].match(/:(.*?);/) || [])[1] || 'image/jpeg';
+      const bin = atob(parts[1] || '');
+      const arr = new Uint8Array(bin.length);
+      for (let i = 0; i < bin.length; i++) arr[i] = bin.charCodeAt(i);
+      return new Blob([arr], { type: mime });
+    }
+    async function uploadNoteImageInBackground(lecId, meta, dataUrl) {
+      if (!window.__userUid || !dataUrl || meta.url || typeof window.__uploadScheduleMedia !== 'function') return;
+      try {
+        const blob = dataUrlToBlob(dataUrl);
+        const safeName = `note_${window.__userUid.slice(0, 6)}_${meta.id}.jpg`;
+        const cloudUrl = await window.__uploadScheduleMedia(blob, safeName);
+        if (cloudUrl) {
+          const arr = annotations[lecId]?.noteImages || [];
+          const found = arr.find(x => x.id === meta.id);
+          if (found) {
+            found.url = cloudUrl;
+            saveAnnotationsToStorage(lecId);
+          }
+        }
+      } catch (_) {}
+    }
+    async function renderNoteImages(lecId) {
+      const grid = document.getElementById('notes-img-grid');
+      const countEl = document.getElementById('notes-img-count');
+      const addBtn = document.getElementById('notes-img-add-btn');
+      if (!grid || !countEl) return;
+      ensureAnnotationBucket(lecId, 0);
+      const list = Array.isArray(annotations[lecId].noteImages) ? annotations[lecId].noteImages : [];
+      countEl.textContent = `${list.length} / ${MAX_NOTE_IMAGES}`;
+      if (addBtn) {
+        const full = list.length >= MAX_NOTE_IMAGES;
+        addBtn.classList.toggle('opacity-50', full);
+        addBtn.title = full ? 'وصلت للحد الأقصى (5 صور)' : 'إرفاق صورة (حد 2 ميغا)';
+      }
+      grid.innerHTML = '';
+      if (!list.length) {
+        grid.classList.add('hidden');
+        return;
+      }
+      grid.classList.remove('hidden');
+      for (const meta of list) {
+        const tile = document.createElement('div');
+        tile.className = 'relative aspect-square rounded-lg overflow-hidden border border-slate-200 dark:border-slate-700 bg-slate-100 dark:bg-slate-800 group cursor-pointer';
+        const img = document.createElement('img');
+        img.alt = meta.name || 'صورة ملاحظة';
+        img.className = 'w-full h-full object-cover';
+        const del = document.createElement('button');
+        del.type = 'button';
+        del.className = 'absolute top-0.5 left-0.5 w-4 h-4 rounded-full bg-rose-600/95 hover:bg-rose-700 text-white text-[11px] leading-none font-bold flex items-center justify-center shadow';
+        del.setAttribute('aria-label', 'حذف الصورة');
+        del.textContent = '×';
+        del.addEventListener('click', async (ev) => {
+          ev.stopPropagation();
+          try {
+            await noteImgDbRequest('readwrite', st => st.delete(noteImgKey(lecId, meta.id)));
+            await noteImgDbRequest('readwrite', st => st.delete(legacyNoteImgKey(lecId, meta.id)));
+          } catch (_) {}
+          annotations[lecId].noteImages = (annotations[lecId].noteImages || []).filter(x => x.id !== meta.id);
+          saveAnnotationsToStorage(lecId);
+          renderNoteImages(lecId);
+        });
+        tile.appendChild(img);
+        tile.appendChild(del);
+        grid.appendChild(tile);
+
+        const bindSrc = (srcUrl) => {
+          img.src = srcUrl;
+          tile.addEventListener('click', () => {
+            if (typeof openImageLightbox === 'function') openImageLightbox(srcUrl);
+          });
+        };
+
+        noteImgDbRequest('readonly', st => st.get(noteImgKey(lecId, meta.id)))
+          .then(async (rec) => {
+            if (!rec || !rec.dataUrl) {
+              rec = await noteImgDbRequest('readonly', st => st.get(legacyNoteImgKey(lecId, meta.id))).catch(() => null);
+            }
+            if (rec && rec.dataUrl) {
+              bindSrc(rec.dataUrl);
+              if (!meta.url && navigator.onLine) uploadNoteImageInBackground(lecId, meta, rec.dataUrl);
+            } else if (meta.url) {
+              bindSrc(meta.url);
+            }
+          })
+          .catch(() => {
+            if (meta.url) bindSrc(meta.url);
+          });
+      }
+    }
+    document.getElementById('notes-copy-btn')?.addEventListener('click', async () => {
+      const txt = (document.getElementById('studio-side-notes')?.value || '').trim();
+      if (!txt) {
+        if (typeof showToast === 'function') showToast('لا توجد ملاحظات لنسخها', 'error');
+        return;
+      }
+      try {
+        await navigator.clipboard.writeText(txt);
+        if (typeof showToast === 'function') showToast('تم نسخ الملاحظات', 'success');
+      } catch (_) {
+        if (typeof showToast === 'function') showToast('تعذر النسخ التلقائي', 'error');
+      }
+    });
+    document.getElementById('notes-img-add-btn')?.addEventListener('click', () => {
+      if (!currentLecture) return;
+      ensureAnnotationBucket(currentLecture.id, 0);
+      const curLen = (annotations[currentLecture.id].noteImages || []).length;
+      if (curLen >= MAX_NOTE_IMAGES) {
+        if (typeof showToast === 'function') showToast('وصلت للحد الأقصى: 5 صور لكل محاضرة', 'error');
+        return;
+      }
+      document.getElementById('notes-img-inp')?.click();
+    });
+    document.getElementById('notes-img-inp')?.addEventListener('change', async (e) => {
+      const files = Array.from(e.target.files || []);
+      e.target.value = '';
+      if (!files.length || !currentLecture) return;
+      const lecId = currentLecture.id;
+      ensureAnnotationBucket(lecId, 0);
+      if (!Array.isArray(annotations[lecId].noteImages)) annotations[lecId].noteImages = [];
+      let added = 0;
+      let compressedCount = 0;
+      let skippedLimit = 0;
+      let skippedSize = 0;
+      let skippedType = 0;
+      for (const file of files) {
+        if (annotations[lecId].noteImages.length >= MAX_NOTE_IMAGES) {
+          skippedLimit++;
+          continue;
+        }
+        if (!file.type || !file.type.startsWith('image/')) {
+          skippedType++;
+          continue;
+        }
+        try {
+          let dataUrl = '';
+          let finalSize = file.size;
+          if (file.size > MAX_NOTE_IMAGE_BYTES && typeof compressImageFile === 'function') {
+            dataUrl = await compressImageFile(file, 1400, 0.80);
+            finalSize = Math.round((dataUrl.length * 3) / 4);
+            if (finalSize > MAX_NOTE_IMAGE_BYTES) {
+              dataUrl = await compressImageFile(file, 1000, 0.68);
+              finalSize = Math.round((dataUrl.length * 3) / 4);
+            }
+            if (finalSize > MAX_NOTE_IMAGE_BYTES) {
+              skippedSize++;
+              continue;
+            }
+            compressedCount++;
+          } else if (file.size > MAX_NOTE_IMAGE_BYTES) {
+            skippedSize++;
+            continue;
+          } else {
+            dataUrl = await readFileAsDataUrl(file);
+          }
+          const id = 'nimg_' + Date.now().toString(36) + '_' + Math.random().toString(36).slice(2, 7);
+          const meta = { id, name: file.name || 'image', size: finalSize, url: '' };
+          await noteImgDbRequest('readwrite', st => st.put({ dataUrl, name: meta.name, size: finalSize, createdAt: Date.now() }, noteImgKey(lecId, id)));
+          annotations[lecId].noteImages.push(meta);
+          added++;
+          if (navigator.onLine) uploadNoteImageInBackground(lecId, meta, dataUrl);
+        } catch (err) {
+          if (typeof showToast === 'function') showToast('تعذر حفظ الصورة، حاول مرة أخرى', 'error');
+        }
+      }
+      if (added > 0) {
+        saveAnnotationsToStorage(lecId);
+        renderNoteImages(lecId);
+        const msg = compressedCount > 0
+          ? `تم ضغط وإرفاق ${added === 1 ? 'الصورة' : added + ' صور'} وحفظها بحسابك`
+          : (added === 1 ? 'تم إرفاق الصورة وحفظها بحسابك' : `تم إرفاق ${added} صور وحفظها بحسابك`);
+        if (typeof showToast === 'function') showToast(msg, 'success');
+      }
+      if (skippedSize > 0) {
+        if (typeof showToast === 'function') showToast(`تم تجاهل ${skippedSize === 1 ? 'صورة' : skippedSize + ' صور'}: الحجم يتجاوز 2 ميغا`, 'error');
+      }
+      if (skippedLimit > 0) {
+        if (typeof showToast === 'function') showToast('الحد الأقصى 5 صور للمحاضرة الواحدة', 'error');
+      }
+      if (skippedType > 0) {
+        if (typeof showToast === 'function') showToast('الرجاء اختيار ملفات صور فقط', 'error');
+      }
     });
 
     function toggleNotesDrawer(forceOpen) {
@@ -5371,11 +5751,51 @@
 
     // True Distraction-Free Fullscreen Mode (shows ONLY the lecture + compact closed tools button)
     let isStudioFocusFs = false;
+    let fsAutoHideTimer = null;
+    function syncFsPageInd() {
+      const ind = document.getElementById('studio-fs-page-ind');
+      const srcInd = document.getElementById('studio-page-indicator');
+      if (ind && srcInd) ind.textContent = srcInd.textContent;
+    }
+    function setFsBarVisible(showBar) {
+      const bar = document.getElementById('studio-fs-topbar');
+      if (!bar || !isStudioFocusFs) return;
+      if (showBar) {
+        bar.classList.remove('opacity-0', 'pointer-events-none');
+        syncFsPageInd();
+        clearTimeout(fsAutoHideTimer);
+        fsAutoHideTimer = setTimeout(() => {
+          const pop = document.getElementById('studio-tools-popover');
+          const popOpen = pop && !pop.classList.contains('hidden');
+          if (isStudioFocusFs && !popOpen) {
+            bar.classList.add('opacity-0', 'pointer-events-none');
+          }
+        }, 2800);
+      } else {
+        bar.classList.add('opacity-0', 'pointer-events-none');
+      }
+    }
+    function fitSlideFullWidth() {
+      const scrollArea = document.getElementById('studio-scroll-area');
+      if (!scrollArea) return;
+      const availW = Math.max(240, scrollArea.clientWidth);
+      const scaleW = availW / CANVAS_W;
+      fitScale = Math.min(scaleW, 3.0);
+      baseW = Math.round(CANVAS_W * fitScale);
+      baseH = Math.round(CANVAS_H * fitScale);
+      zoomFactor = 1;
+      panX = 0;
+      panY = 0;
+      applyZoom(true);
+      updateFsArrowStates();
+    }
+
     function applyStudioFullscreenUI(active) {
       isStudioFocusFs = active;
       const topHeader = document.getElementById('studio-top-header');
       const strip = document.getElementById('studio-slide-strip');
-      const exitBtn = document.getElementById('studio-exit-fs-btn');
+      const fsBar = document.getElementById('studio-fs-topbar');
+      const toolsLauncher = document.getElementById('studio-tools-launcher');
       const textDrawer = document.getElementById('studio-text-drawer');
       const mobNav = document.getElementById('studio-mob-page-nav');
       const hintLine = document.getElementById('studio-hint-line');
@@ -5383,36 +5803,58 @@
       if (strip) strip.classList.toggle('hidden', active);
       if (mobNav) mobNav.classList.toggle('hidden', active);
       if (hintLine) hintLine.classList.toggle('hidden', active);
+      if (fsBar) fsBar.classList.toggle('hidden', !active);
+      // Keep bottom floating bar tucked away in fullscreen (accessible from top bar "الأدوات")
+      if (toolsLauncher) toolsLauncher.classList.toggle('hidden', active);
       const scrollAreaEl = document.getElementById('studio-scroll-area');
       if (scrollAreaEl) {
         scrollAreaEl.classList.toggle('p-0', active);
-        scrollAreaEl.classList.toggle('overflow-hidden', active);
         scrollAreaEl.classList.toggle('p-2', !active);
         scrollAreaEl.classList.toggle('sm:p-5', !active);
-        scrollAreaEl.classList.toggle('overflow-auto', !active);
-      }
-      const fsNext = document.getElementById('studio-fs-next-btn');
-      const fsPrev = document.getElementById('studio-fs-prev-btn');
-      if (exitBtn) exitBtn.classList.toggle('hidden', !active);
-      if (fsNext) {
-        fsNext.classList.toggle('hidden', !active);
-        fsNext.classList.toggle('flex', active);
-      }
-      if (fsPrev) {
-        fsPrev.classList.toggle('hidden', !active);
-        fsPrev.classList.toggle('flex', active);
+        scrollAreaEl.classList.add('overflow-auto');
+        scrollAreaEl.classList.remove('overflow-hidden');
       }
       if (active) {
         toggleNotesDrawer(false);
         if (textDrawer) { textDrawer.classList.add('hidden'); textDrawer.classList.remove('flex'); }
         toggleToolsPopover(false);
-      } else if (typeof resetZoomToFit === 'function') {
-        resetZoomToFit();
+        setFsBarVisible(true);
+        setTimeout(() => { fitSlideFullWidth(); syncFsPageInd(); }, 150);
+      } else {
+        clearTimeout(fsAutoHideTimer);
+        if (fsBar) fsBar.classList.remove('opacity-0', 'pointer-events-none');
+        if (typeof resetZoomToFit === 'function') resetZoomToFit();
+        setTimeout(fitSlideToScreen, 140);
       }
       updateFsArrowStates();
-      setTimeout(fitSlideToScreen, 140);
       if (window.lucide) lucide.createIcons();
     }
+
+    // Show/reset auto-hide bar on any tap in fullscreen
+    document.getElementById('studio-scroll-area')?.addEventListener('pointerdown', () => {
+      if (isStudioFocusFs) setFsBarVisible(true);
+    });
+    document.getElementById('studio-fs-topbar')?.addEventListener('pointerdown', () => {
+      if (isStudioFocusFs) setFsBarVisible(true);
+    });
+    document.getElementById('studio-fs-zoom-in')?.addEventListener('click', () => {
+      if (typeof zoomAroundCenter === 'function') zoomAroundCenter(zoomFactor + 0.25);
+      setFsBarVisible(true);
+    });
+    document.getElementById('studio-fs-zoom-out')?.addEventListener('click', () => {
+      if (typeof zoomAroundCenter === 'function') zoomAroundCenter(zoomFactor - 0.25);
+      setFsBarVisible(true);
+    });
+    document.getElementById('studio-fs-fit-btn')?.addEventListener('click', () => {
+      fitSlideFullWidth();
+      setFsBarVisible(true);
+    });
+    document.getElementById('studio-fs-tools-btn')?.addEventListener('click', () => {
+      const toolsLauncher = document.getElementById('studio-tools-launcher');
+      if (toolsLauncher) toolsLauncher.classList.remove('hidden');
+      toggleToolsPopover(true);
+      clearTimeout(fsAutoHideTimer);
+    });
 
     function enterStudioFullscreen() {
       const studio = document.getElementById('lecture-studio');
@@ -5651,7 +6093,7 @@
       saveAnnotationsToStorage();
     }
 
-    function updateFsArrowStates() {
+    function updateFsArrowStates() { if (typeof syncFsPageInd === 'function') syncFsPageInd();
       const nextBtn = document.getElementById('studio-fs-next-btn');
       const prevBtn = document.getElementById('studio-fs-prev-btn');
       const total = currentLecture?.slides?.length || 0;
@@ -5870,8 +6312,8 @@
     function fitSlideToScreen() {
       const scrollArea = document.getElementById('studio-scroll-area');
       if (!scrollArea) return;
-      const padX = isStudioFocusFs ? 4 : 8;
-      const padY = isStudioFocusFs ? 4 : 52;
+      const padX = isStudioFocusFs ? 0 : 8;
+      const padY = isStudioFocusFs ? 0 : 52;
       const availW = Math.max(240, scrollArea.clientWidth - padX);
       const availH = Math.max(180, scrollArea.clientHeight - padY);
       const scaleW = availW / CANVAS_W;
@@ -9776,39 +10218,90 @@ ${body}`;
       const tableWrap = document.getElementById('sch-table-wrap');
       if (mediaView) {
         if (hasMedia) {
-          const isPdf = tbl.mediaType === 'pdf' || String(tbl.mediaName || '').toLowerCase().endsWith('.pdf');
+          const rawUrl = String(tbl.mediaUrl || '');
+          const isPdf = tbl.mediaType === 'pdf' || String(tbl.mediaName || '').toLowerCase().endsWith('.pdf') || rawUrl.toLowerCase().includes('.pdf');
+          mediaView.dataset.renderedUrl = mediaView.dataset.renderedUrl || '';
           if (isPdf) {
-            mediaView.innerHTML = `
-              <div class="p-4 rounded-2xl bg-slate-50 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-700 space-y-3">
-                <p class="text-sm font-extrabold text-slate-800 dark:text-slate-100 en-text truncate">${escH(tbl.mediaName || 'جدول الدوام.pdf')}</p>
-                <div class="flex flex-wrap items-center justify-center gap-2">
-                  <a href="${escH(tbl.mediaUrl)}" target="_blank" rel="noopener" class="px-4 py-2 rounded-xl bg-brand-600 hover:bg-brand-700 text-white text-xs font-extrabold inline-flex items-center gap-1.5 shadow-sm">
-                    <i data-lucide="external-link" class="w-4 h-4"></i>
-                    <span>فتح الجدول (PDF)</span>
-                  </a>
-                  <a href="${escH(tbl.mediaUrl)}" download="${escH(tbl.mediaName || 'schedule.pdf')}" class="px-4 py-2 rounded-xl bg-slate-200 hover:bg-slate-300 dark:bg-slate-700 dark:hover:bg-slate-600 text-slate-800 dark:text-white text-xs font-extrabold inline-flex items-center gap-1.5">
-                    <i data-lucide="download" class="w-4 h-4"></i>
-                    <span>تحميل</span>
-                  </a>
-                </div>
-              </div>`;
+            if (mediaView.dataset.renderedUrl !== rawUrl) {
+              mediaView.dataset.renderedUrl = rawUrl;
+              mediaView.innerHTML = `<div id="sch-pdf-canvas-list" class="space-y-2.5"><p class="text-xs font-bold text-slate-500 py-4">جاري عرض جدول الدوام مباشرة...</p></div>`;
+              (async () => {
+                const holder = document.getElementById('sch-pdf-canvas-list');
+                if (!holder) return;
+                try {
+                  if (!window.pdfjsLib) throw new Error('no_pdfjs');
+                  const resp = await fetch(rawUrl);
+                  if (!resp.ok) throw new Error('fetch_failed');
+                  const buf = await resp.arrayBuffer();
+                  const doc = await pdfjsLib.getDocument({ data: buf }).promise;
+                  holder.innerHTML = '';
+                  const maxPages = Math.min(doc.numPages, 6);
+                  for (let p = 1; p <= maxPages; p++) {
+                    const page = await doc.getPage(p);
+                    const vp = page.getViewport({ scale: 1.6 });
+                    const canvas = document.createElement('canvas');
+                    canvas.width = vp.width;
+                    canvas.height = vp.height;
+                    canvas.className = 'w-full h-auto rounded-xl border border-slate-200 dark:border-slate-700 shadow-sm bg-white block mx-auto';
+                    holder.appendChild(canvas);
+                    await page.render({ canvasContext: canvas.getContext('2d'), viewport: vp }).promise;
+                  }
+                } catch (_) {
+                  holder.innerHTML = `
+                    <div class="p-4 rounded-2xl bg-slate-50 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-700 space-y-2">
+                      <p class="text-xs font-bold text-slate-600 dark:text-slate-300">تعذّر العرض المباشر لهذا الملف — افتحه أو حمّله من الزر أدناه:</p>
+                      <a href="${escH(rawUrl)}" target="_blank" rel="noopener" class="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-brand-600 text-white text-xs font-extrabold">فتح الجدول (PDF)</a>
+                    </div>`;
+                }
+              })();
+            }
           } else {
-            mediaView.innerHTML = `
-              <div class="space-y-2">
-                <a href="${escH(tbl.mediaUrl)}" target="_blank" rel="noopener" class="block">
-                  <img src="${escH(tbl.mediaUrl)}" alt="جدول الدوام — كروب ${escH(activeSchGroup)}" class="max-w-full mx-auto rounded-xl border border-slate-200 dark:border-slate-700 shadow-sm" />
-                </a>
-                <div class="flex items-center justify-center gap-2 pt-1">
-                  <a href="${escH(tbl.mediaUrl)}" target="_blank" rel="noopener" class="px-3 py-1.5 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 text-xs font-bold inline-flex items-center gap-1.5">
-                    <i data-lucide="maximize-2" class="w-3.5 h-3.5"></i>
-                    <span>عرض بالحجم الكامل</span>
-                  </a>
-                </div>
-              </div>`;
+            if (mediaView.dataset.renderedUrl !== rawUrl) {
+              mediaView.dataset.renderedUrl = rawUrl;
+              mediaView.innerHTML = `
+                <img id="sch-direct-img" src="${escH(rawUrl)}" alt="جدول الدوام — كروب ${escH(activeSchGroup)}" loading="eager" class="w-full max-w-full h-auto mx-auto rounded-xl border border-slate-200 dark:border-slate-700 shadow-sm bg-white block" />
+                <div id="sch-img-fallback" class="hidden p-4 rounded-2xl bg-rose-50 dark:bg-rose-950/30 border border-rose-200 dark:border-rose-800 text-xs font-bold text-rose-700 dark:text-rose-300 space-y-2">
+                  <p>تعذّر عرض الصورة مباشرة — جرّب حذفها وإعادة رفعها بصيغة JPG أو PNG.</p>
+                </div>`;
+              const imgEl = document.getElementById('sch-direct-img');
+              if (imgEl) {
+                imgEl.addEventListener('error', async () => {
+                  // Fallback: try fetching as blob (fixes browsers rejecting Worker responses without inline headers)
+                  if (imgEl.dataset.retried) {
+                    imgEl.classList.add('hidden');
+                    document.getElementById('sch-img-fallback')?.classList.remove('hidden');
+                    return;
+                  }
+                  imgEl.dataset.retried = '1';
+                  try {
+                    const r = await fetch(rawUrl);
+                    if (!r.ok) throw new Error('bad');
+                    const blob = await r.blob();
+                    if (blob.type && blob.type.includes('pdf') && window.pdfjsLib) {
+                      const buf = await blob.arrayBuffer();
+                      const doc = await pdfjsLib.getDocument({ data: buf }).promise;
+                      const page = await doc.getPage(1);
+                      const vp = page.getViewport({ scale: 1.6 });
+                      const c = document.createElement('canvas');
+                      c.width = vp.width; c.height = vp.height;
+                      c.className = 'w-full h-auto rounded-xl border border-slate-200 dark:border-slate-700 shadow-sm bg-white block mx-auto';
+                      imgEl.replaceWith(c);
+                      await page.render({ canvasContext: c.getContext('2d'), viewport: vp }).promise;
+                      return;
+                    }
+                    imgEl.src = URL.createObjectURL(blob);
+                  } catch (_) {
+                    imgEl.classList.add('hidden');
+                    document.getElementById('sch-img-fallback')?.classList.remove('hidden');
+                  }
+                });
+              }
+            }
           }
           mediaView.classList.remove('hidden');
           tableWrap?.classList.add('hidden');
         } else {
+          mediaView.dataset.renderedUrl = '';
           mediaView.innerHTML = '';
           mediaView.classList.add('hidden');
           tableWrap?.classList.remove('hidden');
@@ -11012,15 +11505,59 @@ ${body}`;
           meta.universities.forEach(u => {
             (u.colleges || []).forEach(c => rows.push({ u, c }));
           });
-          colsList.innerHTML = rows.length ? rows.map(({ u, c }) => `
-            <div class="bg-white dark:bg-slate-900 p-3 rounded-2xl border border-slate-200 dark:border-slate-800 flex items-center justify-between gap-2">
-              <div class="min-w-0">
-                <div class="text-sm font-extrabold text-slate-900 dark:text-white truncate">${esc(c.name)}</div>
-                <div class="text-[11px] text-slate-500">${esc(u.name)}</div>
+          const secLetters = 'ABCDEFGHIJKL'.split('');
+          const ensureColSecs = (c) => {
+            const count = Math.max(1, Math.min(12, Number(c.sectionsCount) || (Array.isArray(c.sections) && c.sections.length ? c.sections.length : 6)));
+            const arr = Array.isArray(c.sections) ? [...c.sections] : [];
+            while (arr.length < count) arr.push(`شعبة ${secLetters[arr.length] || (arr.length + 1)}`);
+            c.sectionsCount = count;
+            c.sections = arr.slice(0, count);
+            return c.sections;
+          };
+          window.__getCollegeSections = (uniId, colId) => {
+            const u = (meta.universities || []).find(x => x.id === uniId);
+            const c = (u?.colleges || []).find(x => x.id === colId);
+            if (c && Array.isArray(c.sections) && c.sections.length) return c.sections;
+            return ['شعبة A', 'شعبة B', 'شعبة C', 'شعبة D', 'شعبة E', 'شعبة F'];
+          };
+          colsList.innerHTML = rows.length ? rows.map(({ u, c }) => {
+            const secs = ensureColSecs(c);
+            const key = `${u.id}::${c.id}`;
+            return `
+            <div class="bg-white dark:bg-slate-900 p-3.5 rounded-2xl border border-slate-200 dark:border-slate-800 space-y-2.5">
+              <div class="flex items-center justify-between gap-2">
+                <div class="min-w-0">
+                  <div class="text-sm font-extrabold text-slate-900 dark:text-white truncate">${esc(c.name)}</div>
+                  <div class="text-[11px] text-slate-500">${esc(u.name)} • ${secs.length} شعب</div>
+                </div>
+                <button type="button" data-sa-del-col="${key}" class="px-2.5 py-1.5 rounded-lg bg-rose-50 dark:bg-rose-900/30 text-rose-600 dark:text-rose-300 text-[11px] font-bold shrink-0">حذف</button>
               </div>
-              <button type="button" data-sa-del-col="${u.id}::${c.id}" class="px-2.5 py-1.5 rounded-lg bg-rose-50 dark:bg-rose-900/30 text-rose-600 dark:text-rose-300 text-[11px] font-bold shrink-0">حذف</button>
-            </div>
-          `).join('') : '<div class="text-xs text-slate-500 text-center py-4">لا توجد كليات.</div>';
+              <div class="flex flex-wrap items-center gap-2 pt-2 border-t border-slate-100 dark:border-slate-800">
+                <label class="text-[11px] font-extrabold text-slate-600 dark:text-slate-300">عدد الشعب:</label>
+                <input type="number" min="1" max="12" value="${secs.length}" data-sa-col-seccount="${key}" class="w-16 px-2 py-1 rounded-lg bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs font-extrabold text-center" />
+                <button type="button" data-sa-save-col-secs="${key}" class="px-3 py-1 rounded-lg bg-brand-600 hover:bg-brand-700 text-white text-[11px] font-extrabold">تطبيق العدد</button>
+                <div class="w-full flex flex-wrap gap-1 pt-1">
+                  ${secs.map(s => `<span class="px-2 py-0.5 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 text-[10px] font-bold">${esc(s)}</span>`).join('')}
+                </div>
+              </div>
+            </div>`;
+          }).join('') : '<div class="text-xs text-slate-500 text-center py-4">لا توجد كليات.</div>';
+          colsList.querySelectorAll('[data-sa-save-col-secs]').forEach(b => b.addEventListener('click', () => {
+            const key = b.dataset.saSaveColSecs;
+            const [uid, cid] = key.split('::');
+            const u = meta.universities.find(x => x.id === uid);
+            const c = (u?.colleges || []).find(x => x.id === cid);
+            if (!c) return;
+            const inp = colsList.querySelector(`[data-sa-col-seccount="${key}"]`);
+            const count = Math.max(1, Math.min(12, parseInt(inp?.value, 10) || 6));
+            const existing = Array.isArray(c.sections) ? [...c.sections] : [];
+            while (existing.length < count) existing.push(`شعبة ${secLetters[existing.length] || (existing.length + 1)}`);
+            c.sectionsCount = count;
+            c.sections = existing.slice(0, count);
+            saveMeta();
+            renderSuperAdmin();
+            showToast(`تم تحديث عدد شعب ${c.name} إلى ${count} ✓`);
+          }));
           colsList.querySelectorAll('[data-sa-del-col]').forEach(b => b.addEventListener('click', () => {
             const [uid, cid] = b.dataset.saDelCol.split('::');
             const u = meta.universities.find(x => x.id === uid);
@@ -11051,7 +11588,7 @@ ${body}`;
                   </div>
                   <div class="flex items-center gap-1 shrink-0 flex-wrap justify-end">
                     <button type="button" data-sa-wa-rep="${r.id}" class="px-2 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-[10px] font-extrabold">واتساب</button>
-                    <button type="button" data-sa-edit-rep="${r.id}" class="px-2 py-1.5 rounded-lg bg-indigo-50 dark:bg-indigo-900/30 text-indigo-700 dark:text-indigo-300 text-[10px] font-extrabold">تعديل الشعب</button>
+                    <button type="button" data-sa-edit-rep="${r.id}" class="px-2 py-1.5 rounded-lg bg-indigo-50 dark:bg-indigo-900/30 text-indigo-700 dark:text-indigo-300 text-[10px] font-extrabold">تعديل / نقل</button>
                     <button type="button" data-sa-del-rep="${r.id}" class="px-2 py-1.5 rounded-lg bg-rose-50 dark:bg-rose-900/30 text-rose-600 dark:text-rose-300 text-[10px] font-bold">إزالة</button>
                   </div>
                 </div>
@@ -11084,19 +11621,40 @@ ${body}`;
             modal.dataset.repId = r.id;
             const lbl = document.getElementById('sa-edit-rep-name-lbl');
             if (lbl) lbl.textContent = `الممثل: ${r.name}`;
+            const uniSel = document.getElementById('sa-edit-rep-uni');
+            const colSel = document.getElementById('sa-edit-rep-col');
+            const stgSel = document.getElementById('sa-edit-rep-stage');
+            const fillEditCols = () => {
+              const uObj = meta.universities.find(x => x.id === uniSel?.value) || meta.universities[0];
+              if (!colSel) return;
+              const cols = (uObj?.colleges && uObj.colleges.length) ? uObj.colleges : [{ id: 'col-main', name: 'كلية الصيدلة' }];
+              colSel.innerHTML = cols.map(c => `<option value="${esc(c.id)}">${esc(c.name)}</option>`).join('');
+            };
+            if (uniSel) {
+              uniSel.innerHTML = meta.universities.map(u => `<option value="${esc(u.id)}">${esc(u.name)}</option>`).join('');
+              uniSel.value = r.uniId || meta.universities[0]?.id || '';
+              uniSel.onchange = fillEditCols;
+              fillEditCols();
+              const matchedCol = (meta.universities.find(x => x.id === uniSel.value)?.colleges || []).find(c => c.id === r.collegeId || c.name === r.college);
+              if (matchedCol && colSel) colSel.value = matchedCol.id;
+            }
+            if (stgSel) stgSel.value = r.stage || 'المرحلة الثالثة';
             const curSecs = Array.isArray(r.sections) && r.sections.length ? r.sections : [r.section || 'شعبة A'];
             modal.querySelectorAll('input[name="sa-edit-sec"]').forEach(cb => { cb.checked = curSecs.includes(cb.value); });
             modal.classList.remove('hidden');
           }));
-          repsList.querySelectorAll('[data-sa-del-rep]').forEach(b => b.addEventListener('click', async () => {
+          repsList.querySelectorAll('[data-sa-del-rep]').forEach(b => b.addEventListener('click', () => {
             const r = meta.reps.find(x => x.id === b.dataset.saDelRep);
-            if (r?.firebaseUid) {
-              try { await window.__demoteFirebaseRep?.(r.firebaseUid); } catch (_) {}
-            }
-            meta.reps = meta.reps.filter(x => x.id !== b.dataset.saDelRep);
-            saveMeta();
-            renderSuperAdmin();
-            showToast(r?.firebaseUid ? 'تم إلغاء تمثيله في Firebase وإزالته' : 'تمت إزالة الممثل');
+            if (!r) return;
+            openConfirm('إزالة الممثل', 'هل تريد إزالة هذا الممثل وحذف سجله من قاعدة البيانات؟', async () => {
+              if (r?.firebaseUid) {
+                try { await window.__demoteFirebaseRep?.(r.firebaseUid); } catch (_) {}
+              }
+              meta.reps = meta.reps.filter(x => x.id !== b.dataset.saDelRep);
+              saveMeta();
+              renderSuperAdmin();
+              showToast(r?.firebaseUid ? 'تم حذف سجل الممثل من قاعدة البيانات ✓' : 'تمت إزالة الممثل');
+            });
           }));
         }
 
@@ -11152,16 +11710,32 @@ ${body}`;
         if (!r) return;
         const newSecs = Array.from(modal.querySelectorAll('input[name="sa-edit-sec"]:checked')).map(cb => cb.value);
         if (!newSecs.length) return showToast('اختر شعبة واحدة على الأقل', 'error');
+        const newUniId = document.getElementById('sa-edit-rep-uni')?.value || r.uniId;
+        const uObj = meta.universities.find(x => x.id === newUniId);
+        const newColId = document.getElementById('sa-edit-rep-col')?.value || r.collegeId || 'col-main';
+        const cObj = (uObj?.colleges || []).find(c => c.id === newColId);
+        const newStage = document.getElementById('sa-edit-rep-stage')?.value || r.stage || 'المرحلة الثالثة';
+        r.uniId = newUniId;
+        r.collegeId = newColId;
+        r.college = cObj?.name || r.college || 'كلية الصيدلة';
+        r.stage = newStage;
         r.sections = newSecs;
         r.section = newSecs[0];
         if (r.firebaseUid) {
-          try { await window.__updateFirebaseRepSections?.(r.firebaseUid, newSecs); }
-          catch (err) { showToast('تم الحفظ محلياً لكن تعذّر التحديث في Firebase', 'error'); }
+          try {
+            await window.__updateFirebaseRepSections?.(r.firebaseUid, newSecs, {
+              uniId: newUniId,
+              uniName: uObj?.name || '',
+              collegeId: newColId,
+              collegeName: r.college,
+              stage: newStage
+            });
+          } catch (err) { showToast('تم الحفظ محلياً لكن تعذّر التحديث في Firebase', 'error'); }
         }
         saveMeta();
         modal.classList.add('hidden');
         renderSuperAdmin();
-        showToast('تم تحديث شعب الممثل بنجاح ✓');
+        showToast('تم تحديث بيانات الممثل ونقله بنجاح ✓');
       });
       document.getElementById('sa-export-backup-btn')?.addEventListener('click', () => {
         const payload = JSON.stringify({ exportedAt: new Date().toISOString(), universities: meta.universities, reps: meta.reps }, null, 2);
@@ -11403,10 +11977,16 @@ ${body}`;
         <p class="text-[11px] text-slate-500 text-center">اكتب إيميلك أو رقم هاتفك في نفس الحقل — الدخول تلقائي</p>
         <button id="fb-login-btn" class="${primary}">دخول</button>
       </form>
-      <button id="fb-to-register" class="${ghost}">ليس لديك حساب؟ سجّل الآن</button>
-      <button id="fb-reset" class="${ghost}">نسيت كلمة السر</button>`);
+      <button id="fb-to-register" class="${ghost}">ليس لديك حساب؟ تسجيل كـ طالب</button>
+      <button id="fb-reset" class="${ghost}">نسيت كلمة السر</button>
+      <div class="pt-2 mt-2 border-t border-slate-200 dark:border-slate-800">
+        <button id="fb-to-rep-register" type="button" class="w-full py-2.5 px-4 rounded-xl bg-indigo-50 hover:bg-indigo-100 dark:bg-indigo-950/50 dark:hover:bg-indigo-900/50 border border-indigo-300 dark:border-indigo-700 text-indigo-800 dark:text-indigo-200 text-xs font-black transition">
+          تقديم طلب كـ ممثل شعبة ⭐
+        </button>
+      </div>`);
 
-    $('fb-to-register').onclick = () => registerScreen();
+    $('fb-to-register').onclick = () => registerScreen(null, false);
+    $('fb-to-rep-register').onclick = () => registerScreen(null, true);
     $('fb-reset').onclick = async () => {
       const val = ($('fb-identifier')?.value || '').trim();
       if (!val || !val.includes('@')) return showToast('اكتب الإيميل أولاً لاستعادة كلمة السر', 'error');
@@ -11487,22 +12067,32 @@ ${body}`;
     };
   }
 
-  function registerScreen(existing) {
+  const OWNER_WA_NUM = '9647867706160'; // مخفي داخل زر واتساب فقط للخصوصية
+  function ownerWaUrlForRep(d) {
+    const secs = Array.isArray(d.sections) && d.sections.length ? d.sections.join('، ') : (d.section || '');
+    const msg = `السلام عليكم، قدّمت طلب حساب ممثل شعبة في المنصة:\nالاسم: ${d.name || ''}\nالجامعة: ${d.uniName || ''}\nالكلية: ${d.collegeName || ''}\nالمرحلة: ${d.stage || ''}\nالشعب: ${secs}\nالرقم: ${d.phone || ''}\nالإيميل: ${d.email || ''}\nأرجو الموافقة على الحساب.`;
+    return `https://wa.me/${OWNER_WA_NUM}?text=${encodeURIComponent(msg)}`;
+  }
+
+  function registerScreen(existing, asRep = false) {
     const regUnis = getAllUnis().filter(u => u.active !== false);
     const opts = (regUnis.length ? regUnis : DEFAULT_UNIS).map(u => `<option value="${u.id}">${u.name}</option>`).join('');
-    show(`<h2 class="text-lg font-black text-center">حساب طالب جديد</h2>
+    show(`<h2 class="text-lg font-black text-center">${asRep ? 'طلب حساب ممثل شعبة ⭐' : 'حساب طالب جديد'}</h2>
+      ${asRep ? '<p class="text-[11px] font-bold text-indigo-700 dark:text-indigo-300 text-center bg-indigo-50 dark:bg-indigo-950/40 rounded-xl p-2">بعد إرسال الطلب سيظهر لك زر مراسلة المدير على واتساب للموافقة على حسابك.</p>' : ''}
       <form id="fb-register" class="space-y-2">
         <input id="fb-name" required maxlength="80" placeholder="الاسم الثلاثي" class="${field}">
-        <input id="fb-phone" required maxlength="20" inputmode="tel" placeholder="رقم الهاتف" class="${field}">
+        <input id="fb-phone" required maxlength="20" inputmode="tel" placeholder="رقم الهاتف (واتساب)" class="${field}">
         <select id="fb-uni" class="${field}">${opts}</select>
         <select id="fb-college" class="${field}"></select>
         <select id="fb-stage" class="${field}">${['الأولى', 'الثانية', 'الثالثة', 'الرابعة', 'الخامسة', 'السادسة'].map(s => `<option>المرحلة ${s}</option>`).join('')}</select>
-        <select id="fb-section" required class="${field}"><option value="">اختر الشعبة</option>${['A', 'B', 'C', 'D', 'E', 'F'].map(x => `<option>شعبة ${x}</option>`).join('')}</select>
+        ${asRep
+          ? '<div class="p-2.5 rounded-xl bg-slate-50 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-700 space-y-1.5"><div class="text-[11px] font-extrabold text-slate-600 dark:text-slate-300">الشعب التي ستكون مسؤولاً عنها:</div><div id="fb-rep-secs-wrap" class="grid grid-cols-2 gap-1.5"></div></div><select id="fb-section" class="hidden"></select>'
+          : `<select id="fb-section" required class="${field}"><option value="">اختر الشعبة</option>${['A', 'B', 'C', 'D', 'E', 'F'].map(x => `<option>شعبة ${x}</option>`).join('')}</select>`}
         <input id="fb-email" type="email" required placeholder="الإيميل" class="${field}" dir="ltr">
         <input id="fb-pass" type="password" required minlength="6" placeholder="كلمة السر (6 أحرف على الأقل)" class="${field}" dir="ltr">
-        <button id="fb-submit" class="${primary}">إنشاء الحساب</button>
+        <button id="fb-submit" class="${primary}">${asRep ? 'إرسال طلب الممثل' : 'إنشاء الحساب'}</button>
       </form>
-      <button id="fb-to-login" class="${ghost}">${existing?.uid ? 'تسجيل الخروج' : 'لدي حساب'}</button>`);
+      <button id="fb-to-login" class="${ghost}">${existing?.uid ? 'تسجيل الخروج' : 'لدي حساب / رجوع'}</button>`);
     if (existing?.uid) {
       $('fb-email').value = existing.email;
       $('fb-email').readOnly = true;
@@ -11510,23 +12100,48 @@ ${body}`;
       $('fb-pass').classList.add('hidden');
       $('fb-submit').textContent = 'حفظ المعلومات';
     }
+    const fillSections = () => {
+      const uObj = (regUnis.length ? regUnis : DEFAULT_UNIS).find(u => u.id === $('fb-uni').value) || DEFAULT_UNIS[0];
+      const cObj = (uObj.colleges || []).find(c => c.id === $('fb-college').value);
+      const secList = (cObj && Array.isArray(cObj.sections) && cObj.sections.length)
+        ? cObj.sections
+        : (window.__getCollegeSections ? window.__getCollegeSections(uObj.id, $('fb-college').value) : ['شعبة A', 'شعبة B', 'شعبة C', 'شعبة D', 'شعبة E', 'شعبة F']);
+      if (asRep) {
+        const wrap = $('fb-rep-secs-wrap');
+        if (wrap) {
+          wrap.innerHTML = secList.map((x, idx) => `<label class="flex items-center gap-1.5 py-1.5 px-2.5 rounded-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-xs font-bold cursor-pointer"><input type="checkbox" name="fb-rep-sec" value="${escH(x)}" ${idx === 0 ? 'checked' : ''} class="accent-indigo-600" /> <span>${escH(x)}</span></label>`).join('');
+        }
+      } else {
+        $('fb-section').innerHTML = '<option value="">اختر الشعبة</option>' + secList.map(x => `<option value="${escH(x)}">${escH(x)}</option>`).join('');
+      }
+    };
     const fill = () => {
       const uObj = (regUnis.length ? regUnis : DEFAULT_UNIS).find(u => u.id === $('fb-uni').value) || DEFAULT_UNIS[0];
       $('fb-college').innerHTML = (uObj.colleges || [{ id: 'col-main', name: 'كلية الصيدلة' }]).map(c => `<option value="${c.id}">${c.name}</option>`).join('');
+      fillSections();
     };
     $('fb-uni').onchange = fill;
+    $('fb-college').onchange = fillSections;
     fill();
     $('fb-to-login').onclick = existing?.uid ? () => auth.signOut() : loginScreen;
     $('fb-register').onsubmit = async ev => {
       ev.preventDefault();
       const v = id => $(id).value.trim();
       const uni = (regUnis.length ? regUnis : DEFAULT_UNIS).find(u => u.id === v('fb-uni')) || DEFAULT_UNIS[0];
+      const chosenSecs = asRep
+        ? Array.from(document.querySelectorAll('input[name="fb-rep-sec"]:checked')).map(cb => cb.value)
+        : [v('fb-section')];
+      if (asRep && !chosenSecs.length) return showToast('اختر شعبة واحدة على الأقل', 'error');
       const data = {
         name: v('fb-name'), phone: v('fb-phone'), email: v('fb-email').toLowerCase(),
         uniId: uni.id, uniName: uni.name,
-        collegeId: v('fb-college'), collegeName: uni.colleges.find(c => c.id === v('fb-college')).name,
-        stage: v('fb-stage'), section: v('fb-section'),
-        role: 'student', status: 'pending'
+        collegeId: v('fb-college'), collegeName: (uni.colleges.find(c => c.id === v('fb-college')) || {}).name || 'كلية الصيدلة',
+        stage: v('fb-stage'),
+        section: chosenSecs[0] || 'شعبة A',
+        sections: chosenSecs,
+        role: 'student',
+        requestedRole: asRep ? 'rep' : 'student',
+        status: 'pending'
       };
       $('fb-submit').disabled = true;
       registering = true;
@@ -11549,10 +12164,16 @@ ${body}`;
     show('<h2 class="text-lg font-black text-center">جاري التحميل...</h2>');
   }
 
-  function statusScreen(title, note) {
+  function statusScreen(title, note, extraProfile = null) {
+    const pObj = extraProfile || profile;
+    const isPendingRep = pObj && pObj.requestedRole === 'rep' && pObj.status !== 'approved' && pObj.status !== 'rejected';
+    const waHref = isPendingRep ? ownerWaUrlForRep(pObj) : '';
     show(`<h2 class="text-lg font-black text-center">${title}</h2>
       <p class="text-sm text-center leading-relaxed">${note}</p>
-      <button id="fb-refresh" class="${primary}">تحديث</button>
+      ${waHref ? `<a href="${waHref}" target="_blank" rel="noopener" class="w-full py-3 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-black inline-flex items-center justify-center gap-2 shadow-sm transition">
+        <span>مراسلة المدير على واتساب للموافقة</span>
+      </a>` : ''}
+      <button id="fb-refresh" class="${primary}">تحديث الحالة</button>
       <button id="fb-out" class="${ghost}">تسجيل الخروج</button>`);
     $('fb-refresh').onclick = () => enter(auth.currentUser);
     $('fb-out').onclick = () => { try { Object.keys(localStorage).filter(k => k.startsWith('ph_cached_profile_v1_')).forEach(k => localStorage.removeItem(k)); } catch (_) {} auth.signOut(); };
@@ -11603,6 +12224,7 @@ ${body}`;
     const sub = $('header-uni-subtitle');
     if (sub) sub.textContent = `${profile.uniName} • ${profile.collegeName}`;
     updateOwnerBanner();
+    $('student-reps-pill')?.classList.toggle('hidden', staff || !!window.__isOwner);
     state.studentProfile = {
       id: user.uid, name: profile.name, account: profile.email.split('@')[0], email: profile.email,
       phone: profile.phone, stage: profile.stage, section: profile.section
@@ -11614,7 +12236,7 @@ ${body}`;
     loadSeen();
     startSync(staff);
     startExtras(staff, user.uid);
-    if (staff) loadSaRequests(true);
+    if (staff) { loadSaRequests(true); startMeetingListener(); }
   }
 
   // وضع الطالب: يخفي كل صلاحيات الممثل مؤقتاً
@@ -11668,6 +12290,36 @@ ${body}`;
         <div class="w-full h-2 rounded-full bg-slate-200 dark:bg-slate-800 overflow-hidden"><div class="h-full rounded-full ${barCol}" style="width:${pct}%"></div></div>`;
         box.appendChild(stCard);
       }
+
+      // زر تغيير اسم الشعبة للممثل/المدير (يحفظ التسمية المخصصة بدل حرف A فقط)
+      const renCard = document.createElement('div');
+      renCard.className = 'mt-3 p-3 rounded-2xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700 space-y-2';
+      const curLabel = window.__customSectionName || profile.section || 'شعبة A';
+      renCard.innerHTML = `
+        <div class="flex items-center justify-between gap-2 text-xs">
+          <span class="font-extrabold text-slate-700 dark:text-slate-200">اسم الشعبة الظاهر:</span>
+          <span class="px-2 py-0.5 rounded-full bg-brand-100 dark:bg-brand-900/40 text-brand-700 dark:text-brand-300 font-black">${escH(curLabel)}</span>
+        </div>
+        <div class="flex items-center gap-2">
+          <input type="text" id="rep-sec-rename-inp" value="${escH(curLabel)}" maxlength="40" placeholder="مثال: شعبة الصباحي 1" class="flex-1 px-3 py-1.5 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-xs font-bold" />
+          <button type="button" id="rep-sec-rename-save" class="px-3 py-1.5 rounded-xl bg-brand-600 hover:bg-brand-700 text-white text-xs font-extrabold shrink-0">حفظ الاسم</button>
+        </div>`;
+      box.appendChild(renCard);
+      renCard.querySelector('#rep-sec-rename-save')?.addEventListener('click', async () => {
+        const newName = (renCard.querySelector('#rep-sec-rename-inp')?.value || '').trim();
+        if (!newName) return showToast('اكتب اسم الشعبة أولاً', 'error');
+        try {
+          // Save inside the batch's shared data so students in this section see it live without changing the batch key
+          await db.collection('batches').doc(myBatch()).collection('data').doc('sectionName').set({ label: newName, updatedAt: Date.now() });
+          window.__customSectionName = newName;
+          const sub = $('header-uni-subtitle');
+          if (sub) sub.textContent = `${profile.uniName} • ${profile.collegeName} • ${newName}`;
+          addAccountButtons(staff);
+          showToast(`تم تغيير اسم الشعبة إلى «${newName}» ✓`);
+        } catch (err) {
+          showToast(errorText(err), 'error');
+        }
+      });
     }
   }
 
@@ -11777,6 +12429,13 @@ ${body}`;
       window.__cloudPush?.();
       updateCdmConnectionBadge();
     }).catch(fail);
+
+    cloudSubs.push(batch.collection('data').doc('sectionName').onSnapshot(s => {
+      const lbl = s.exists ? (s.data()?.label || '') : '';
+      window.__customSectionName = lbl;
+      const sub = $('header-uni-subtitle');
+      if (sub && profile) sub.textContent = lbl ? `${profile.uniName} • ${profile.collegeName} • ${lbl}` : `${profile.uniName} • ${profile.collegeName}`;
+    }, () => {}));
 
     cloudSubs.push(db.collection('config').doc('cloudinary_stats').onSnapshot(s => {
       if (s.exists && s.data()?.unis) {
@@ -12423,6 +13082,7 @@ ${body}`;
       ? `وضع المدير (${profile.uniName} • ${profile.collegeName}) — اضغط للرجوع للوحة المدير`
       : 'وضع المدير — اضغط للرجوع للوحة المدير';
     banner.classList.remove('hidden');
+    $('student-reps-pill')?.classList.add('hidden');
     window.lucide?.createIcons?.();
   }
 
@@ -12954,6 +13614,250 @@ ${body}`;
     }
   });
 
+  // ============ محادثة الممثلين والمدير لكل كلية (Meeting · اجتماع) ============
+  let meetingUnsub = null, meetingPinUnsub = null, meetingStageFilter = 'all', meetingMsgs = [];
+  const myCollegeKey = () => profile ? `${profile.uniId}__${profile.collegeId}` : '';
+  const meetingSeenKey = () => `ph_meeting_seen_${myCollegeKey()}`;
+
+  function renderMeetingMessages() {
+    const list = $('meeting-messages-list');
+    if (!list) return;
+    const filtered = meetingStageFilter === 'all'
+      ? meetingMsgs
+      : meetingMsgs.filter(m => m.isAdmin || m.stage === meetingStageFilter);
+    if (!filtered.length) {
+      list.innerHTML = '<div class="text-center text-xs font-bold text-slate-400 py-10">لا توجد رسائل بعد في هذه الغرفة — ابدأ المحادثة مع ممثلي الكلية!</div>';
+      return;
+    }
+    const myUid = auth?.currentUser?.uid || '';
+    const isOwner = !!window.__isOwner;
+    list.innerHTML = filtered.map(m => {
+      const mine = m.uid && m.uid === myUid;
+      const isAdminMsg = !!m.isAdmin;
+      const bubbleCls = isAdminMsg
+        ? 'bg-amber-50 dark:bg-amber-950/40 border-amber-300 dark:border-amber-700'
+        : (mine ? 'bg-indigo-600 text-white border-indigo-600' : 'bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-800');
+      const timeStr = m.createdAt ? new Date(m.createdAt).toLocaleTimeString('ar-IQ', { hour: '2-digit', minute: '2-digit' }) : '';
+      return `
+        <div class="flex flex-col ${mine ? 'items-start' : 'items-end'}">
+          <div class="max-w-[88%] sm:max-w-[78%] rounded-2xl border p-3 shadow-sm space-y-1 ${bubbleCls}">
+            <div class="flex items-center flex-wrap gap-1.5 text-[10px] font-extrabold ${mine && !isAdminMsg ? 'text-indigo-100' : 'text-slate-500 dark:text-slate-400'}">
+              <span class="${mine && !isAdminMsg ? 'text-white' : 'text-slate-900 dark:text-white'}">${escH(m.name || 'ممثل')}</span>
+              ${isAdminMsg
+                ? '<span class="px-1.5 py-0.5 rounded-full bg-amber-400 text-slate-950 font-black">مدير</span>'
+                : `<span class="px-1.5 py-0.5 rounded-full ${mine ? 'bg-white/20 text-white' : 'bg-indigo-100 dark:bg-indigo-900/50 text-indigo-700 dark:text-indigo-300'}">${escH(m.stage || '')} • ${escH(m.section || '')}</span>`}
+              <span class="en-text opacity-80">${escH(timeStr)}</span>
+            </div>
+            <p class="text-sm font-medium whitespace-pre-wrap break-words leading-relaxed">${escH(m.text || '')}</p>
+            <div class="flex items-center gap-2 pt-0.5 text-[10px] font-bold">
+              <button type="button" data-mtg-pin="${escH(m.id)}" class="${mine && !isAdminMsg ? 'text-indigo-100 hover:text-white' : 'text-amber-700 dark:text-amber-300 hover:underline'}">تثبيت</button>
+              ${(mine || isOwner) ? `<button type="button" data-mtg-del="${escH(m.id)}" class="${mine && !isAdminMsg ? 'text-rose-200 hover:text-white' : 'text-rose-600 hover:underline'}">حذف</button>` : ''}
+            </div>
+          </div>
+        </div>`;
+    }).join('');
+    list.querySelectorAll('[data-mtg-pin]').forEach(b => b.addEventListener('click', async () => {
+      const msg = meetingMsgs.find(x => x.id === b.dataset.mtgPin);
+      if (!msg || !db) return;
+      try {
+        await db.collection('colleges').doc(myCollegeKey()).collection('meeting_meta').doc('pinned').set({
+          text: `${msg.name}: ${msg.text}`,
+          updatedAt: Date.now()
+        });
+        showToast('تم تثبيت الرسالة أعلى المحادثة 📌');
+      } catch (e) { showToast(errorText(e), 'error'); }
+    }));
+    list.querySelectorAll('[data-mtg-del]').forEach(b => b.addEventListener('click', async () => {
+      if (!db) return;
+      try {
+        await db.collection('colleges').doc(myCollegeKey()).collection('meeting_chat').doc(b.dataset.mtgDel).delete();
+      } catch (e) { showToast(errorText(e), 'error'); }
+    }));
+    list.scrollTop = list.scrollHeight;
+  }
+
+  function startMeetingListener() {
+    if (meetingUnsub) { meetingUnsub(); meetingUnsub = null; }
+    if (meetingPinUnsub) { meetingPinUnsub(); meetingPinUnsub = null; }
+    if (!db || !profile || !(profile.role === 'rep' || profile.role === 'admin')) return;
+    const cKey = myCollegeKey();
+    if (!cKey) return;
+    const colRef = db.collection('colleges').doc(cKey).collection('meeting_chat');
+    meetingUnsub = colRef.orderBy('createdAt', 'desc').limit(40).onSnapshot(snap => {
+      meetingMsgs = snap.docs.map(d => ({ id: d.id, ...d.data() })).reverse();
+      const modalOpen = !$('meeting-chat-modal')?.classList.contains('hidden');
+      const badge = $('meeting-unread-badge');
+      if (modalOpen) {
+        try { localStorage.setItem(meetingSeenKey(), String(Date.now())); } catch (_) {}
+        badge?.classList.add('hidden');
+        renderMeetingMessages();
+      } else {
+        let lastSeen = 0;
+        try { lastSeen = Number(localStorage.getItem(meetingSeenKey()) || 0); } catch (_) {}
+        const myUid = auth?.currentUser?.uid || '';
+        const unread = meetingMsgs.filter(m => (m.createdAt || 0) > lastSeen && m.uid !== myUid).length;
+        if (badge) {
+          badge.textContent = unread > 9 ? '9+' : String(unread);
+          badge.classList.toggle('hidden', unread === 0);
+        }
+      }
+    }, () => {});
+
+    meetingPinUnsub = db.collection('colleges').doc(cKey).collection('meeting_meta').doc('pinned').onSnapshot(snap => {
+      const txt = snap.exists ? (snap.data()?.text || '') : '';
+      const box = $('meeting-pinned-box');
+      const el = $('meeting-pinned-text');
+      if (el) el.textContent = txt;
+      box?.classList.toggle('hidden', !txt);
+    }, () => {});
+  }
+
+  window.__openMeetingChat = () => {
+    if (!profile || !(profile.role === 'rep' || profile.role === 'admin')) {
+      return showToast('محادثة Meeting مخصصة للممثلين والمدير فقط', 'error');
+    }
+    const sub = $('meeting-college-subtitle');
+    if (sub) sub.textContent = `${profile.uniName} • ${profile.collegeName}`;
+    $('meeting-chat-modal')?.classList.remove('hidden');
+    try { localStorage.setItem(meetingSeenKey(), String(Date.now())); } catch (_) {}
+    $('meeting-unread-badge')?.classList.add('hidden');
+    renderMeetingMessages();
+    if (window.lucide) lucide.createIcons();
+  };
+
+  $('open-meeting-chat-btn')?.addEventListener('click', () => window.__openMeetingChat?.());
+  $('meeting-close-btn')?.addEventListener('click', () => $('meeting-chat-modal')?.classList.add('hidden'));
+
+  // ============ مراسلة ممثلي الدفعة للطلبة (الأرقام مخفية للخصوصية) ============
+  function toWaNumber(raw) {
+    const digits = String(raw || '').replace(/[^0-9]/g, '');
+    if (!digits) return '';
+    if (digits.startsWith('964')) return digits;
+    if (digits.startsWith('07')) return '964' + digits.slice(1);
+    if (digits.startsWith('7') && digits.length === 10) return '964' + digits;
+    return digits;
+  }
+
+  async function openStudentRepsModal() {
+    if (!profile) return;
+    const modal = $('student-reps-modal');
+    const list = $('stu-reps-list');
+    const sub = $('stu-reps-subtitle');
+    if (sub) sub.textContent = `${profile.uniName} • ${profile.collegeName} • ${profile.stage}`;
+    if (list) list.innerHTML = '<div class="text-center text-xs font-bold text-slate-500 py-10">جاري تحميل قائمة الممثلين...</div>';
+    modal?.classList.remove('hidden');
+    if (window.lucide) lucide.createIcons();
+
+    let reps = [];
+    try {
+      const snap = await db.collection('users')
+        .where('uniId', '==', profile.uniId)
+        .where('collegeId', '==', profile.collegeId)
+        .where('stage', '==', profile.stage)
+        .where('role', '==', 'rep')
+        .get();
+      reps = snap.docs.map(d => d.data()).filter(r => r && r.status !== 'rejected');
+    } catch (_) {}
+
+    // Fallback to local meta.reps if Firestore query returned empty
+    if (!reps.length) {
+      try {
+        const m = JSON.parse(localStorage.getItem(META_KEY) || 'null');
+        reps = (m?.reps || []).filter(r =>
+          r.uniId === profile.uniId &&
+          (r.collegeId === profile.collegeId || r.college === profile.collegeName) &&
+          (r.stage || 'المرحلة الثالثة') === profile.stage
+        );
+      } catch (_) {}
+    }
+
+    if (!reps.length) {
+      list.innerHTML = '<div class="text-center text-xs font-bold text-slate-500 py-10">لا يوجد ممثلون مضافون لهذه المرحلة حالياً.</div>';
+      return;
+    }
+
+    const mySec = profile.section || '';
+    const isMyRep = (r) => {
+      const secs = Array.isArray(r.sections) && r.sections.length ? r.sections : [r.section || ''];
+      return mySec && secs.includes(mySec);
+    };
+    reps.sort((a, b) => (isMyRep(b) ? 1 : 0) - (isMyRep(a) ? 1 : 0));
+
+    list.innerHTML = reps.map(r => {
+      const secs = Array.isArray(r.sections) && r.sections.length ? r.sections : [r.section || 'شعبة A'];
+      const mine = isMyRep(r);
+      const waNum = toWaNumber(r.phone);
+      const preText = `السلام عليكم ${r.name || ''}، أنا الطالب ${profile.name || ''} (${profile.stage || ''} - ${mySec || ''}). عندي استفسار بخصوص الدفعة.`;
+      const waUrl = waNum ? `https://wa.me/${waNum}?text=${encodeURIComponent(preText)}` : '';
+      return `
+        <div class="bg-white dark:bg-slate-900 rounded-2xl border ${mine ? 'border-emerald-400 dark:border-emerald-600 ring-1 ring-emerald-400/30' : 'border-slate-200 dark:border-slate-800'} p-4 shadow-sm flex items-center justify-between gap-3">
+          <div class="min-w-0 space-y-1.5">
+            <div class="flex items-center gap-1.5 flex-wrap">
+              <span class="text-sm font-black text-slate-900 dark:text-white truncate">${escH(r.name || 'ممثل الدفعة')}</span>
+              ${mine ? '<span class="px-2 py-0.5 rounded-full bg-emerald-100 dark:bg-emerald-900/40 text-emerald-700 dark:text-emerald-300 text-[10px] font-black">ممثلك ✓</span>' : ''}
+            </div>
+            <div class="flex flex-wrap items-center gap-1">
+              ${secs.map(s => `<span class="px-2 py-0.5 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 text-[10px] font-bold">${escH(s)}</span>`).join('')}
+            </div>
+          </div>
+          ${waUrl
+            ? `<a href="${waUrl}" target="_blank" rel="noopener" class="px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-extrabold inline-flex items-center gap-1.5 shrink-0 shadow-sm transition active:scale-95">
+                <i data-lucide="message-circle" class="w-4 h-4"></i>
+                <span>واتساب</span>
+              </a>`
+            : `<span class="px-3 py-1.5 rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-400 text-[11px] font-bold shrink-0">غير متوفر</span>`}
+        </div>`;
+    }).join('');
+    if (window.lucide) lucide.createIcons();
+  }
+
+  $('student-reps-pill')?.addEventListener('click', openStudentRepsModal);
+  $('stu-reps-close-btn')?.addEventListener('click', () => $('student-reps-modal')?.classList.add('hidden'));
+  $('meeting-unpin-btn')?.addEventListener('click', async () => {
+    if (!db) return;
+    try {
+      await db.collection('colleges').doc(myCollegeKey()).collection('meeting_meta').doc('pinned').delete();
+    } catch (e) { showToast(errorText(e), 'error'); }
+  });
+  $('meeting-stage-filters')?.querySelectorAll('[data-mtg-stage]').forEach(btn => {
+    btn.addEventListener('click', () => {
+      meetingStageFilter = btn.dataset.mtgStage;
+      $('meeting-stage-filters').querySelectorAll('[data-mtg-stage]').forEach(b => {
+        const act = b === btn;
+        b.className = act
+          ? 'px-2.5 py-1 rounded-full bg-amber-400 text-slate-950 shrink-0'
+          : 'px-2.5 py-1 rounded-full bg-white/10 text-white hover:bg-white/20 shrink-0';
+      });
+      renderMeetingMessages();
+    });
+  });
+  $('meeting-send-form')?.addEventListener('submit', async ev => {
+    ev.preventDefault();
+    const inp = $('meeting-msg-input');
+    const text = (inp?.value || '').trim();
+    if (!text || !db || !profile) return;
+    const btn = $('meeting-send-btn');
+    if (btn) btn.disabled = true;
+    try {
+      await db.collection('colleges').doc(myCollegeKey()).collection('meeting_chat').add({
+        uid: auth?.currentUser?.uid || '',
+        name: profile.name || 'ممثل',
+        role: profile.role || 'rep',
+        isAdmin: profile.role === 'admin' || !!window.__isOwner,
+        stage: profile.stage || '',
+        section: window.__customSectionName || profile.section || '',
+        text,
+        createdAt: Date.now()
+      });
+      if (inp) inp.value = '';
+      try { localStorage.setItem(meetingSeenKey(), String(Date.now())); } catch (_) {}
+    } catch (e) {
+      showToast(errorText(e), 'error');
+    } finally {
+      if (btn) btn.disabled = false;
+    }
+  });
+
   // البيانات المشتركة بين أعضاء الشعبة الواحدة
   const SHARED = ['urgentText', 'announcements', 'lectures', 'exams', 'polls', 'groupSchedules', 'sections', 'reps', 'wisdoms'];
   const SHARED_REALTIME = new Set(['urgentText', 'announcements', 'lectures', 'exams', 'polls', 'groupSchedules']);
@@ -13051,8 +13955,10 @@ ${body}`;
     if (!listEl) return;
     const q = ($('sa-req-search')?.value || '').trim().toLowerCase();
     const currentUid = auth?.currentUser?.uid || '';
+    const isAdminViewer = profile?.role === 'admin' || !!window.__isOwner;
     const filtered = saAllUsersCache
       .filter(d => d.id !== currentUid)
+      .filter(d => isAdminViewer ? (d.data.requestedRole === 'rep' || d.data.role === 'rep') : (d.data.requestedRole !== 'rep'))
       .filter(d => saReqFilter === 'all' ? true : (d.data.status || 'pending') === saReqFilter)
       .filter(d => {
         if (!q) return true;
@@ -13089,7 +13995,11 @@ ${body}`;
           </div>
         </div>
         <div class="flex gap-2 flex-wrap">
-          ${st !== 'approved' ? `<button type="button" data-sa-uid="${escH(id)}" data-key="status" data-val="approved" class="px-4 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-extrabold">قبول ✓</button>` : ''}
+          ${st !== 'approved'
+            ? (u.requestedRole === 'rep' && isAdminViewer
+              ? `<button type="button" data-sa-uid="${escH(id)}" data-key="approve_rep" data-val="approved" class="px-4 py-1.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-extrabold">قبول كممثل ⭐</button>`
+              : `<button type="button" data-sa-uid="${escH(id)}" data-key="status" data-val="approved" class="px-4 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-extrabold">قبول ✓</button>`)
+            : ''}
           ${st !== 'rejected' ? `<button type="button" data-sa-uid="${escH(id)}" data-key="status" data-val="rejected" class="px-3.5 py-1.5 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-extrabold">${st === 'approved' ? 'إيقاف' : 'رفض'}</button>` : ''}
           ${profile?.role === 'admin' && st === 'approved' && u.role !== 'admin' ? `<button type="button" data-sa-uid="${escH(id)}" data-key="role" data-val="${u.role === 'rep' ? 'student' : 'rep'}" class="px-3.5 py-1.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-extrabold">${u.role === 'rep' ? 'إلغاء التمثيل' : 'تعيين كممثل'}</button>` : ''}
         </div>
@@ -13099,9 +14009,9 @@ ${body}`;
     listEl.querySelectorAll('[data-sa-uid]').forEach(b => b.onclick = async () => {
       b.disabled = true;
       try {
-        await db.collection('users').doc(b.dataset.saUid).update({ [b.dataset.key]: b.dataset.val });
+        await db.collection('users').doc(b.dataset.saUid).update(b.dataset.key === 'approve_rep' ? { role: 'rep', status: 'approved', requestedRole: 'rep' } : { [b.dataset.key]: b.dataset.val });
         const item = saAllUsersCache.find(x => x.id === b.dataset.saUid);
-        if (item) item.data[b.dataset.key] = b.dataset.val;
+        if (item) { if (b.dataset.key === 'approve_rep') { item.data.role = 'rep'; item.data.status = 'approved'; } else item.data[b.dataset.key] = b.dataset.val; }
         updatePendingBadges();
         renderSaRequestsList();
         showToast(b.dataset.val === 'approved' ? 'تم قبول الطالب بنجاح ✓' : 'تم تحديث حالة الحساب');
@@ -13229,8 +14139,86 @@ ${body}`;
     }
   }
 
+  const __annSyncTimers = {};
+  window.__scheduleUserAnnotationSync = (lecId) => {
+    const uid = window.__userUid;
+    if (!uid || !db || !lecId) return;
+    clearTimeout(__annSyncTimers[lecId]);
+    __annSyncTimers[lecId] = setTimeout(async () => {
+      try {
+        const all = typeof window.__getAnnotationsObj === 'function' ? window.__getAnnotationsObj() : {};
+        const bucket = all[lecId];
+        if (!bucket) return;
+        const json = JSON.stringify(bucket);
+        if (json.length > 850000) return; // keep safely below Firestore 1MB doc limit
+        await db.collection('users').doc(uid).collection('annotations').doc(String(lecId)).set({
+          data: json,
+          updatedAt: bucket.updatedAt || Date.now()
+        }, { merge: true });
+      } catch (err) {
+        console.warn('Annotation cloud sync failed:', err);
+      }
+    }, 1200);
+  };
+
+  window.__loadUserAnnotationsFromCloud = async (uid) => {
+    if (!uid || !db || typeof window.__getAnnotationsObj !== 'function' || typeof window.__setAnnotationsObj !== 'function') return;
+    const localKey = 'ph_user_ann_v1_' + uid;
+    let userLocal = {};
+    try { userLocal = JSON.parse(localStorage.getItem(localKey) || '{}') || {}; } catch (_) {}
+    // If switching to a user with no cached annotations yet, keep current local ones only if none existed for this account
+    const currentLocal = window.__getAnnotationsObj() || {};
+    const merged = Object.keys(userLocal).length ? { ...userLocal } : { ...currentLocal };
+    window.__setAnnotationsObj(merged);
+    try {
+      const snap = await db.collection('users').doc(uid).collection('annotations').get();
+      let changed = false;
+      const seen = new Set();
+      snap.forEach((docSnap) => {
+        const lecId = docSnap.id;
+        seen.add(lecId);
+        const rec = docSnap.data() || {};
+        const cloudTs = Number(rec.updatedAt || 0);
+        const localTs = Number(merged[lecId]?.updatedAt || 0);
+        if (!merged[lecId] || cloudTs > localTs) {
+          try {
+            merged[lecId] = JSON.parse(rec.data || '{}');
+            merged[lecId].updatedAt = cloudTs;
+            changed = true;
+          } catch (_) {}
+        } else if (localTs > cloudTs) {
+          window.__scheduleUserAnnotationSync(lecId);
+        }
+      });
+      // Push any local-only lectures up to the user's Firestore account
+      Object.keys(merged).forEach((lecId) => {
+        if (!seen.has(lecId) && merged[lecId]) {
+          window.__scheduleUserAnnotationSync(lecId);
+        }
+      });
+      window.__setAnnotationsObj(merged);
+      try { localStorage.setItem(localKey, JSON.stringify(merged)); } catch (_) {}
+      if (changed) {
+        const activeId = typeof window.__getActiveLectureId === 'function' ? window.__getActiveLectureId() : null;
+        if (activeId && merged[activeId]) {
+          const sn = document.getElementById('studio-side-notes');
+          if (sn && typeof merged[activeId].sideNotes === 'string') {
+            sn.value = merged[activeId].sideNotes;
+            const cc = document.getElementById('notes-char-count');
+            if (cc) cc.textContent = `${sn.value.length} حرف`;
+          }
+          if (typeof renderNoteImages === 'function') renderNoteImages(activeId);
+        }
+      }
+    } catch (err) {
+      console.warn('Annotation cloud load failed:', err);
+    }
+  };
+
   async function enter(user) {
-    if (!user) return loginScreen();
+    if (!user) { window.__userUid = null; return loginScreen(); }
+    window.__userUid = user.uid;
+    window.__loadUserAnnotationsFromCloud(user.uid).catch(() => {});
     const cacheKey = PROFILE_CACHE_PREFIX + user.uid;
     let cached = null;
     try { cached = JSON.parse(localStorage.getItem(cacheKey) || 'null'); } catch (_) {}
@@ -13262,6 +14250,10 @@ ${body}`;
       }
       if (fresh.status !== 'approved') {
         try { localStorage.removeItem(cacheKey); } catch (_) {}
+        return statusScreen(fresh.requestedRole === 'rep' ? 'طلبك كـ ممثل بانتظار موافقة المدير' : 'بانتظار موافقة الممثل', fresh.requestedRole === 'rep' ? 'راسل المدير عبر الزر بالأسفل ليتم تفعيل حسابك كممثل شعبة.' : 'سيفتح لك البرنامج بعد قبول طلبك من ممثل دفعتك.', fresh);
+      }
+      if (false) {
+        try { localStorage.removeItem(cacheKey); } catch (_) {}
         return statusScreen('بانتظار موافقة الممثل', 'سيفتح لك البرنامج بعد قبول طلبك.');
       }
       try { localStorage.setItem(cacheKey, JSON.stringify(fresh)); } catch (_) {}
@@ -13287,13 +14279,19 @@ ${body}`;
       await db.collection('config').doc('platform_meta').set({ universities, updatedAt: Date.now() }, { merge: true });
     } catch (_) {}
   };
-  window.__updateFirebaseRepSections = async (uid, sections) => {
+  window.__updateFirebaseRepSections = async (uid, sections, extra = {}) => {
     if (!db || !uid) return;
-    await db.collection('users').doc(uid).update({ sections, section: sections[0] || 'شعبة A' });
+    const patch = { sections, section: sections[0] || 'شعبة A' };
+    if (extra.uniId) patch.uniId = extra.uniId;
+    if (extra.uniName) patch.uniName = extra.uniName;
+    if (extra.collegeId) patch.collegeId = extra.collegeId;
+    if (extra.collegeName) patch.collegeName = extra.collegeName;
+    if (extra.stage) patch.stage = extra.stage;
+    await db.collection('users').doc(uid).update(patch);
   };
   window.__demoteFirebaseRep = async (uid) => {
     if (!db || !uid) return;
-    await db.collection('users').doc(uid).update({ role: 'student' });
+    await db.collection('users').doc(uid).delete();
   };
   // Load latest universities/colleges from Firestore for registration & gate
   async function loadPlatformMetaFromCloud() {
