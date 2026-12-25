@@ -946,7 +946,7 @@
               <button type="button" id="open-meeting-chat-btn" class="relative bg-gradient-to-l from-indigo-900 to-slate-900 text-white rounded-2xl border border-indigo-700/60 hover:border-amber-400 p-3.5 shadow-sm transition flex flex-col items-center justify-center text-center gap-2 active:scale-95">
                 <span id="meeting-unread-badge" class="hidden absolute top-2 left-2 min-w-[20px] h-5 px-1.5 rounded-full bg-rose-500 text-white text-[10px] font-black inline-flex items-center justify-center en-text">0</span>
                 <div class="w-11 h-11 sm:w-12 sm:h-12 rounded-2xl bg-amber-400/20 text-amber-300 flex items-center justify-center shrink-0">
-                  <i data-lucide="video" class="w-6 h-6"></i>
+                  <i data-lucide="messages-square" class="w-6 h-6"></i>
                 </div>
                 <div class="space-y-0.5">
                   <span class="block text-xs font-black leading-tight">Meeting · اجتماع</span>
@@ -1433,41 +1433,37 @@
             رجوع إلى أيقونات الممثل
           </button>
 
-          <div class="grid grid-cols-1 lg:grid-cols-2 gap-5">
-            <!-- Sections Manager -->
-            <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-5 shadow-sm space-y-3">
-              <h3 class="text-base font-extrabold flex items-center gap-2">
-                <i data-lucide="layout-grid" class="w-4 h-4 text-sky-600"></i>
-                إدارة الشعب وعدد طلبة كل شعبة
-              </h3>
-              <form id="admin-add-section-form" class="flex gap-2">
-                <input id="adm-sec-name" required type="text" placeholder="اسم الشعبة (مثلاً: شعبة D)" class="flex-1 px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs" />
-                <input id="adm-sec-count" required type="number" min="0" placeholder="العدد" class="w-20 px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs en-text" />
-                <button type="submit" class="px-3.5 py-2 rounded-xl bg-brand-600 hover:bg-brand-700 text-white text-xs font-bold shrink-0">إضافة</button>
-              </form>
-              <div id="admin-sections-list" class="space-y-2"></div>
+          <div class="space-y-5">
+            <!-- Reps Directory (Isolated from Students, hidden phone numbers + WhatsApp icon) -->
+            <div class="bg-white dark:bg-slate-900 rounded-2xl border border-emerald-200 dark:border-emerald-900/60 p-4 sm:p-5 shadow-sm space-y-3">
+              <div class="flex items-center justify-between gap-2">
+                <h3 class="text-sm sm:text-base font-extrabold flex items-center gap-2 text-emerald-800 dark:text-emerald-300">
+                  <i data-lucide="shield-check" class="w-4 h-4 text-emerald-600"></i>
+                  الممثلين
+                </h3>
+                <span id="dir-reps-count" class="text-[11px] font-black px-2 py-0.5 rounded-full bg-emerald-100 dark:bg-emerald-900/40 text-emerald-700 dark:text-emerald-300 en-text">0</span>
+              </div>
+              <div id="dir-reps-list" class="space-y-2">
+                <div class="text-xs text-slate-400 text-center py-3">جاري تحميل قائمة الممثلين...</div>
+              </div>
             </div>
 
-            <!-- Reps Manager -->
-            <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-5 shadow-sm space-y-3">
-              <h3 class="text-base font-extrabold flex items-center gap-2">
-                <i data-lucide="shield-check" class="w-4 h-4 text-emerald-600"></i>
-                إدارة ممثلي الدفعة والشعب
-              </h3>
-              <form id="admin-add-rep-form" class="space-y-2">
-                <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
-                  <input id="adm-rep-name" required type="text" placeholder="اسم الممثل" class="px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs" />
-                  <input id="adm-rep-role" required type="text" placeholder="الدور أو الشعبة" class="px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs" />
-                </div>
-                <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
-                  <input id="adm-rep-phone" type="tel" placeholder="رقم هاتف واتساب الممثل (0770xxxxxxx)" class="px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs en-text" />
-                  <input id="adm-rep-handle" type="text" placeholder="معرّف التلكرام (اختياري)" class="px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs en-text" />
-                </div>
-                <button type="submit" class="w-full px-4 py-2 rounded-xl bg-brand-600 hover:bg-brand-700 text-white text-xs font-bold">إضافة ممثل</button>
-              </form>
-              <div id="admin-reps-list" class="space-y-2"></div>
+            <!-- Students Directory Grouped by Section (hidden phone numbers + WhatsApp icon) -->
+            <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-4 sm:p-5 shadow-sm space-y-3">
+              <div class="flex items-center justify-between gap-2">
+                <h3 class="text-sm sm:text-base font-extrabold flex items-center gap-2">
+                  <i data-lucide="users" class="w-4 h-4 text-sky-600"></i>
+                  الطلبة حسب الشعب
+                </h3>
+                <span id="dir-students-count" class="text-[11px] font-black px-2 py-0.5 rounded-full bg-sky-100 dark:bg-sky-900/40 text-sky-700 dark:text-sky-300 en-text">0</span>
+              </div>
+              <div id="dir-students-by-section" class="space-y-3">
+                <div class="text-xs text-slate-400 text-center py-3">جاري تحميل قائمة الطلبة...</div>
+              </div>
             </div>
           </div>
+          <!-- Hidden legacy hooks kept to avoid breaking old bindings -->
+          <div class="hidden"><div id="admin-sections-list"></div><div id="admin-reps-list"></div></div>
         </div>
 
         <!-- Admin Sub-Page 1: إضافة محاضرة (Full Width) -->
@@ -1925,7 +1921,7 @@
             <button id="studio-zoom-out" class="p-1.5 rounded-lg bg-slate-100 dark:bg-slate-800 hover:bg-slate-200" title="تصغير">
               <i data-lucide="zoom-out" class="w-3.5 h-3.5"></i>
             </button>
-            <input id="studio-zoom-slider" type="range" min="100" max="400" step="5" value="100" class="flex-1 accent-brand-600" title="تحكم بحجم المحاضرة (1x إلى 4x)" />
+            <input id="studio-zoom-slider" type="range" min="50" max="500" step="5" value="100" class="flex-1 accent-brand-600" title="تحكم بحجم المحاضرة (50% إلى 500%)" />
             <span id="studio-zoom-val" class="en-text min-w-[38px] text-center text-[11px]">100%</span>
             <button id="studio-zoom-in" class="p-1.5 rounded-lg bg-slate-100 dark:bg-slate-800 hover:bg-slate-200" title="تكبير">
               <i data-lucide="zoom-in" class="w-3.5 h-3.5"></i>
@@ -2932,14 +2928,35 @@
 
     <!-- Message Composer -->
     <form id="meeting-send-form" class="bg-white dark:bg-slate-900 border-t border-slate-200 dark:border-slate-800 p-2.5 shrink-0">
+      <div id="meeting-edit-bar" class="hidden max-w-3xl mx-auto mb-2 px-3 py-1.5 rounded-xl bg-amber-50 dark:bg-amber-950/40 border border-amber-300 dark:border-amber-700 flex items-center justify-between gap-2 text-[11px]">
+        <div class="min-w-0">
+          <span class="font-black text-amber-700 dark:text-amber-300">تعديل الرسالة:</span>
+          <span id="meeting-edit-preview" class="text-slate-600 dark:text-slate-300 truncate block"></span>
+        </div>
+        <button type="button" id="meeting-edit-cancel-btn" class="px-2 py-0.5 rounded-lg bg-slate-200 dark:bg-slate-700 text-slate-800 dark:text-slate-100 font-extrabold shrink-0">إلغاء</button>
+      </div>
       <div class="max-w-3xl mx-auto flex items-center gap-2">
         <input id="meeting-msg-input" type="text" maxlength="1000" required placeholder="اكتب رسالة للممثلين..." class="flex-1 px-3.5 py-2.5 rounded-2xl bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm font-medium focus:outline-none focus:border-indigo-500" />
         <button type="submit" id="meeting-send-btn" class="px-4 py-2.5 rounded-2xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-extrabold inline-flex items-center gap-1.5 shrink-0 transition active:scale-95">
           <i data-lucide="send" class="w-4 h-4"></i>
-          <span>إرسال</span>
+          <span id="meeting-send-label">إرسال</span>
         </button>
       </div>
     </form>
+
+    <!-- WhatsApp-style Long-Press Action Menu -->
+    <div id="meeting-ctx-menu" class="hidden fixed inset-0 z-[195] bg-slate-950/45 backdrop-blur-[2px] flex items-end sm:items-center justify-center p-3" dir="rtl">
+      <div class="w-full max-w-sm bg-white dark:bg-slate-900 rounded-3xl border border-slate-200 dark:border-slate-800 shadow-2xl overflow-hidden animate-fade">
+        <div class="px-4 py-3 border-b border-slate-100 dark:border-slate-800 bg-slate-50/80 dark:bg-slate-800/50">
+          <div id="meeting-ctx-sender" class="text-[11px] font-black text-slate-500 dark:text-slate-400"></div>
+          <p id="meeting-ctx-preview" class="text-xs font-bold text-slate-900 dark:text-white line-clamp-2 mt-0.5 whitespace-pre-wrap break-words"></p>
+        </div>
+        <div id="meeting-ctx-actions" class="p-2 space-y-1"></div>
+        <div class="p-2 pt-0">
+          <button type="button" id="meeting-ctx-close" class="w-full py-2.5 rounded-2xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 text-xs font-extrabold">إلغاء</button>
+        </div>
+      </div>
+    </div>
   </div>
 
   <!-- Batch Reps Hub Modal ("ممثلين الدفعة") -->
@@ -4019,7 +4036,7 @@
       showToast('تمت إضافة الحكمة بنجاح ✓');
     });
 
-    document.getElementById('admin-add-section-form').addEventListener('submit', (e) => {
+    document.getElementById('admin-add-section-form')?.addEventListener('submit', (e) => {
       e.preventDefault();
       const name = document.getElementById('adm-sec-name').value.trim();
       const count = Math.max(0, parseInt(document.getElementById('adm-sec-count').value, 10) || 0);
@@ -4032,7 +4049,7 @@
       showToast('تمت إضافة الشعبة وتحديث إجمالي الطلبة');
     });
 
-    document.getElementById('admin-add-rep-form').addEventListener('submit', (e) => {
+    document.getElementById('admin-add-rep-form')?.addEventListener('submit', (e) => {
       e.preventDefault();
       const name = document.getElementById('adm-rep-name').value.trim();
       const role = document.getElementById('adm-rep-role').value.trim();
@@ -4591,7 +4608,14 @@
             <div class="relative flex items-center justify-between gap-2 p-2.5 rounded-xl bg-slate-50 dark:bg-slate-800/70 border border-slate-200/70 dark:border-slate-700 text-xs">
               <div class="min-w-0">
                 <div class="font-bold truncate">${escH(poll.question)}</div>
-                <div class="text-[11px] text-slate-400 mt-0.5">${poll.options.length} خيارات • ${total} صوت</div>
+                <div class="text-[11px] text-slate-400 mt-0.5">${poll.options.length} خيارات • <strong class="text-brand-600 dark:text-brand-400">${total} صوت</strong></div>
+                <div class="mt-1.5 flex flex-wrap gap-1">
+                  ${poll.options.map(opt => {
+                    const v = Number(opt.votes) || 0;
+                    const pct = total > 0 ? Math.round((v / total) * 100) : 0;
+                    return `<span class="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-md bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-[10px] font-bold text-slate-600 dark:text-slate-300"><span class="truncate max-w-[110px]">${escH(opt.text)}</span><span class="en-text text-brand-600 dark:text-brand-400">${v} (${pct}%)</span></span>`;
+                  }).join('')}
+                </div>
               </div>
               <div class="relative shrink-0">
                 <button type="button" data-menu-toggle="poll-menu-${poll.id}" class="p-1.5 rounded-lg hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-600 dark:text-slate-300" title="خيارات">
@@ -5813,6 +5837,8 @@
         scrollAreaEl.classList.toggle('sm:p-5', !active);
         scrollAreaEl.classList.add('overflow-auto');
         scrollAreaEl.classList.remove('overflow-hidden');
+        scrollAreaEl.classList.toggle('items-start', active);
+        scrollAreaEl.classList.toggle('items-center', !active);
       }
       if (active) {
         toggleNotesDrawer(false);
@@ -6163,9 +6189,7 @@
           const prevIdx = currentSlideIdx;
           if (dx < 0) goSlide(1);   // Swipe left -> next page
           else goSlide(-1);         // Swipe right -> previous page
-          if (currentSlideIdx !== prevIdx) {
-            showToast(`ص ${currentSlideIdx + 1} / ${currentLecture.slides.length}`, 'info');
-          }
+
         }
       }, { passive: true });
     })();
@@ -6255,8 +6279,8 @@
     });
 
     // Midpoint-Anchored Zoom & Pan Engine (1x–4x, LTR transform-origin: 0 0, bounds clamped!)
-    const MIN_ZOOM = 1;
-    const MAX_ZOOM = 4;
+    const MIN_ZOOM = 0.5;
+    const MAX_ZOOM = 5;
     let fitScale = 1;
     let zoomFactor = 1;
     let panX = 0;
@@ -6355,11 +6379,15 @@
       showToast('تم إعادة الحجم إلى 100% وملاءمة الشاشة');
     });
 
-    window.addEventListener('resize', () => {
-      if (!document.getElementById('lecture-studio').classList.contains('hidden')) {
-        fitSlideToScreen();
-      }
-    });
+    function handleStudioResizeOrRotate() {
+      if (document.getElementById('lecture-studio')?.classList.contains('hidden')) return;
+      setTimeout(() => {
+        if (isStudioFocusFs && typeof fitSlideFullWidth === 'function') fitSlideFullWidth();
+        else fitSlideToScreen();
+      }, 180);
+    }
+    window.addEventListener('resize', handleStudioResizeOrRotate);
+    window.addEventListener('orientationchange', handleStudioResizeOrRotate);
 
     // Two-finger pinch-zoom around midpoint + two-finger pan + one-finger pan when zoomed!
     let pinchStartDist = 0;
@@ -12477,18 +12505,39 @@ ${body}`;
         }
       });
     };
-    // Read only THIS user's votes (1 tiny query instead of downloading all students' votes!)
-    batch.collection('votes').where('uid', '==', uid).get().then(s => {
-      votes = s.docs.map(d => d.data());
-      applyVotes();
-      renderAll();
-    }).catch(() => { votes = []; });
-    // Listen to 1 single summary doc for all poll totals
-    cloudSubs.push(countsDoc.onSnapshot(s => {
-      if (s.exists) pollCounts = s.data() || {};
-      applyVotes();
-      renderAll();
-    }, () => {}));
+    // للممثل والمدير: جلب جميع الأصوات الحقيقية مباشرةً وتحديث ملخص poll_counts تلقائياً لضمان دقة العد للجميع
+    if (staff) {
+      cloudSubs.push(batch.collection('votes').onSnapshot(s => {
+        votes = s.docs.map(d => d.data());
+        const exactCounts = {};
+        votes.forEach(v => {
+          if (!v || !v.pollId || !v.opt) return;
+          const k = `${v.pollId}__${v.opt}`;
+          exactCounts[k] = (exactCounts[k] || 0) + 1;
+        });
+        const diff = JSON.stringify(exactCounts) !== JSON.stringify(pollCounts);
+        pollCounts = exactCounts;
+        if (diff) {
+          countsDoc.set(exactCounts).catch(() => {});
+        }
+        applyVotes();
+        renderAll();
+      }, () => {
+        if (!votes) votes = [];
+      }));
+    } else {
+      // للطلبة: قراءة صوت الطالب نفسه + الاستماع لمستند الملخص الواحد (خفيف وسريع)
+      batch.collection('votes').where('uid', '==', uid).get().then(s => {
+        votes = s.docs.map(d => d.data());
+        applyVotes();
+        renderAll();
+      }).catch(() => { votes = []; });
+      cloudSubs.push(countsDoc.onSnapshot(s => {
+        if (s.exists) pollCounts = s.data() || {};
+        applyVotes();
+        renderAll();
+      }, () => {}));
+    }
 
     window.__applyVotes = applyVotes;
     window.__pushExtras = () => {
@@ -13616,63 +13665,183 @@ ${body}`;
 
   // ============ محادثة الممثلين والمدير لكل كلية (Meeting · اجتماع) ============
   let meetingUnsub = null, meetingPinUnsub = null, meetingStageFilter = 'all', meetingMsgs = [];
+  let meetingPinnedId = '', meetingEditingMsgId = null;
   const myCollegeKey = () => profile ? `${profile.uniId}__${profile.collegeId}` : '';
   const meetingSeenKey = () => `ph_meeting_seen_${myCollegeKey()}`;
+  const isMeetingAdmin = () => !!(profile?.role === 'admin' || window.__isOwner);
+
+  function closeMeetingCtxMenu() {
+    $('meeting-ctx-menu')?.classList.add('hidden');
+  }
+  function cancelMeetingEdit() {
+    meetingEditingMsgId = null;
+    $('meeting-edit-bar')?.classList.add('hidden');
+    const lbl = $('meeting-send-label');
+    if (lbl) lbl.textContent = 'إرسال';
+    const inp = $('meeting-msg-input');
+    if (inp) inp.value = '';
+  }
+  function startMeetingEdit(msg) {
+    if (!msg) return;
+    meetingEditingMsgId = msg.id;
+    const bar = $('meeting-edit-bar');
+    const prev = $('meeting-edit-preview');
+    const lbl = $('meeting-send-label');
+    const inp = $('meeting-msg-input');
+    if (prev) prev.textContent = msg.text || '';
+    bar?.classList.remove('hidden');
+    if (lbl) lbl.textContent = 'حفظ';
+    if (inp) {
+      inp.value = msg.text || '';
+      inp.focus();
+      try { inp.setSelectionRange(inp.value.length, inp.value.length); } catch (_) {}
+    }
+  }
+  async function toggleMeetingPin(msg) {
+    if (!msg || !db || !isMeetingAdmin()) return;
+    const cKey = myCollegeKey();
+    const isPinnedNow = !!msg.pinned || meetingPinnedId === msg.id;
+    try {
+      await db.collection('colleges').doc(cKey).collection('meeting_chat').doc(msg.id).update({ pinned: !isPinnedNow });
+      const pinDoc = db.collection('colleges').doc(cKey).collection('meeting_meta').doc('pinned');
+      if (isPinnedNow) {
+        if (meetingPinnedId === msg.id) await pinDoc.delete().catch(() => {});
+        showToast('تم إلغاء تثبيت الرسالة');
+      } else {
+        await pinDoc.set({ pinnedId: msg.id, text: `${msg.name || 'ممثل'}: ${msg.text}`, updatedAt: Date.now() }).catch(() => {});
+        showToast('تم تثبيت الرسالة 📌');
+      }
+    } catch (e) { showToast(errorText(e), 'error'); }
+  }
+  async function deleteMeetingMsg(msg) {
+    if (!msg || !db) return;
+    if (!confirm('هل تريد حذف هذه الرسالة؟')) return;
+    const cKey = myCollegeKey();
+    try {
+      await db.collection('colleges').doc(cKey).collection('meeting_chat').doc(msg.id).delete();
+      if (meetingPinnedId === msg.id) {
+        await db.collection('colleges').doc(cKey).collection('meeting_meta').doc('pinned').delete().catch(() => {});
+      }
+      if (meetingEditingMsgId === msg.id) cancelMeetingEdit();
+      showToast('تم حذف الرسالة');
+    } catch (e) { showToast(errorText(e), 'error'); }
+  }
+  function openMeetingCtxMenu(msg) {
+    if (!msg) return;
+    const menu = $('meeting-ctx-menu');
+    const actions = $('meeting-ctx-actions');
+    const sender = $('meeting-ctx-sender');
+    const preview = $('meeting-ctx-preview');
+    if (!menu || !actions) return;
+    const myUid = auth?.currentUser?.uid || '';
+    const mine = !!(msg.uid && msg.uid === myUid);
+    const adminUser = isMeetingAdmin();
+    const canEdit = adminUser || mine;
+    const canDelete = adminUser || mine;
+    const canPin = adminUser;
+    const isPinnedNow = !!msg.pinned || meetingPinnedId === msg.id;
+
+    if (sender) sender.textContent = msg.isAdmin ? `${msg.name || 'مدير'} • مدير` : `${msg.name || 'ممثل'}${msg.stage ? ' • ' + msg.stage : ''}`;
+    if (preview) preview.textContent = msg.text || '';
+
+    const btnCls = 'w-full px-4 py-3 rounded-2xl text-right text-sm font-extrabold flex items-center gap-3 transition active:scale-[0.98]';
+    const items = [];
+    if (canEdit) {
+      items.push(`<button type="button" data-ctx="edit" class="${btnCls} hover:bg-sky-50 dark:hover:bg-sky-950/40 text-slate-800 dark:text-slate-100"><i data-lucide="pencil" class="w-4 h-4 text-sky-600"></i><span>تعديل الرسالة</span></button>`);
+    }
+    if (canPin) {
+      items.push(`<button type="button" data-ctx="pin" class="${btnCls} hover:bg-amber-50 dark:hover:bg-amber-950/40 text-amber-700 dark:text-amber-300"><i data-lucide="${isPinnedNow ? 'pin-off' : 'pin'}" class="w-4 h-4 text-amber-600"></i><span>${isPinnedNow ? 'إلغاء تثبيت الرسالة' : 'تثبيت الرسالة'}</span></button>`);
+    }
+    items.push(`<button type="button" data-ctx="copy" class="${btnCls} hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-200"><i data-lucide="copy" class="w-4 h-4 text-slate-500"></i><span>نسخ النص</span></button>`);
+    if (canDelete) {
+      items.push(`<button type="button" data-ctx="del" class="${btnCls} hover:bg-rose-50 dark:hover:bg-rose-950/40 text-rose-600 dark:text-rose-400"><i data-lucide="trash-2" class="w-4 h-4 text-rose-600"></i><span>حذف الرسالة</span></button>`);
+    }
+
+    actions.innerHTML = items.join('');
+    actions.querySelector('[data-ctx="edit"]')?.addEventListener('click', () => { closeMeetingCtxMenu(); startMeetingEdit(msg); });
+    actions.querySelector('[data-ctx="pin"]')?.addEventListener('click', () => { closeMeetingCtxMenu(); toggleMeetingPin(msg); });
+    actions.querySelector('[data-ctx="del"]')?.addEventListener('click', () => { closeMeetingCtxMenu(); deleteMeetingMsg(msg); });
+    actions.querySelector('[data-ctx="copy"]')?.addEventListener('click', async () => {
+      closeMeetingCtxMenu();
+      try { await navigator.clipboard.writeText(msg.text || ''); showToast('تم نسخ نص الرسالة'); } catch (_) {}
+    });
+
+    try { navigator.vibrate?.(25); } catch (_) {}
+    menu.classList.remove('hidden');
+    if (window.lucide) lucide.createIcons();
+  }
 
   function renderMeetingMessages() {
     const list = $('meeting-messages-list');
     if (!list) return;
     const filtered = meetingStageFilter === 'all'
       ? meetingMsgs
-      : meetingMsgs.filter(m => m.isAdmin || m.stage === meetingStageFilter);
+      : meetingMsgs.filter(m => {
+          const tgt = m.targetStage || (m.isAdmin ? 'all' : m.stage);
+          return tgt === 'all' || tgt === meetingStageFilter;
+        });
     if (!filtered.length) {
       list.innerHTML = '<div class="text-center text-xs font-bold text-slate-400 py-10">لا توجد رسائل بعد في هذه الغرفة — ابدأ المحادثة مع ممثلي الكلية!</div>';
       return;
     }
     const myUid = auth?.currentUser?.uid || '';
-    const isOwner = !!window.__isOwner;
+    const unpinBtn = $('meeting-unpin-btn');
+    if (unpinBtn) unpinBtn.classList.toggle('hidden', !isMeetingAdmin());
+
     list.innerHTML = filtered.map(m => {
       const mine = m.uid && m.uid === myUid;
       const isAdminMsg = !!m.isAdmin;
+      const isPinned = !!m.pinned || (meetingPinnedId && meetingPinnedId === m.id);
+      // المدير: خلفية صفراء | الممثلون: خلفية زرقاء فاتحة وهادئة
       const bubbleCls = isAdminMsg
-        ? 'bg-amber-50 dark:bg-amber-950/40 border-amber-300 dark:border-amber-700'
-        : (mine ? 'bg-indigo-600 text-white border-indigo-600' : 'bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-800');
+        ? 'bg-amber-100/95 dark:bg-amber-950/55 border-amber-300 dark:border-amber-700 text-slate-900 dark:text-amber-50'
+        : 'bg-sky-50 dark:bg-sky-950/45 border-sky-200 dark:border-sky-800 text-slate-900 dark:text-sky-50';
       const timeStr = m.createdAt ? new Date(m.createdAt).toLocaleTimeString('ar-IQ', { hour: '2-digit', minute: '2-digit' }) : '';
       return `
         <div class="flex flex-col ${mine ? 'items-start' : 'items-end'}">
-          <div class="max-w-[88%] sm:max-w-[78%] rounded-2xl border p-3 shadow-sm space-y-1 ${bubbleCls}">
-            <div class="flex items-center flex-wrap gap-1.5 text-[10px] font-extrabold ${mine && !isAdminMsg ? 'text-indigo-100' : 'text-slate-500 dark:text-slate-400'}">
-              <span class="${mine && !isAdminMsg ? 'text-white' : 'text-slate-900 dark:text-white'}">${escH(m.name || 'ممثل')}</span>
+          <div data-mtg-bubble="${escH(m.id)}" style="-webkit-touch-callout:none;-webkit-user-select:none;user-select:none;" class="max-w-[88%] sm:max-w-[78%] rounded-2xl border p-3 shadow-sm space-y-1 transition active:scale-[0.985] cursor-pointer ${bubbleCls}">
+            <div class="flex items-center flex-wrap gap-1.5 text-[10px] font-extrabold text-slate-500 dark:text-slate-400">
+              <span class="text-slate-900 dark:text-white">${escH(m.name || 'ممثل')}</span>
               ${isAdminMsg
                 ? '<span class="px-1.5 py-0.5 rounded-full bg-amber-400 text-slate-950 font-black">مدير</span>'
-                : `<span class="px-1.5 py-0.5 rounded-full ${mine ? 'bg-white/20 text-white' : 'bg-indigo-100 dark:bg-indigo-900/50 text-indigo-700 dark:text-indigo-300'}">${escH(m.stage || '')} • ${escH(m.section || '')}</span>`}
+                : `<span class="px-1.5 py-0.5 rounded-full bg-sky-200/80 dark:bg-sky-900/60 text-sky-900 dark:text-sky-200">${escH(m.stage || '')}${m.section ? ' • ' + escH(m.section) : ''}</span>`}
+              ${isPinned ? '<span class="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded-full bg-amber-500/20 text-amber-800 dark:text-amber-300 font-black">📌 مثبّتة</span>' : ''}
               <span class="en-text opacity-80">${escH(timeStr)}</span>
+              ${m.editedAt ? '<span class="text-[9px] italic opacity-75">معدّلة</span>' : ''}
             </div>
             <p class="text-sm font-medium whitespace-pre-wrap break-words leading-relaxed">${escH(m.text || '')}</p>
-            <div class="flex items-center gap-2 pt-0.5 text-[10px] font-bold">
-              <button type="button" data-mtg-pin="${escH(m.id)}" class="${mine && !isAdminMsg ? 'text-indigo-100 hover:text-white' : 'text-amber-700 dark:text-amber-300 hover:underline'}">تثبيت</button>
-              ${(mine || isOwner) ? `<button type="button" data-mtg-del="${escH(m.id)}" class="${mine && !isAdminMsg ? 'text-rose-200 hover:text-white' : 'text-rose-600 hover:underline'}">حذف</button>` : ''}
-            </div>
           </div>
         </div>`;
     }).join('');
-    list.querySelectorAll('[data-mtg-pin]').forEach(b => b.addEventListener('click', async () => {
-      const msg = meetingMsgs.find(x => x.id === b.dataset.mtgPin);
-      if (!msg || !db) return;
-      try {
-        await db.collection('colleges').doc(myCollegeKey()).collection('meeting_meta').doc('pinned').set({
-          text: `${msg.name}: ${msg.text}`,
-          updatedAt: Date.now()
-        });
-        showToast('تم تثبيت الرسالة أعلى المحادثة 📌');
-      } catch (e) { showToast(errorText(e), 'error'); }
-    }));
-    list.querySelectorAll('[data-mtg-del]').forEach(b => b.addEventListener('click', async () => {
-      if (!db) return;
-      try {
-        await db.collection('colleges').doc(myCollegeKey()).collection('meeting_chat').doc(b.dataset.mtgDel).delete();
-      } catch (e) { showToast(errorText(e), 'error'); }
-    }));
+
+    // Long-press (mobile touch + desktop right-click) without any 3-dots button
+    list.querySelectorAll('[data-mtg-bubble]').forEach(bubble => {
+      const msg = meetingMsgs.find(x => x.id === bubble.dataset.mtgBubble);
+      if (!msg) return;
+      let timer = null, startX = 0, startY = 0;
+      const clear = () => { if (timer) { clearTimeout(timer); timer = null; } };
+      bubble.addEventListener('touchstart', (ev) => {
+        const t = ev.touches[0];
+        if (!t) return;
+        startX = t.clientX;
+        startY = t.clientY;
+        clear();
+        timer = setTimeout(() => { timer = null; openMeetingCtxMenu(msg); }, 450);
+      }, { passive: true });
+      bubble.addEventListener('touchmove', (ev) => {
+        const t = ev.touches[0];
+        if (!t || !timer) return;
+        if (Math.abs(t.clientX - startX) > 10 || Math.abs(t.clientY - startY) > 10) clear();
+      }, { passive: true });
+      bubble.addEventListener('touchend', clear, { passive: true });
+      bubble.addEventListener('touchcancel', clear, { passive: true });
+      bubble.addEventListener('contextmenu', (ev) => {
+        ev.preventDefault();
+        clear();
+        openMeetingCtxMenu(msg);
+      });
+    });
+
     list.scrollTop = list.scrollHeight;
   }
 
@@ -13704,11 +13873,14 @@ ${body}`;
     }, () => {});
 
     meetingPinUnsub = db.collection('colleges').doc(cKey).collection('meeting_meta').doc('pinned').onSnapshot(snap => {
-      const txt = snap.exists ? (snap.data()?.text || '') : '';
+      const d = snap.exists ? (snap.data() || {}) : {};
+      const txt = d.text || '';
+      meetingPinnedId = d.pinnedId || '';
       const box = $('meeting-pinned-box');
       const el = $('meeting-pinned-text');
       if (el) el.textContent = txt;
       box?.classList.toggle('hidden', !txt);
+      if (meetingMsgs.length && !$('meeting-chat-modal')?.classList.contains('hidden')) renderMeetingMessages();
     }, () => {});
   }
 
@@ -13737,6 +13909,86 @@ ${body}`;
     if (digits.startsWith('7') && digits.length === 10) return '964' + digits;
     return digits;
   }
+
+  // ============ دليل الممثلين والطلبة حسب الشعب (الأرقام مخفية + واتساب فقط) ============
+  window.__renderBatchDirectory = async () => {
+    const repsEl = $('dir-reps-list');
+    const stuEl = $('dir-students-by-section');
+    const repsCnt = $('dir-reps-count');
+    const stuCnt = $('dir-students-count');
+    if (!repsEl || !stuEl || !db || !profile) return;
+    try {
+      const snap = await db.collection('users')
+        .where('uniId', '==', profile.uniId)
+        .where('collegeId', '==', profile.collegeId)
+        .where('stage', '==', profile.stage)
+        .get();
+      const all = snap.docs.map(d => ({ uid: d.id, ...d.data() })).filter(u => u.status === 'approved');
+      const reps = all.filter(u => u.role === 'rep');
+      const students = all.filter(u => u.role === 'student');
+
+      if (repsCnt) repsCnt.textContent = String(reps.length);
+      if (stuCnt) stuCnt.textContent = String(students.length);
+
+      const renderPersonRow = (u, isRep) => {
+        const wa = toWaNumber(u.phone || u.whatsapp || '');
+        const msg = encodeURIComponent(`مرحباً ${u.name || ''}`);
+        const waUrl = wa ? `https://wa.me/${wa}?text=${msg}` : '';
+        const secs = Array.isArray(u.sections) && u.sections.length ? u.sections : (u.section ? [u.section] : []);
+        return `
+          <div class="flex items-center justify-between gap-2 p-2.5 rounded-xl border ${isRep ? 'bg-emerald-50/70 dark:bg-emerald-950/30 border-emerald-200/80 dark:border-emerald-900/60' : 'bg-slate-50 dark:bg-slate-800/70 border-slate-200/70 dark:border-slate-700'}">
+            <div class="min-w-0">
+              <div class="font-extrabold text-xs sm:text-sm text-slate-900 dark:text-white truncate">${escH(u.name || 'بدون اسم')}</div>
+              <div class="flex flex-wrap items-center gap-1 mt-0.5">
+                ${isRep ? '<span class="px-1.5 py-0.5 rounded-full bg-emerald-600 text-white text-[9px] font-black">ممثل</span>' : ''}
+                ${secs.map(s => `<span class="px-1.5 py-0.5 rounded-full bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-[10px] font-bold text-slate-600 dark:text-slate-300">${escH(s)}</span>`).join('')}
+              </div>
+            </div>
+            ${waUrl
+              ? `<a href="${waUrl}" target="_blank" rel="noopener" class="w-9 h-9 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white flex items-center justify-center shrink-0 shadow-sm transition active:scale-95" title="مراسلة عبر واتساب">
+                  <i data-lucide="message-circle" class="w-4 h-4"></i>
+                </a>`
+              : `<span class="w-9 h-9 rounded-xl bg-slate-200/70 dark:bg-slate-700/60 text-slate-400 flex items-center justify-center shrink-0" title="غير متوفر"><i data-lucide="message-circle-off" class="w-4 h-4"></i></span>`}
+          </div>`;
+      };
+
+      repsEl.innerHTML = reps.length
+        ? reps.map(r => renderPersonRow(r, true)).join('')
+        : '<div class="text-xs text-slate-400 text-center py-3">لا يوجد ممثلون مسجّلون في هذه المرحلة بعد.</div>';
+
+      const groups = new Map();
+      students.forEach(st => {
+        const key = (st.section || 'غير محدد').trim();
+        if (!groups.has(key)) groups.set(key, []);
+        groups.get(key).push(st);
+      });
+      const sortedKeys = [...groups.keys()].sort((a, b) => a.localeCompare(b, 'ar'));
+      stuEl.innerHTML = sortedKeys.length
+        ? sortedKeys.map(secName => {
+            const list = groups.get(secName).sort((a, b) => (a.name || '').localeCompare(b.name || '', 'ar'));
+            return `
+              <div class="rounded-2xl border border-slate-200 dark:border-slate-700/80 overflow-hidden">
+                <div class="px-3 py-2 bg-sky-50 dark:bg-sky-950/35 border-b border-slate-200 dark:border-slate-700/80 flex items-center justify-between text-xs font-extrabold text-sky-800 dark:text-sky-300">
+                  <span>${escH(secName)}</span>
+                  <span class="en-text px-2 py-0.5 rounded-full bg-white dark:bg-slate-900 text-[10px]">${list.length}</span>
+                </div>
+                <div class="p-2 space-y-1.5">
+                  ${list.map(s => renderPersonRow(s, false)).join('')}
+                </div>
+              </div>`;
+          }).join('')
+        : '<div class="text-xs text-slate-400 text-center py-3">لا يوجد طلبة معتمدون في هذه المرحلة بعد.</div>';
+
+      if (window.lucide) lucide.createIcons();
+    } catch (e) {
+      repsEl.innerHTML = '<div class="text-xs text-rose-500 text-center py-3">تعذّر تحميل القائمة حالياً.</div>';
+      stuEl.innerHTML = '';
+    }
+  };
+  document.addEventListener('click', (ev) => {
+    const btn = ev.target.closest?.('[data-admin-open="sections"]');
+    if (btn) setTimeout(() => window.__renderBatchDirectory?.(), 80);
+  });
 
   async function openStudentRepsModal() {
     if (!profile) return;
@@ -13813,10 +14065,17 @@ ${body}`;
 
   $('student-reps-pill')?.addEventListener('click', openStudentRepsModal);
   $('stu-reps-close-btn')?.addEventListener('click', () => $('student-reps-modal')?.classList.add('hidden'));
+  $('meeting-ctx-close')?.addEventListener('click', closeMeetingCtxMenu);
+  $('meeting-ctx-menu')?.addEventListener('click', (e) => {
+    if (e.target.id === 'meeting-ctx-menu') closeMeetingCtxMenu();
+  });
+  $('meeting-edit-cancel-btn')?.addEventListener('click', cancelMeetingEdit);
   $('meeting-unpin-btn')?.addEventListener('click', async () => {
-    if (!db) return;
+    if (!db || !isMeetingAdmin()) return;
     try {
+      const oldId = meetingPinnedId;
       await db.collection('colleges').doc(myCollegeKey()).collection('meeting_meta').doc('pinned').delete();
+      if (oldId) await db.collection('colleges').doc(myCollegeKey()).collection('meeting_chat').doc(oldId).update({ pinned: false }).catch(() => {});
     } catch (e) { showToast(errorText(e), 'error'); }
   });
   $('meeting-stage-filters')?.querySelectorAll('[data-mtg-stage]').forEach(btn => {
@@ -13839,18 +14098,37 @@ ${body}`;
     const btn = $('meeting-send-btn');
     if (btn) btn.disabled = true;
     try {
-      await db.collection('colleges').doc(myCollegeKey()).collection('meeting_chat').add({
-        uid: auth?.currentUser?.uid || '',
-        name: profile.name || 'ممثل',
-        role: profile.role || 'rep',
-        isAdmin: profile.role === 'admin' || !!window.__isOwner,
-        stage: profile.stage || '',
-        section: window.__customSectionName || profile.section || '',
-        text,
-        createdAt: Date.now()
-      });
-      if (inp) inp.value = '';
-      try { localStorage.setItem(meetingSeenKey(), String(Date.now())); } catch (_) {}
+      if (meetingEditingMsgId) {
+        await db.collection('colleges').doc(myCollegeKey()).collection('meeting_chat').doc(meetingEditingMsgId).update({
+          text,
+          editedAt: Date.now()
+        });
+        if (meetingPinnedId === meetingEditingMsgId) {
+          const orig = meetingMsgs.find(x => x.id === meetingEditingMsgId);
+          await db.collection('colleges').doc(myCollegeKey()).collection('meeting_meta').doc('pinned').set({
+            pinnedId: meetingEditingMsgId,
+            text: `${orig?.name || 'ممثل'}: ${text}`,
+            updatedAt: Date.now()
+          }).catch(() => {});
+        }
+        cancelMeetingEdit();
+        showToast('تم تعديل الرسالة ✓');
+      } else {
+        await db.collection('colleges').doc(myCollegeKey()).collection('meeting_chat').add({
+          uid: auth?.currentUser?.uid || '',
+          name: profile.name || 'ممثل',
+          role: profile.role || 'rep',
+          isAdmin: profile.role === 'admin' || !!window.__isOwner,
+          stage: profile.stage || '',
+          targetStage: meetingStageFilter || 'all',
+          section: window.__customSectionName || profile.section || '',
+          text,
+          pinned: false,
+          createdAt: Date.now()
+        });
+        if (inp) inp.value = '';
+        try { localStorage.setItem(meetingSeenKey(), String(Date.now())); } catch (_) {}
+      }
     } catch (e) {
       showToast(errorText(e), 'error');
     } finally {
