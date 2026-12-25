@@ -345,10 +345,16 @@
             <span id="stu-sum-pub-count" class="text-[10px] px-1.5 py-0.5 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 en-text">0</span>
           </button>
         </div>
-        <button type="button" id="open-submit-summary-btn" class="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-extrabold inline-flex items-center gap-1.5 shadow-sm transition">
-          <i data-lucide="file-plus" class="w-4 h-4"></i>
-          رفع ملخص جديد
-        </button>
+        <div class="flex flex-wrap items-center gap-2">
+          <button type="button" id="open-lec-zip-btn" class="px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-extrabold inline-flex items-center gap-1.5 shadow-sm transition active:scale-95">
+            <i data-lucide="folder-down" class="w-4 h-4"></i>
+            <span>تنزيل مرتب ZIP</span>
+          </button>
+          <button type="button" id="open-submit-summary-btn" class="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-extrabold inline-flex items-center gap-1.5 shadow-sm transition">
+            <i data-lucide="file-plus" class="w-4 h-4"></i>
+            رفع ملخص جديد
+          </button>
+        </div>
       </div>
 
       <!-- Published Student Summaries Panel -->
@@ -943,28 +949,17 @@
 
             <div class="grid grid-cols-2 sm:grid-cols-3 gap-3">
               <!-- Tile 8: Meeting · اجتماع (محادثة المدير وممثلي الكلية) -->
-              <button type="button" id="open-meeting-chat-btn" class="relative bg-gradient-to-l from-indigo-900 to-slate-900 text-white rounded-2xl border border-indigo-700/60 hover:border-amber-400 p-3.5 shadow-sm transition flex flex-col items-center justify-center text-center gap-2 active:scale-95">
+              <button type="button" id="open-meeting-chat-btn" class="relative col-span-2 sm:col-span-3 bg-gradient-to-l from-indigo-900 to-slate-900 text-white rounded-2xl border border-indigo-700/60 hover:border-amber-400 p-4 shadow-sm transition flex items-center justify-center text-center gap-3 active:scale-95">
                 <span id="meeting-unread-badge" class="hidden absolute top-2 left-2 min-w-[20px] h-5 px-1.5 rounded-full bg-rose-500 text-white text-[10px] font-black inline-flex items-center justify-center en-text">0</span>
                 <div class="w-11 h-11 sm:w-12 sm:h-12 rounded-2xl bg-amber-400/20 text-amber-300 flex items-center justify-center shrink-0">
                   <i data-lucide="messages-square" class="w-6 h-6"></i>
                 </div>
-                <div class="space-y-0.5">
-                  <span class="block text-xs font-black leading-tight">Meeting · اجتماع</span>
-                  <span class="block text-[10px] text-indigo-200 leading-tight">ممثلو الكلية والمدير</span>
+                <div class="text-right space-y-0.5">
+                  <span class="block text-sm font-black leading-tight">Meeting · اجتماع</span>
+                  <span class="block text-[11px] text-indigo-200 leading-tight">غرفة التواصل الخاصة بممثلي الكلية والإدارة</span>
                 </div>
               </button>
-
-              <!-- Tile 7: الطلبة (حسابات، أرقام، توزيع، مراسلة وأكواد واتساب) -->
-              <button type="button" data-admin-section="students" class="relative bg-white dark:bg-slate-900 rounded-2xl border border-cyan-200 dark:border-cyan-900/60 hover:border-cyan-500 p-3.5 shadow-sm transition flex flex-col items-center justify-center text-center gap-2 active:scale-95">
-                <span id="admin-hub-students-badge" class="hidden absolute top-2 left-2 text-[10px] font-extrabold px-1.5 py-0.5 rounded-full bg-amber-100 text-amber-800 dark:bg-amber-900/60 dark:text-amber-300 en-text">0</span>
-                <div class="w-11 h-11 sm:w-12 sm:h-12 rounded-2xl bg-cyan-50 dark:bg-cyan-950/50 text-cyan-600 dark:text-cyan-400 flex items-center justify-center shrink-0">
-                  <i data-lucide="contact-round" class="w-6 h-6"></i>
-                </div>
-                <div class="text-right sm:text-center">
-                  <span class="block text-xs font-extrabold text-slate-800 dark:text-slate-100 leading-tight">الطلبة</span>
-                  <span class="block sm:hidden text-[11px] text-slate-500 dark:text-slate-400">الحسابات والإيميل وأكواد التحقق والواتساب والاتصال</span>
-                </div>
-              </button>
+              <span id="admin-hub-students-badge" class="hidden">0</span>
 
               <!-- Tile 10: إدارة الاختبارات وأسئلة السنوات السابقة -->
               <button type="button" data-admin-section="quizzes" class="relative col-span-3 sm:col-span-3 bg-white dark:bg-slate-900 rounded-2xl border border-indigo-200 dark:border-indigo-900/60 hover:border-indigo-500 p-3.5 shadow-sm transition flex items-center justify-center text-center gap-3 active:scale-95">
@@ -1434,6 +1429,18 @@
           </button>
 
           <div class="space-y-5">
+            <!-- Pending Student Join Requests (Approve / Reject directly here) -->
+            <div id="dir-pending-card" class="hidden bg-amber-50/80 dark:bg-amber-950/30 rounded-2xl border border-amber-300 dark:border-amber-800 p-4 sm:p-5 shadow-sm space-y-3">
+              <div class="flex items-center justify-between gap-2">
+                <h3 class="text-sm sm:text-base font-extrabold flex items-center gap-2 text-amber-800 dark:text-amber-300">
+                  <i data-lucide="user-plus" class="w-4 h-4 text-amber-600"></i>
+                  طلبات انضمام بانتظار الموافقة
+                </h3>
+                <span id="dir-pending-count" class="text-[11px] font-black px-2 py-0.5 rounded-full bg-amber-400 text-slate-950 en-text">0</span>
+              </div>
+              <div id="dir-pending-list" class="space-y-2"></div>
+            </div>
+
             <!-- Reps Directory (Isolated from Students, hidden phone numbers + WhatsApp icon) -->
             <div class="bg-white dark:bg-slate-900 rounded-2xl border border-emerald-200 dark:border-emerald-900/60 p-4 sm:p-5 shadow-sm space-y-3">
               <div class="flex items-center justify-between gap-2">
@@ -2899,6 +2906,22 @@
             <p id="meeting-college-subtitle" class="text-[10px] text-indigo-200 truncate">غرفة التواصل الرسمية لممثلي الكلية</p>
           </div>
         </div>
+        <div class="relative shrink-0">
+          <button type="button" id="meeting-header-menu-btn" class="hidden w-9 h-9 rounded-xl bg-white/10 hover:bg-white/20 text-white flex items-center justify-center transition active:scale-95" title="خيارات الغرفة والرمز" aria-label="خيارات الغرفة">
+            <i data-lucide="more-vertical" class="w-5 h-5"></i>
+          </button>
+          <div id="meeting-header-menu-pop" class="hidden absolute left-0 top-full mt-2 w-60 rounded-2xl bg-white dark:bg-slate-900 text-slate-900 dark:text-white border border-slate-200 dark:border-slate-700 shadow-2xl p-3 z-50 space-y-2.5">
+            <div class="flex items-center gap-1.5 text-[11px] font-black text-indigo-700 dark:text-indigo-300">
+              <i data-lucide="key-round" class="w-4 h-4"></i>
+              <span>رمز دخول هذه المرحلة</span>
+            </div>
+            <div id="meeting-stage-code-val" class="text-center text-lg font-black tracking-[0.28em] en-text py-2 rounded-xl bg-indigo-50 dark:bg-indigo-950/50 border border-indigo-200 dark:border-indigo-800 text-indigo-700 dark:text-indigo-200 select-all">------</div>
+            <div class="flex items-center gap-1.5">
+              <button type="button" id="meeting-code-copy-btn" class="flex-1 py-1.5 px-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-[11px] font-extrabold">نسخ الرمز</button>
+              <button type="button" id="meeting-code-regen-btn" class="hidden py-1.5 px-2.5 rounded-xl bg-amber-500 hover:bg-amber-600 text-slate-950 text-[11px] font-extrabold">تغيير</button>
+            </div>
+          </div>
+        </div>
       </div>
       <!-- Compact Stage Filter Chips -->
       <div id="meeting-stage-filters" class="max-w-3xl mx-auto px-3 pb-2.5 flex items-center gap-1.5 overflow-x-auto no-scrollbar text-[10px] font-extrabold">
@@ -2919,21 +2942,6 @@
           <p id="meeting-pinned-text" class="font-bold text-slate-900 dark:text-amber-100 whitespace-pre-wrap break-words"></p>
         </div>
         <button type="button" id="meeting-unpin-btn" class="text-[10px] font-extrabold text-rose-600 hover:underline shrink-0">إزالة</button>
-      </div>
-    </div>
-
-    <!-- Stage Room Access Code Bar (visible only to Admin & reps of this stage) -->
-    <div id="meeting-stage-code-bar" class="hidden max-w-3xl w-full mx-auto px-3 pt-2 shrink-0">
-      <div class="px-3 py-2 rounded-xl bg-indigo-50 dark:bg-indigo-950/40 border border-indigo-200 dark:border-indigo-800 flex items-center justify-between gap-2 text-xs">
-        <div class="flex items-center gap-2 min-w-0">
-          <i data-lucide="key-round" class="w-4 h-4 text-indigo-600 dark:text-indigo-400 shrink-0"></i>
-          <span class="font-bold text-slate-600 dark:text-slate-300 shrink-0">رمز هذه المرحلة:</span>
-          <span id="meeting-stage-code-val" class="font-black tracking-widest en-text text-indigo-700 dark:text-indigo-300 bg-white dark:bg-slate-900 px-2.5 py-0.5 rounded-lg border border-indigo-200 dark:border-indigo-700 select-all">------</span>
-        </div>
-        <div class="flex items-center gap-1.5 shrink-0">
-          <button type="button" id="meeting-code-copy-btn" class="px-2 py-1 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-[10px] font-extrabold">نسخ</button>
-          <button type="button" id="meeting-code-regen-btn" class="hidden px-2 py-1 rounded-lg bg-amber-500 hover:bg-amber-600 text-slate-950 text-[10px] font-extrabold">تغيير</button>
-        </div>
       </div>
     </div>
 
@@ -3762,7 +3770,10 @@
             ${lec.isPdfSession ? (() => {
               const isSaved = window.__offlineSavedIds?.has(lec.id);
               const isBusy = window.__offlineBusyIds?.has(lec.id);
-              if (isBusy) return `<button type="button" disabled title="جاري الحفظ..." class="p-2 rounded-xl bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-brand-600 inline-flex items-center justify-center shrink-0"><span class="w-4 h-4 border-2 border-brand-500 border-t-transparent rounded-full animate-spin"></span></button>`;
+              if (isBusy) {
+                const progLabel = window.__offlineProgressMap?.[lec.id] || '0%';
+                return `<button type="button" disabled data-offline-prog="${lec.id}" title="جاري التحميل..." class="px-2.5 py-2 rounded-xl bg-brand-50 dark:bg-brand-950/50 border border-brand-300 dark:border-brand-700 text-brand-700 dark:text-brand-300 text-[11px] font-black en-text inline-flex items-center justify-center shrink-0 min-w-[46px]">${progLabel}</button>`;
+              }
               if (isSaved) return `<button type="button" data-offline-lec="${lec.id}" title="محفوظة بدون نت — اضغط للحذف من الجهاز" class="p-2 rounded-xl bg-emerald-50 hover:bg-emerald-100 text-emerald-700 dark:bg-emerald-900/40 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800 inline-flex items-center justify-center shrink-0 transition"><i data-lucide="check" class="w-4 h-4"></i></button>`;
               return `<button type="button" data-offline-lec="${lec.id}" title="تحميل للفتح بدون نت" class="p-2 rounded-xl bg-slate-100 hover:bg-brand-50 text-slate-700 hover:text-brand-700 dark:bg-slate-800 dark:hover:bg-brand-900/30 dark:text-slate-200 border border-slate-200 dark:border-slate-700 inline-flex items-center justify-center shrink-0 transition"><i data-lucide="download" class="w-4 h-4"></i></button>`;
             })() : ''}
@@ -3805,6 +3816,9 @@
         if (hub) hub.classList.add('hidden');
         const target = document.getElementById(`admin-sec-${secName}`);
         if (target) target.classList.remove('hidden');
+        if (secName === 'batch_info' && typeof window.__renderBatchDirectory === 'function') {
+          window.__renderBatchDirectory();
+        }
       }
       if (window.lucide) lucide.createIcons();
     }
@@ -4995,6 +5009,52 @@
     }
     window.__offlineSavedIds = new Set();
     window.__offlineBusyIds = new Set();
+    window.__offlineProgressMap = {};
+    async function fetchBlobWithProgress(url, onProgress) {
+      const res = await fetch(url);
+      if (!res.ok) throw new Error('fetch_failed');
+      const total = parseInt(res.headers.get('content-length') || '0', 10) || 0;
+      if (!res.body || !res.body.getReader) {
+        const blob = await res.blob();
+        if (onProgress) onProgress({ loaded: blob.size, total: blob.size || total, pct: 100 });
+        return blob;
+      }
+      const reader = res.body.getReader();
+      const chunks = [];
+      let loaded = 0;
+      let lastReport = 0;
+      while (true) {
+        const { done, value } = await reader.read();
+        if (done) break;
+        chunks.push(value);
+        loaded += value.byteLength;
+        const now = Date.now();
+        if (onProgress && (now - lastReport > 90 || (total > 0 && loaded >= total))) {
+          lastReport = now;
+          const pct = total > 0 ? Math.min(99, Math.round((loaded / total) * 100)) : -1;
+          onProgress({ loaded, total, pct });
+        }
+      }
+      if (onProgress) onProgress({ loaded, total: total || loaded, pct: 100 });
+      return new Blob(chunks, { type: res.headers.get('content-type') || 'application/pdf' });
+    }
+    function setLecDlModal(show, title, pct, loadedBytes, totalBytes) {
+      const m = document.getElementById('lec-dl-modal');
+      if (!m) return;
+      m.classList.toggle('hidden', !show);
+      if (!show) return;
+      const t = document.getElementById('lec-dl-title');
+      const bar = document.getElementById('lec-dl-bar');
+      const pctEl = document.getElementById('lec-dl-pct');
+      const mbEl = document.getElementById('lec-dl-mb');
+      if (t && title) t.textContent = title;
+      const safePct = pct >= 0 ? Math.min(100, pct) : 35;
+      if (bar) bar.style.width = safePct + '%';
+      if (pctEl) pctEl.textContent = pct >= 0 ? `${safePct}%` : 'جاري التحميل...';
+      const lMb = ((loadedBytes || 0) / (1024 * 1024)).toFixed(1);
+      const tMb = totalBytes > 0 ? ` / ${(totalBytes / (1024 * 1024)).toFixed(1)} MB` : ' MB';
+      if (mbEl) mbEl.textContent = `${lMb}${tMb}`;
+    }
     async function refreshOfflineSavedIds() {
       try {
         const keys = await pdfDbRequest('readonly', st => st.getAllKeys());
@@ -5003,6 +5063,127 @@
       } catch (_) {}
     }
     refreshOfflineSavedIds();
+
+    let __lecZipRunning = false;
+    function loadJsZipLib() {
+      if (window.JSZip) return Promise.resolve(window.JSZip);
+      return new Promise((resolve, reject) => {
+        const s = document.createElement('script');
+        s.src = 'https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js';
+        s.onload = () => window.JSZip ? resolve(window.JSZip) : reject(new Error('jszip_missing'));
+        s.onerror = () => reject(new Error('jszip_load_failed'));
+        document.head.appendChild(s);
+      });
+    }
+    function sanitizeZipName(s) {
+      return String(s || 'file').replace(/[\\/:*?"<>|]+/g, '_').replace(/\s+/g, ' ').trim().slice(0, 70) || 'file';
+    }
+    function updateLecZipCountInfo() {
+      const sel = document.getElementById('lec-zip-subject-select');
+      const info = document.getElementById('lec-zip-count-info');
+      if (!sel || !info) return;
+      const val = sel.value;
+      const pdfs = (state.lectures || []).filter(l => l.isPdfSession && (val === '__all__' || (l.subject || 'عام') === val));
+      info.textContent = `عدد المحاضرات المتوفرة للتنزيل: ${pdfs.length} محاضرة PDF`;
+    }
+    document.getElementById('open-lec-zip-btn')?.addEventListener('click', () => {
+      const sel = document.getElementById('lec-zip-subject-select');
+      const modal = document.getElementById('lec-zip-modal');
+      if (!sel || !modal) return;
+      const pdfs = (state.lectures || []).filter(l => l.isPdfSession);
+      const subjects = [...new Set(pdfs.map(l => (l.subject || 'عام').trim()))].sort((a, b) => a.localeCompare(b, 'ar'));
+      sel.innerHTML = `<option value="__all__">كل المحاضرات (${pdfs.length})</option>` +
+        subjects.map(sub => {
+          const c = pdfs.filter(l => (l.subject || 'عام').trim() === sub).length;
+          return `<option value="${escH(sub)}">${escH(sub)} (${c})</option>`;
+        }).join('');
+      updateLecZipCountInfo();
+      document.getElementById('lec-zip-progress-wrap')?.classList.add('hidden');
+      modal.classList.remove('hidden');
+      if (window.lucide) lucide.createIcons();
+    });
+    document.getElementById('lec-zip-subject-select')?.addEventListener('change', updateLecZipCountInfo);
+    const closeZipModal = () => { if (!__lecZipRunning) document.getElementById('lec-zip-modal')?.classList.add('hidden'); };
+    document.getElementById('lec-zip-close-btn')?.addEventListener('click', closeZipModal);
+    document.getElementById('lec-zip-cancel-btn')?.addEventListener('click', closeZipModal);
+    document.getElementById('lec-zip-start-btn')?.addEventListener('click', async () => {
+      if (__lecZipRunning) return;
+      const sel = document.getElementById('lec-zip-subject-select');
+      const val = sel?.value || '__all__';
+      const pdfs = (state.lectures || []).filter(l => l.isPdfSession && (val === '__all__' || (l.subject || 'عام').trim() === val));
+      if (!pdfs.length) return showToast('لا توجد محاضرات PDF في هذا القسم', 'error');
+
+      __lecZipRunning = true;
+      const startBtn = document.getElementById('lec-zip-start-btn');
+      const progWrap = document.getElementById('lec-zip-progress-wrap');
+      const statusEl = document.getElementById('lec-zip-status');
+      const pctEl = document.getElementById('lec-zip-pct');
+      const barEl = document.getElementById('lec-zip-bar');
+      const counterEl = document.getElementById('lec-zip-counter');
+      if (startBtn) startBtn.disabled = true;
+      if (progWrap) progWrap.classList.remove('hidden');
+      const setZipUI = (msg, done, total, pct) => {
+        if (statusEl) statusEl.textContent = msg;
+        if (counterEl) counterEl.textContent = `${done} / ${total}`;
+        const p = Math.max(0, Math.min(100, Math.round(pct)));
+        if (pctEl) pctEl.textContent = `${p}%`;
+        if (barEl) barEl.style.width = `${p}%`;
+      };
+
+      try {
+        setZipUI('جاري تجهيز أداة الضغط...', 0, pdfs.length, 2);
+        const JSZip = await loadJsZipLib();
+        const zip = new JSZip();
+        let added = 0;
+        let failed = 0;
+        for (let i = 0; i < pdfs.length; i++) {
+          const lec = pdfs[i];
+          setZipUI(`جاري تحميل: ${lec.title || 'محاضرة'}`, i, pdfs.length, (i / pdfs.length) * 85);
+          let blob = null;
+          try {
+            const saved = await pdfDbRequest('readonly', st => st.get(lec.id)).catch(() => null);
+            if (saved?.blob) {
+              blob = saved.blob;
+            } else if (lec.pdfUrl) {
+              blob = await fetchBlobWithProgress(lec.pdfUrl);
+            }
+          } catch (_) {}
+          if (blob) {
+            const subj = sanitizeZipName(lec.subject || 'عام');
+            const isLab = /عملي|مختبر|lab|practical/i.test(`${lec.category || ''} ${lec.type || ''} ${lec.title || ''}`);
+            const kind = isLab ? 'عملي' : 'نظري';
+            const fname = sanitizeZipName(lec.title || `lecture_${i + 1}`) + '.pdf';
+            zip.folder(subj).folder(kind).file(fname, blob);
+            added++;
+          } else {
+            failed++;
+          }
+          setZipUI(`تم تجهيز: ${lec.title || 'محاضرة'}`, i + 1, pdfs.length, ((i + 1) / pdfs.length) * 85);
+        }
+        if (!added) {
+          showToast('تعذّر تحميل أي ملف PDF حالياً، تأكد من الإنترنت', 'error');
+          return;
+        }
+        setZipUI('جاري ضغط ملف ZIP...', pdfs.length, pdfs.length, 92);
+        const zipBlob = await zip.generateAsync({ type: 'blob' }, (meta) => {
+          setZipUI('جاري ضغط ملف ZIP...', pdfs.length, pdfs.length, 85 + (meta.percent * 0.15));
+        });
+        setZipUI('اكتمل التجهيز ✓ جاري التنزيل', pdfs.length, pdfs.length, 100);
+        const a = document.createElement('a');
+        a.href = URL.createObjectURL(zipBlob);
+        a.download = sanitizeZipName(val === '__all__' ? 'محاضرات_الدفعة' : `محاضرات_${val}`) + '.zip';
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        setTimeout(() => URL.revokeObjectURL(a.href), 15000);
+        showToast(failed > 0 ? `تم تنزيل ${added} محاضرة (وتعذّر تحميل ${failed})` : `تم تنزيل ${added} محاضرة مرتبة بنجاح ✓`);
+      } catch (e) {
+        showToast('تعذّر إنشاء ملف ZIP، حاول تنزيل مادة واحدة فقط', 'error');
+      } finally {
+        __lecZipRunning = false;
+        if (startBtn) startBtn.disabled = false;
+      }
+    });
 
     window.__toggleOfflineLecture = async (lecId) => {
       const lec = (state.lectures || []).find(l => l.id === lecId);
@@ -5028,9 +5209,12 @@
       window.__offlineBusyIds.add(lecId);
       renderLectures();
       try {
-        const res = await fetch(lec.pdfUrl);
-        if (!res.ok) throw new Error('fetch_failed');
-        const blob = await res.blob();
+        window.__offlineProgressMap[lecId] = '0%';
+        const blob = await fetchBlobWithProgress(lec.pdfUrl, ({ loaded, pct }) => {
+          const lbl = pct >= 0 ? `${pct}%` : `${(loaded / (1024 * 1024)).toFixed(1)}M`;
+          window.__offlineProgressMap[lecId] = lbl;
+          document.querySelectorAll(`[data-offline-prog="${lecId}"]`).forEach(el => { el.textContent = lbl; });
+        });
         await pdfDbRequest('readwrite', st => st.put({
           blob,
           fileName: `${lec.title || 'lecture'}.pdf`,
@@ -5043,6 +5227,7 @@
         showToast('تعذّر التحميل، تأكد من الإنترنت وحاول مرة أخرى.', 'error');
       } finally {
         window.__offlineBusyIds.delete(lecId);
+        delete window.__offlineProgressMap[lecId];
         renderLectures();
       }
     };
@@ -5060,10 +5245,16 @@
         if (!saved) {
           const lec = state.lectures.find(l => l.id === lecId);
           if (!lec?.pdfUrl) return false;
-          const res = await fetch(lec.pdfUrl);
-          if (!res.ok) return false;
-          saved = { blob: await res.blob(), fileName: `${lec.title}.pdf`, pageTexts: [], isTextPdf: !!lec.isTextPdf };
-          pdfDbRequest('readwrite', st => st.put(saved, lecId)).then(() => { window.__offlineSavedIds.add(lecId); }).catch(() => {});
+          setLecDlModal(true, `جاري فتح: ${lec.title || 'محاضرة'}`, 0, 0, 0);
+          try {
+            const blob = await fetchBlobWithProgress(lec.pdfUrl, ({ loaded, total, pct }) => {
+              setLecDlModal(true, `جاري فتح: ${lec.title || 'محاضرة'}`, pct, loaded, total);
+            });
+            saved = { blob, fileName: `${lec.title}.pdf`, pageTexts: [], isTextPdf: !!lec.isTextPdf };
+            pdfDbRequest('readwrite', st => st.put(saved, lecId)).then(() => { window.__offlineSavedIds.add(lecId); }).catch(() => {});
+          } finally {
+            setLecDlModal(false);
+          }
         }
         const pdfDoc = await pdfjsLib.getDocument({ data: await saved.blob.arrayBuffer() }).promise;
         pdfMemoryStore[lecId] = {
@@ -5331,7 +5522,7 @@
       const lec = state.lectures.find(l => l.id === lecId);
       if (!lec) return;
       if (lec.isPdfSession && !(await restorePdf(lecId))) {
-        showToast('ملف PDF الأصلي غير موجود على هذا الجهاز، ارفعه من جديد', 'error');
+        showToast(lec.pdfUrl ? 'تعذّر تحميل المحاضرة من السحابة، تأكد من الإنترنت وحاول مرة أخرى' : 'ملف PDF غير مرفوع بعد لهذه المحاضرة', 'error');
       }
       window.__markSeen?.(lec.id);
       currentLecture = lec;
@@ -5898,7 +6089,11 @@
 
     // Show/reset auto-hide bar on any tap in fullscreen
     document.getElementById('studio-scroll-area')?.addEventListener('pointerdown', () => {
-      if (isStudioFocusFs) setFsBarVisible(true);
+      if (isStudioFocusFs) {
+        const pop = document.getElementById('studio-tools-popover');
+        if (pop && !pop.classList.contains('hidden')) toggleToolsPopover(false);
+        setFsBarVisible(true);
+      }
     });
     document.getElementById('studio-fs-topbar')?.addEventListener('pointerdown', () => {
       if (isStudioFocusFs) setFsBarVisible(true);
@@ -6255,6 +6450,11 @@
       const isHidden = pop.classList.contains('hidden');
       const shouldOpen = typeof forceOpen === 'boolean' ? forceOpen : isHidden;
       pop.classList.toggle('hidden', !shouldOpen);
+      if (typeof isStudioFocusFs !== 'undefined' && isStudioFocusFs) {
+        const launcher = document.getElementById('studio-tools-launcher');
+        if (launcher) launcher.classList.toggle('hidden', !shouldOpen);
+        if (!shouldOpen && typeof setFsBarVisible === 'function') setFsBarVisible(true);
+      }
       if (shouldOpen && window.lucide) lucide.createIcons();
     }
 
@@ -6300,6 +6500,7 @@
       btn.addEventListener('click', () => {
         setTool(btn.dataset.tool);
         toggleToolsPopover(false);
+        if (isStudioFocusFs && typeof setFsBarVisible === 'function') setFsBarVisible(true);
       });
     });
     setTool('pan', true);
@@ -6482,10 +6683,9 @@
         const midY = (t0.clientY + t1.clientY) / 2 - rect.top;
         pinchContentX = (midX - panX) / zoomFactor;
         pinchContentY = (midY - panY) / zoomFactor;
-      } else if (e.touches.length === 1 && zoomFactor > 1.01 && currentTool === 'pan') {
-        isPanningOneFinger = true;
-        panLastX = e.touches[0].clientX;
-        panLastY = e.touches[0].clientY;
+      } else {
+        // Native smooth touch scrolling handles 1-finger pan cleanly in both Read & Translate modes!
+        isPanningOneFinger = false;
       }
     }, { passive: false, capture: true });
 
@@ -13722,7 +13922,14 @@ ${body}`;
     if (profile?.stage && profile.stage === stage) return true;
     const realCode = meetingStageCodes[stage];
     if (!realCode) return false;
-    try { return localStorage.getItem(mtgUnlockKey(stage)) === String(realCode); } catch (_) { return false; }
+    try {
+      const saved = localStorage.getItem(mtgUnlockKey(stage));
+      if (saved && saved !== String(realCode)) {
+        localStorage.removeItem(mtgUnlockKey(stage));
+        return false;
+      }
+      return saved === String(realCode);
+    } catch (_) { return false; }
   }
   async function ensureStageCode(stage) {
     if (!db || !stage || !myCollegeKey()) return '';
@@ -13753,7 +13960,7 @@ ${body}`;
   function updateMeetingAccessGate() {
     const unlocked = isStageUnlocked(meetingStageFilter);
     const isOwnerOrHome = isMeetingAdmin() || profile?.stage === meetingStageFilter;
-    const codeBar = $('meeting-stage-code-bar');
+    const codeBar = $('meeting-header-menu-btn');
     const codeVal = $('meeting-stage-code-val');
     const regenBtn = $('meeting-code-regen-btn');
     const lockGate = $('meeting-lock-gate');
@@ -13771,7 +13978,7 @@ ${body}`;
       formEl?.classList.remove('hidden');
       if (isOwnerOrHome) {
         codeBar?.classList.remove('hidden');
-        if (regenBtn) regenBtn.classList.toggle('hidden', !isMeetingAdmin());
+        if (regenBtn) regenBtn.classList.toggle('hidden', !(isMeetingAdmin() || profile?.stage === meetingStageFilter));
         const existing = meetingStageCodes[meetingStageFilter];
         if (codeVal) codeVal.textContent = existing || '------';
         if (!existing) {
@@ -13799,6 +14006,7 @@ ${body}`;
           reqStatus.classList.add('hidden');
         }
       }
+      if (typeof updateMtgRequestCooldownUI === 'function') updateMtgRequestCooldownUI();
       if (window.lucide) lucide.createIcons();
     }
   }
@@ -14109,14 +14317,36 @@ ${body}`;
 
   $('open-meeting-chat-btn')?.addEventListener('click', () => window.__openMeetingChat?.());
   $('meeting-close-btn')?.addEventListener('click', () => $('meeting-chat-modal')?.classList.add('hidden'));
+  $('meeting-header-menu-btn')?.addEventListener('click', (ev) => {
+    ev.stopPropagation();
+    const pop = $('meeting-header-menu-pop');
+    if (!pop) return;
+    pop.classList.toggle('hidden');
+    if (!pop.classList.contains('hidden')) {
+      const codeVal = $('meeting-stage-code-val');
+      const existing = meetingStageCodes[meetingStageFilter];
+      if (codeVal) codeVal.textContent = existing || '------';
+      if (!existing) ensureStageCode(meetingStageFilter).then(c => {
+        if (codeVal && c) codeVal.textContent = c;
+      });
+    }
+  });
+  document.addEventListener('click', (ev) => {
+    const pop = $('meeting-header-menu-pop');
+    const btn = $('meeting-header-menu-btn');
+    if (pop && !pop.classList.contains('hidden') && !pop.contains(ev.target) && !btn?.contains(ev.target)) {
+      pop.classList.add('hidden');
+    }
+  });
   $('meeting-code-copy-btn')?.addEventListener('click', async () => {
     const code = meetingStageCodes[meetingStageFilter];
     if (!code) return;
     try { await navigator.clipboard.writeText(code); showToast(`تم نسخ الرمز: ${code}`); } catch (_) {}
   });
   $('meeting-code-regen-btn')?.addEventListener('click', async () => {
-    if (!db || !isMeetingAdmin()) return;
-    if (!confirm(`تغيير رمز دخول ${meetingStageFilter}؟ سيُطلب الرمز الجديد من الضيوف.`)) return;
+    const canRegen = isMeetingAdmin() || (profile?.stage && profile.stage === meetingStageFilter);
+    if (!db || !canRegen) return;
+    if (!confirm(`تغيير رمز دخول ${meetingStageFilter}؟ سيُقفل الدخول على كل من لديه الرمز القديم فوراً.`)) return;
     const newCode = genSixDigitPin();
     try {
       await db.collection('colleges').doc(myCollegeKey()).collection('meeting_meta').doc('stage_codes').set({
@@ -14139,11 +14369,70 @@ ${body}`;
       showToast('الرمز غير صحيح، حاول مرة أخرى أو اطلبه من ممثلي المرحلة', 'error');
     }
   });
+  const MTG_REQ_LIMIT = 3;
+  const MTG_REQ_WINDOW_MS = 10 * 60 * 1000;
+  let mtgCooldownTimer = null;
+  function getMtgReqKey(stage) {
+    return `ph_mtg_req_log_${auth?.currentUser?.uid || ''}_${myCollegeKey()}_${stage}`;
+  }
+  function getRecentMtgRequests(stage) {
+    const now = Date.now();
+    let localArr = [];
+    try { localArr = JSON.parse(localStorage.getItem(getMtgReqKey(stage)) || '[]') || []; } catch (_) {}
+    const myUid = auth?.currentUser?.uid || '';
+    const cloudArr = (meetingMsgs || [])
+      .filter(m => m.type === 'code_request' && m.targetStage === stage && m.uid === myUid && m.createdAt)
+      .map(m => Number(m.createdAt));
+    const merged = [...new Set([...localArr, ...cloudArr].filter(ts => Number.isFinite(ts) && (now - ts) < MTG_REQ_WINDOW_MS))].sort((a, b) => a - b);
+    try { localStorage.setItem(getMtgReqKey(stage), JSON.stringify(merged)); } catch (_) {}
+    return merged;
+  }
+  function getMtgCooldownRemainingMs(stage) {
+    const recent = getRecentMtgRequests(stage);
+    if (recent.length < MTG_REQ_LIMIT) return 0;
+    const oldest = recent[recent.length - MTG_REQ_LIMIT];
+    return Math.max(0, MTG_REQ_WINDOW_MS - (Date.now() - oldest));
+  }
+  function updateMtgRequestCooldownUI() {
+    const btn = $('meeting-lock-request-btn');
+    const stEl = $('meeting-lock-req-status');
+    if (!btn || !stEl) return;
+    clearInterval(mtgCooldownTimer);
+    const tick = () => {
+      const rem = getMtgCooldownRemainingMs(meetingStageFilter);
+      if (rem > 0) {
+        const mins = Math.floor(rem / 60000);
+        const secs = Math.floor((rem % 60000) / 1000);
+        btn.disabled = true;
+        btn.classList.add('opacity-60');
+        stEl.textContent = `وصلت للحد الأقصى (3 طلبات) • انتظر ${mins}:${String(secs).padStart(2, '0')} للمحاولة مرة أخرى`;
+        stEl.classList.remove('hidden', 'text-emerald-600', 'dark:text-emerald-400');
+        stEl.classList.add('text-rose-600', 'dark:text-rose-400');
+      } else {
+        btn.disabled = false;
+        btn.classList.remove('opacity-60');
+        clearInterval(mtgCooldownTimer);
+        stEl.classList.remove('text-rose-600', 'dark:text-rose-400');
+        stEl.classList.add('text-emerald-600', 'dark:text-emerald-400');
+      }
+    };
+    tick();
+    if (getMtgCooldownRemainingMs(meetingStageFilter) > 0) {
+      mtgCooldownTimer = setInterval(tick, 1000);
+    }
+  }
   $('meeting-lock-request-btn')?.addEventListener('click', async () => {
     if (!db || !profile) return;
+    const rem = getMtgCooldownRemainingMs(meetingStageFilter);
+    if (rem > 0) {
+      updateMtgRequestCooldownUI();
+      const mins = Math.ceil(rem / 60000);
+      return showToast(`وصلت للحد الأقصى (3 طلبات). يرجى الانتظار ${mins} دقيقة.`, 'error');
+    }
     const btn = $('meeting-lock-request-btn');
     if (btn) btn.disabled = true;
     try {
+      const now = Date.now();
       await db.collection('colleges').doc(myCollegeKey()).collection('meeting_chat').add({
         type: 'code_request',
         uid: auth?.currentUser?.uid || '',
@@ -14155,16 +14444,22 @@ ${body}`;
         phone: profile.phone || profile.whatsapp || '',
         targetStage: meetingStageFilter,
         status: 'pending',
-        createdAt: Date.now()
+        createdAt: now
       });
+      const updated = [...getRecentMtgRequests(meetingStageFilter), now];
+      try { localStorage.setItem(getMtgReqKey(meetingStageFilter), JSON.stringify(updated)); } catch (_) {}
+      const left = Math.max(0, MTG_REQ_LIMIT - updated.length);
       const stEl = $('meeting-lock-req-status');
       if (stEl) {
-        stEl.textContent = 'تم إرسال طلبك ✓ بانتظار موافقة ممثل المرحلة';
+        stEl.textContent = left > 0
+          ? `تم إرسال طلبك ✓ (المتبقي لك: ${left} طلبات قبل التوقف 10 دقائق)`
+          : 'تم إرسال الطلب الثالث ✓ يتوقف الطلب لمدة 10 دقائق';
         stEl.classList.remove('hidden');
       }
       showToast('تم إرسال طلب الرمز داخل غرفة المرحلة ✓');
+      updateMtgRequestCooldownUI();
     } catch (e) { showToast(errorText(e), 'error'); }
-    finally { if (btn) btn.disabled = false; }
+    finally { if (btn && getMtgCooldownRemainingMs(meetingStageFilter) === 0) btn.disabled = false; }
   });
 
   // ============ مراسلة ممثلي الدفعة للطلبة (الأرقام مخفية للخصوصية) ============
@@ -14183,16 +14478,59 @@ ${body}`;
     const stuEl = $('dir-students-by-section');
     const repsCnt = $('dir-reps-count');
     const stuCnt = $('dir-students-count');
+    const pendCard = $('dir-pending-card');
+    const pendList = $('dir-pending-list');
+    const pendCnt = $('dir-pending-count');
     if (!repsEl || !stuEl || !db || !profile) return;
     try {
-      const snap = await db.collection('users')
-        .where('uniId', '==', profile.uniId)
-        .where('collegeId', '==', profile.collegeId)
-        .where('stage', '==', profile.stage)
-        .get();
-      const all = snap.docs.map(d => ({ uid: d.id, ...d.data() })).filter(u => u.status === 'approved');
-      const reps = all.filter(u => u.role === 'rep');
-      const students = all.filter(u => u.role === 'student');
+      // Single-field query avoids missing Firestore composite index issues!
+      const isAdminRole = !!(profile.role === 'admin' || window.__isOwner);
+      const snap = isAdminRole
+        ? await db.collection('users').get()
+        : await db.collection('users').where('uniId', '==', profile.uniId).get();
+      const scopeUsers = snap.docs
+        .map(d => ({ uid: d.id, ...d.data() }))
+        .filter(u => u.uniId === profile.uniId && u.collegeId === profile.collegeId && u.stage === profile.stage);
+
+      const pending = scopeUsers.filter(u => u.status === 'pending' && u.role === 'student');
+      const approvedUsers = scopeUsers.filter(u => u.status === 'approved');
+      const reps = approvedUsers.filter(u => u.role === 'rep');
+      const students = approvedUsers.filter(u => u.role === 'student');
+
+      if (pendCard && pendList && pendCnt) {
+        pendCnt.textContent = String(pending.length);
+        pendCard.classList.toggle('hidden', pending.length === 0);
+        pendList.innerHTML = pending.map(u => {
+          const wa = toWaNumber(u.phone || u.whatsapp || '');
+          const waUrl = wa ? `https://wa.me/${wa}?text=${encodeURIComponent('مرحباً ' + (u.name || ''))}` : '';
+          return `
+            <div class="flex items-center justify-between gap-2 p-2.5 rounded-xl bg-white dark:bg-slate-900 border border-amber-200 dark:border-amber-800">
+              <div class="min-w-0">
+                <div class="font-extrabold text-xs text-slate-900 dark:text-white truncate">${escH(u.name || 'طالب جديد')}</div>
+                <div class="text-[10px] font-bold text-slate-500 mt-0.5">${escH(u.section || '')}</div>
+              </div>
+              <div class="flex items-center gap-1.5 shrink-0">
+                ${waUrl ? `<a href="${waUrl}" target="_blank" rel="noopener" class="w-8 h-8 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white flex items-center justify-center" title="واتساب"><i data-lucide="message-circle" class="w-4 h-4"></i></a>` : ''}
+                <button type="button" data-dir-approve="${escH(u.uid)}" class="px-2.5 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-[11px] font-black">قبول</button>
+                <button type="button" data-dir-reject="${escH(u.uid)}" class="px-2.5 py-1.5 rounded-lg bg-rose-100 hover:bg-rose-200 dark:bg-rose-950/60 text-rose-700 dark:text-rose-300 text-[11px] font-black">رفض</button>
+              </div>
+            </div>`;
+        }).join('');
+        pendList.querySelectorAll('[data-dir-approve]').forEach(b => b.addEventListener('click', async () => {
+          try {
+            await db.collection('users').doc(b.dataset.dirApprove).update({ status: 'approved' });
+            showToast('تم قبول الطالب ✓');
+            window.__renderBatchDirectory();
+          } catch (e) { showToast(errorText(e), 'error'); }
+        }));
+        pendList.querySelectorAll('[data-dir-reject]').forEach(b => b.addEventListener('click', async () => {
+          try {
+            await db.collection('users').doc(b.dataset.dirReject).update({ status: 'rejected' });
+            showToast('تم رفض الطلب');
+            window.__renderBatchDirectory();
+          } catch (e) { showToast(errorText(e), 'error'); }
+        }));
+      }
 
       if (repsCnt) repsCnt.textContent = String(reps.length);
       if (stuCnt) stuCnt.textContent = String(students.length);
@@ -14248,12 +14586,13 @@ ${body}`;
 
       if (window.lucide) lucide.createIcons();
     } catch (e) {
-      repsEl.innerHTML = '<div class="text-xs text-rose-500 text-center py-3">تعذّر تحميل القائمة حالياً.</div>';
+      console.error('Batch directory load failed:', e);
+      repsEl.innerHTML = `<div class="text-xs text-rose-500 text-center py-3">${escH(errorText(e) || 'تعذّر تحميل القائمة حالياً.')}</div>`;
       stuEl.innerHTML = '';
     }
   };
   document.addEventListener('click', (ev) => {
-    const btn = ev.target.closest?.('[data-admin-open="sections"]');
+    const btn = ev.target.closest?.('[data-admin-section="batch_info"]');
     if (btn) setTimeout(() => window.__renderBatchDirectory?.(), 80);
   });
 
@@ -14925,5 +15264,60 @@ ${body}`;
   }
 })();
 </script>
+  <!-- Live Lecture Open/Download Progress Modal -->
+  <div id="lec-dl-modal" class="hidden fixed inset-0 z-[210] bg-slate-950/60 backdrop-blur-xs flex items-center justify-center p-4" dir="rtl">
+    <div class="w-full max-w-xs bg-white dark:bg-slate-900 rounded-3xl border border-slate-200 dark:border-slate-800 shadow-2xl p-5 text-center space-y-3">
+      <div class="text-sm font-black text-slate-900 dark:text-white" id="lec-dl-title">جاري تحميل المحاضرة...</div>
+      <div class="w-full h-3 rounded-full bg-slate-100 dark:bg-slate-800 overflow-hidden">
+        <div id="lec-dl-bar" class="h-full bg-brand-600 transition-all duration-150" style="width: 0%;"></div>
+      </div>
+      <div class="flex items-center justify-between text-xs font-extrabold text-slate-600 dark:text-slate-300 en-text">
+        <span id="lec-dl-pct">0%</span>
+        <span id="lec-dl-mb">0 MB</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- Organized Lectures ZIP Download Modal -->
+  <div id="lec-zip-modal" class="hidden fixed inset-0 z-[205] bg-slate-950/60 backdrop-blur-xs flex items-center justify-center p-4" dir="rtl">
+    <div class="w-full max-w-md bg-white dark:bg-slate-900 rounded-3xl border border-slate-200 dark:border-slate-800 shadow-2xl p-5 space-y-4">
+      <div class="flex items-center justify-between gap-2">
+        <div class="flex items-center gap-2">
+          <div class="w-9 h-9 rounded-xl bg-emerald-100 dark:bg-emerald-950/50 text-emerald-700 dark:text-emerald-300 flex items-center justify-center">
+            <i data-lucide="folder-down" class="w-5 h-5"></i>
+          </div>
+          <div>
+            <h3 class="text-sm font-black text-slate-900 dark:text-white">تنزيل المحاضرات مرتبة (ZIP)</h3>
+            <p class="text-[11px] text-slate-500">موزّعة تلقائياً حسب المادة و(نظري / عملي)</p>
+          </div>
+        </div>
+        <button type="button" id="lec-zip-close-btn" class="p-1.5 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800">
+          <i data-lucide="x" class="w-4 h-4"></i>
+        </button>
+      </div>
+      <div class="space-y-1.5">
+        <label class="text-xs font-extrabold text-slate-700 dark:text-slate-200">اختر ما تريد تنزيله:</label>
+        <select id="lec-zip-subject-select" class="w-full px-3 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs font-bold"></select>
+        <p id="lec-zip-count-info" class="text-[11px] font-bold text-slate-500"></p>
+      </div>
+      <div id="lec-zip-progress-wrap" class="hidden space-y-2 p-3 rounded-2xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700">
+        <div class="flex items-center justify-between gap-2 text-xs font-extrabold">
+          <span id="lec-zip-status" class="text-slate-700 dark:text-slate-200 truncate">جاري التحضير...</span>
+          <span id="lec-zip-pct" class="en-text text-emerald-600 dark:text-emerald-400 shrink-0">0%</span>
+        </div>
+        <div class="w-full h-2.5 rounded-full bg-slate-200 dark:bg-slate-700 overflow-hidden">
+          <div id="lec-zip-bar" class="h-full bg-emerald-600 transition-all duration-150" style="width: 0%;"></div>
+        </div>
+        <div id="lec-zip-counter" class="text-[11px] font-bold text-slate-500 en-text text-left">0 / 0</div>
+      </div>
+      <div class="flex items-center gap-2">
+        <button type="button" id="lec-zip-start-btn" class="flex-1 py-2.5 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-black inline-flex items-center justify-center gap-1.5 transition active:scale-95">
+          <i data-lucide="download" class="w-4 h-4"></i>
+          <span>بدء التنزيل</span>
+        </button>
+        <button type="button" id="lec-zip-cancel-btn" class="py-2.5 px-4 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 text-xs font-extrabold">إغلاق</button>
+      </div>
+    </div>
+  </div>
 </body>
 </html>
