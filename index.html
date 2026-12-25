@@ -1786,7 +1786,7 @@
     </div>
 
     <!-- Unified Sleek Fullscreen Top Bar (auto-hides when idle, appears on tap!) -->
-    <div id="studio-fs-topbar" class="hidden fixed top-0 inset-x-0 z-[58] bg-slate-950/88 backdrop-blur-md text-white border-b border-white/10 px-2 py-2 transition-opacity duration-300" dir="rtl">
+    <div id="studio-fs-topbar" class="hidden fixed top-0 inset-x-0 z-[58] bg-slate-950/90 backdrop-blur-md text-white border-b border-white/10 px-2 py-2 transition-opacity duration-300" dir="rtl">
       <div class="max-w-4xl mx-auto flex items-center justify-between gap-1.5 text-[11px] font-extrabold">
         <div class="flex items-center gap-1.5 shrink-0">
           <button type="button" id="studio-exit-fs-btn" class="px-2.5 py-1.5 rounded-xl bg-rose-600/90 hover:bg-rose-600 text-white inline-flex items-center gap-1" title="خروج من ملء الشاشة">
@@ -2006,8 +2006,8 @@
     <!-- Main Studio Workspace -->
     <div class="relative flex-1 flex min-h-0 overflow-hidden">
       <!-- Slide Canvas Area -->
-      <div id="studio-scroll-area" class="flex-1 min-w-0 overflow-auto p-2 sm:p-5 flex flex-col items-center justify-center" style="touch-action: none;">
-        <div id="studio-stage-sizer" dir="ltr" class="relative shrink-0 mx-auto overflow-hidden" style="width: 820px; height: 560px; direction: ltr; touch-action: none;">
+      <div id="studio-scroll-area" class="flex-1 min-w-0 overflow-auto p-2 sm:p-5 flex flex-col" style="touch-action: pan-x pan-y; -webkit-overflow-scrolling: touch;">
+        <div id="studio-stage-sizer" dir="ltr" class="relative shrink-0 m-auto overflow-hidden" style="width: 820px; height: 560px; direction: ltr;">
           <div id="studio-stage-wrap" dir="ltr" class="absolute top-0 left-0" style="width: 820px; height: 560px; direction: ltr; transform-origin: 0 0; will-change: transform;">
             <div id="slide-stage" dir="ltr" class="relative slide-paper bg-white text-slate-900 rounded-xl overflow-hidden select-none" style="width: 820px; height: 560px; direction: ltr;">
               <!-- Background Lecture Slide Rendered Canvas -->
@@ -2919,6 +2919,48 @@
           <p id="meeting-pinned-text" class="font-bold text-slate-900 dark:text-amber-100 whitespace-pre-wrap break-words"></p>
         </div>
         <button type="button" id="meeting-unpin-btn" class="text-[10px] font-extrabold text-rose-600 hover:underline shrink-0">إزالة</button>
+      </div>
+    </div>
+
+    <!-- Stage Room Access Code Bar (visible only to Admin & reps of this stage) -->
+    <div id="meeting-stage-code-bar" class="hidden max-w-3xl w-full mx-auto px-3 pt-2 shrink-0">
+      <div class="px-3 py-2 rounded-xl bg-indigo-50 dark:bg-indigo-950/40 border border-indigo-200 dark:border-indigo-800 flex items-center justify-between gap-2 text-xs">
+        <div class="flex items-center gap-2 min-w-0">
+          <i data-lucide="key-round" class="w-4 h-4 text-indigo-600 dark:text-indigo-400 shrink-0"></i>
+          <span class="font-bold text-slate-600 dark:text-slate-300 shrink-0">رمز هذه المرحلة:</span>
+          <span id="meeting-stage-code-val" class="font-black tracking-widest en-text text-indigo-700 dark:text-indigo-300 bg-white dark:bg-slate-900 px-2.5 py-0.5 rounded-lg border border-indigo-200 dark:border-indigo-700 select-all">------</span>
+        </div>
+        <div class="flex items-center gap-1.5 shrink-0">
+          <button type="button" id="meeting-code-copy-btn" class="px-2 py-1 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-[10px] font-extrabold">نسخ</button>
+          <button type="button" id="meeting-code-regen-btn" class="hidden px-2 py-1 rounded-lg bg-amber-500 hover:bg-amber-600 text-slate-950 text-[10px] font-extrabold">تغيير</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Stage Lock Gate (shown when a rep taps another stage without valid PIN) -->
+    <div id="meeting-lock-gate" class="hidden flex-1 overflow-y-auto max-w-md w-full mx-auto px-4 py-8 flex items-center justify-center">
+      <div class="w-full bg-white dark:bg-slate-900 rounded-3xl border border-slate-200 dark:border-slate-800 shadow-lg p-6 text-center space-y-4">
+        <div class="w-14 h-14 mx-auto rounded-2xl bg-amber-100 dark:bg-amber-950/50 text-amber-600 dark:text-amber-400 flex items-center justify-center">
+          <i data-lucide="lock" class="w-7 h-7"></i>
+        </div>
+        <div class="space-y-1">
+          <h4 id="meeting-lock-title" class="text-base font-black text-slate-900 dark:text-white">هذه المرحلة محمية برمز</h4>
+          <p class="text-xs text-slate-500 dark:text-slate-400 leading-relaxed">أدخل رمز الدخول الخاص بممثلي هذه المرحلة، أو اطلب الرمز ليصلهم داخل محادثتهم.</p>
+        </div>
+        <div class="flex items-center gap-2">
+          <input id="meeting-lock-pin-input" type="text" inputmode="numeric" maxlength="6" placeholder="••••••" class="flex-1 text-center text-lg font-black tracking-[0.35em] en-text px-3 py-2.5 rounded-2xl bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 focus:outline-none focus:border-indigo-500" />
+          <button type="button" id="meeting-lock-unlock-btn" class="px-5 py-2.5 rounded-2xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-black shrink-0 transition active:scale-95">دخول</button>
+        </div>
+        <div class="flex items-center gap-2 text-[11px] text-slate-400">
+          <span class="flex-1 h-px bg-slate-200 dark:bg-slate-800"></span>
+          <span>أو</span>
+          <span class="flex-1 h-px bg-slate-200 dark:bg-slate-800"></span>
+        </div>
+        <button type="button" id="meeting-lock-request-btn" class="w-full py-2.5 px-4 rounded-2xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-extrabold inline-flex items-center justify-center gap-2 transition active:scale-95">
+          <i data-lucide="send" class="w-4 h-4"></i>
+          <span>طلب الرمز من ممثلي هذه المرحلة</span>
+        </button>
+        <p id="meeting-lock-req-status" class="hidden text-[11px] font-bold text-emerald-600 dark:text-emerald-400"></p>
       </div>
     </div>
 
@@ -5836,8 +5878,7 @@
         scrollAreaEl.classList.toggle('sm:p-5', !active);
         scrollAreaEl.classList.add('overflow-auto');
         scrollAreaEl.classList.remove('overflow-hidden');
-        scrollAreaEl.classList.toggle('items-start', active);
-        scrollAreaEl.classList.toggle('items-center', !active);
+
       }
       if (active) {
         toggleNotesDrawer(false);
@@ -6304,16 +6345,19 @@
     function applyZoom(isAutoFit = false) {
       zoomFactor = Math.max(MIN_ZOOM, Math.min(MAX_ZOOM, +zoomFactor.toFixed(4)));
       studioZoom = fitScale * zoomFactor;
-      clampPan();
+      panX = 0;
+      panY = 0;
+      const scaledW = Math.max(120, Math.round(baseW * zoomFactor));
+      const scaledH = Math.max(100, Math.round(baseH * zoomFactor));
       const sizer = document.getElementById('studio-stage-sizer');
       const wrap = document.getElementById('studio-stage-wrap');
       if (sizer) {
-        sizer.style.width = `${baseW}px`;
-        sizer.style.height = `${baseH}px`;
+        sizer.style.width = `${scaledW}px`;
+        sizer.style.height = `${scaledH}px`;
       }
       if (wrap) {
         wrap.style.transformOrigin = '0 0';
-        wrap.style.transform = `translate3d(${panX.toFixed(2)}px, ${panY.toFixed(2)}px, 0) scale(${(fitScale * zoomFactor).toFixed(5)})`;
+        wrap.style.transform = `scale(${(fitScale * zoomFactor).toFixed(5)})`;
       }
       const pct = Math.round(zoomFactor * 100);
       const valEl = document.getElementById('studio-zoom-val');
@@ -6352,16 +6396,22 @@
     }
 
     function zoomAroundCenter(newZoom) {
+      const scrollArea = document.getElementById('studio-scroll-area');
       const oldZoom = zoomFactor;
       const clamped = Math.max(MIN_ZOOM, Math.min(MAX_ZOOM, newZoom));
-      const cx = baseW / 2;
-      const cy = baseH / 2;
-      const contentX = (cx - panX) / oldZoom;
-      const contentY = (cy - panY) / oldZoom;
-      zoomFactor = clamped;
-      panX = cx - contentX * zoomFactor;
-      panY = cy - contentY * zoomFactor;
-      applyZoom(false);
+      if (scrollArea && oldZoom > 0) {
+        const cxRatio = (scrollArea.scrollLeft + scrollArea.clientWidth / 2) / Math.max(1, scrollArea.scrollWidth);
+        const cyRatio = (scrollArea.scrollTop + scrollArea.clientHeight / 2) / Math.max(1, scrollArea.scrollHeight);
+        zoomFactor = clamped;
+        applyZoom(false);
+        requestAnimationFrame(() => {
+          scrollArea.scrollLeft = Math.max(0, cxRatio * scrollArea.scrollWidth - scrollArea.clientWidth / 2);
+          scrollArea.scrollTop = Math.max(0, cyRatio * scrollArea.scrollHeight - scrollArea.clientHeight / 2);
+        });
+      } else {
+        zoomFactor = clamped;
+        applyZoom(false);
+      }
     }
 
     document.getElementById('studio-zoom-in').addEventListener('click', () => {
@@ -13663,8 +13713,95 @@ ${body}`;
   });
 
   // ============ محادثة الممثلين والمدير لكل كلية (Meeting · اجتماع) ============
-  let meetingUnsub = null, meetingPinUnsub = null, meetingStageFilter = 'المرحلة الأولى', meetingMsgs = [];
-  let meetingPinnedId = '', meetingEditingMsgId = null;
+  let meetingUnsub = null, meetingPinUnsub = null, meetingCodesUnsub = null, meetingStageFilter = 'المرحلة الأولى', meetingMsgs = [];
+  let meetingPinnedId = '', meetingEditingMsgId = null, meetingStageCodes = {};
+  const genSixDigitPin = () => String(Math.floor(100000 + Math.random() * 900000));
+  const mtgUnlockKey = (stage) => `ph_mtg_unlock_${auth?.currentUser?.uid || ''}_${myCollegeKey()}_${stage}`;
+  function isStageUnlocked(stage) {
+    if (isMeetingAdmin()) return true;
+    if (profile?.stage && profile.stage === stage) return true;
+    const realCode = meetingStageCodes[stage];
+    if (!realCode) return false;
+    try { return localStorage.getItem(mtgUnlockKey(stage)) === String(realCode); } catch (_) { return false; }
+  }
+  async function ensureStageCode(stage) {
+    if (!db || !stage || !myCollegeKey()) return '';
+    if (meetingStageCodes[stage]) return meetingStageCodes[stage];
+    if (!isMeetingAdmin() && profile?.stage !== stage) return '';
+    const newCode = genSixDigitPin();
+    meetingStageCodes[stage] = newCode;
+    try {
+      await db.collection('colleges').doc(myCollegeKey()).collection('meeting_meta').doc('stage_codes').set({
+        codes: { [stage]: newCode },
+        updatedAt: Date.now()
+      }, { merge: true });
+    } catch (_) {}
+    return newCode;
+  }
+  function refreshMeetingStagePills() {
+    $('meeting-stage-filters')?.querySelectorAll('[data-mtg-stage]').forEach(b => {
+      const st = b.dataset.mtgStage;
+      const act = st === meetingStageFilter;
+      const shortLbl = st.replace('المرحلة ', '');
+      const locked = !isStageUnlocked(st);
+      b.innerHTML = locked ? `<span>${shortLbl}</span> <span class="opacity-85">🔒</span>` : shortLbl;
+      b.className = act
+        ? 'px-2.5 py-1 rounded-full bg-amber-400 text-slate-950 shrink-0 inline-flex items-center gap-1'
+        : 'px-2.5 py-1 rounded-full bg-white/10 text-white hover:bg-white/20 shrink-0 inline-flex items-center gap-1';
+    });
+  }
+  function updateMeetingAccessGate() {
+    const unlocked = isStageUnlocked(meetingStageFilter);
+    const isOwnerOrHome = isMeetingAdmin() || profile?.stage === meetingStageFilter;
+    const codeBar = $('meeting-stage-code-bar');
+    const codeVal = $('meeting-stage-code-val');
+    const regenBtn = $('meeting-code-regen-btn');
+    const lockGate = $('meeting-lock-gate');
+    const listEl = $('meeting-messages-list');
+    const formEl = $('meeting-send-form');
+    const pinBox = $('meeting-pinned-box');
+    const lockTitle = $('meeting-lock-title');
+    const reqStatus = $('meeting-lock-req-status');
+
+    refreshMeetingStagePills();
+
+    if (unlocked) {
+      lockGate?.classList.add('hidden');
+      listEl?.classList.remove('hidden');
+      formEl?.classList.remove('hidden');
+      if (isOwnerOrHome) {
+        codeBar?.classList.remove('hidden');
+        if (regenBtn) regenBtn.classList.toggle('hidden', !isMeetingAdmin());
+        const existing = meetingStageCodes[meetingStageFilter];
+        if (codeVal) codeVal.textContent = existing || '------';
+        if (!existing) {
+          ensureStageCode(meetingStageFilter).then(c => {
+            if (codeVal && meetingStageCodes[meetingStageFilter]) codeVal.textContent = meetingStageCodes[meetingStageFilter];
+          });
+        }
+      } else {
+        codeBar?.classList.add('hidden');
+      }
+    } else {
+      codeBar?.classList.add('hidden');
+      listEl?.classList.add('hidden');
+      formEl?.classList.add('hidden');
+      pinBox?.classList.add('hidden');
+      lockGate?.classList.remove('hidden');
+      if (lockTitle) lockTitle.textContent = `غرفة ${meetingStageFilter} محمية برمز`;
+      if (reqStatus) {
+        const myUid = auth?.currentUser?.uid || '';
+        const pending = meetingMsgs.find(m => m.type === 'code_request' && m.targetStage === meetingStageFilter && m.uid === myUid && m.status === 'pending');
+        if (pending) {
+          reqStatus.textContent = 'تم إرسال طلبك ✓ بانتظار موافقة ممثل المرحلة';
+          reqStatus.classList.remove('hidden');
+        } else {
+          reqStatus.classList.add('hidden');
+        }
+      }
+      if (window.lucide) lucide.createIcons();
+    }
+  }
   const myCollegeKey = () => profile ? `${profile.uniId}__${profile.collegeId}` : '';
   const meetingSeenKey = () => `ph_meeting_seen_${myCollegeKey()}`;
   const isMeetingAdmin = () => !!(profile?.role === 'admin' || window.__isOwner);
@@ -13771,6 +13908,8 @@ ${body}`;
   }
 
   function renderMeetingMessages() {
+    updateMeetingAccessGate();
+    if (!isStageUnlocked(meetingStageFilter)) return;
     const list = $('meeting-messages-list');
     if (!list) return;
     const filtered = meetingMsgs.filter(m => {
@@ -13778,14 +13917,45 @@ ${body}`;
       return tgt === meetingStageFilter;
     });
     if (!filtered.length) {
-      list.innerHTML = '<div class="text-center text-xs font-bold text-slate-400 py-10">لا توجد رسائل بعد في هذه الغرفة — ابدأ المحادثة مع ممثلي الكلية!</div>';
+      list.innerHTML = '<div class="text-center text-xs font-bold text-slate-400 py-10">لا توجد رسائل بعد في هذه الغرفة — ابدأ المحادثة!</div>';
       return;
     }
     const myUid = auth?.currentUser?.uid || '';
     const unpinBtn = $('meeting-unpin-btn');
     if (unpinBtn) unpinBtn.classList.toggle('hidden', !isMeetingAdmin());
 
+    const canApproveCode = isMeetingAdmin() || profile?.stage === meetingStageFilter;
     list.innerHTML = filtered.map(m => {
+      if (m.type === 'code_request') {
+        const status = m.status || 'pending';
+        const timeStr = m.createdAt ? new Date(m.createdAt).toLocaleTimeString('ar-IQ', { hour: '2-digit', minute: '2-digit' }) : '';
+        return `
+          <div class="my-1.5 mx-auto max-w-md rounded-2xl border border-amber-300 dark:border-amber-700 bg-amber-50 dark:bg-amber-950/40 p-3 shadow-sm space-y-2 text-xs">
+            <div class="flex items-center justify-between gap-2">
+              <div class="font-black text-amber-800 dark:text-amber-300 flex items-center gap-1.5">
+                <i data-lucide="key-round" class="w-4 h-4"></i>
+                <span>طلب رمز دخول للغرفة</span>
+              </div>
+              <span class="en-text text-[10px] text-slate-500">${escH(timeStr)}</span>
+            </div>
+            <div class="text-slate-700 dark:text-slate-200 font-bold leading-relaxed">
+              ${escH(m.name || 'ممثل')} <span class="text-slate-500 dark:text-slate-400">(${escH(m.stage || '')}${m.section ? ' • ' + escH(m.section) : ''})</span> يطلب رمز الدخول للتواصل معكم.
+            </div>
+            ${status === 'pending' && canApproveCode ? `
+              <div class="flex items-center gap-2 pt-1">
+                <button type="button" data-mtg-approve="${escH(m.id)}" class="flex-1 py-2 px-3 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold inline-flex items-center justify-center gap-1.5 transition active:scale-95">
+                  <i data-lucide="message-circle" class="w-4 h-4"></i>
+                  <span>موافقة وإرسال واتساب</span>
+                </button>
+                <button type="button" data-mtg-reject="${escH(m.id)}" class="py-2 px-3 rounded-xl bg-rose-100 hover:bg-rose-200 dark:bg-rose-950/60 text-rose-700 dark:text-rose-300 font-extrabold transition">رفض</button>
+              </div>
+            ` : status === 'approved' ? `
+              <div class="text-[11px] font-black text-emerald-700 dark:text-emerald-400">تمت الموافقة وإرسال الرمز ✓</div>
+            ` : status === 'rejected' ? `
+              <div class="text-[11px] font-black text-rose-600 dark:text-rose-400">تم رفض الطلب</div>
+            ` : ''}
+          </div>`;
+      }
       const mine = m.uid && m.uid === myUid;
       const isAdminMsg = !!m.isAdmin;
       const isPinned = !!m.pinned || (meetingPinnedId && meetingPinnedId === m.id);
@@ -13839,12 +14009,43 @@ ${body}`;
       });
     });
 
+    list.querySelectorAll('[data-mtg-approve]').forEach(btn => {
+      btn.addEventListener('click', async () => {
+        const reqMsg = meetingMsgs.find(x => x.id === btn.dataset.mtgApprove);
+        if (!reqMsg || !db) return;
+        const code = await ensureStageCode(reqMsg.targetStage || meetingStageFilter);
+        try {
+          await db.collection('colleges').doc(myCollegeKey()).collection('meeting_chat').doc(reqMsg.id).update({ status: 'approved' });
+        } catch (e) { showToast(errorText(e), 'error'); return; }
+        const wa = toWaNumber(reqMsg.phone || '');
+        const txt = `مرحباً ${reqMsg.name || ''}، تمت الموافقة على طلبك. رمز الدخول إلى غرفة ${reqMsg.targetStage || meetingStageFilter} هو: ${code}`;
+        if (wa) {
+          window.open(`https://wa.me/${wa}?text=${encodeURIComponent(txt)}`, '_blank', 'noopener');
+          showToast('تمت الموافقة وفتح واتساب لإرسال الرمز ✓');
+        } else {
+          try { await navigator.clipboard.writeText(code); } catch (_) {}
+          showToast(`تمت الموافقة ✓ تم نسخ الرمز: ${code}`);
+        }
+      });
+    });
+    list.querySelectorAll('[data-mtg-reject]').forEach(btn => {
+      btn.addEventListener('click', async () => {
+        const reqMsg = meetingMsgs.find(x => x.id === btn.dataset.mtgReject);
+        if (!reqMsg || !db) return;
+        try {
+          await db.collection('colleges').doc(myCollegeKey()).collection('meeting_chat').doc(reqMsg.id).update({ status: 'rejected' });
+          showToast('تم رفض الطلب');
+        } catch (e) { showToast(errorText(e), 'error'); }
+      });
+    });
+    if (window.lucide) lucide.createIcons();
     list.scrollTop = list.scrollHeight;
   }
 
   function startMeetingListener() {
     if (meetingUnsub) { meetingUnsub(); meetingUnsub = null; }
     if (meetingPinUnsub) { meetingPinUnsub(); meetingPinUnsub = null; }
+    if (meetingCodesUnsub) { meetingCodesUnsub(); meetingCodesUnsub = null; }
     if (!db || !profile || !(profile.role === 'rep' || profile.role === 'admin')) return;
     const cKey = myCollegeKey();
     if (!cKey) return;
@@ -13879,6 +14080,10 @@ ${body}`;
       box?.classList.toggle('hidden', !txt);
       if (meetingMsgs.length && !$('meeting-chat-modal')?.classList.contains('hidden')) renderMeetingMessages();
     }, () => {});
+    meetingCodesUnsub = db.collection('colleges').doc(cKey).collection('meeting_meta').doc('stage_codes').onSnapshot(snap => {
+      meetingStageCodes = (snap.exists && snap.data()?.codes) ? snap.data().codes : {};
+      if (!$('meeting-chat-modal')?.classList.contains('hidden')) renderMeetingMessages();
+    }, () => {});
   }
 
   window.__openMeetingChat = () => {
@@ -13904,6 +14109,63 @@ ${body}`;
 
   $('open-meeting-chat-btn')?.addEventListener('click', () => window.__openMeetingChat?.());
   $('meeting-close-btn')?.addEventListener('click', () => $('meeting-chat-modal')?.classList.add('hidden'));
+  $('meeting-code-copy-btn')?.addEventListener('click', async () => {
+    const code = meetingStageCodes[meetingStageFilter];
+    if (!code) return;
+    try { await navigator.clipboard.writeText(code); showToast(`تم نسخ الرمز: ${code}`); } catch (_) {}
+  });
+  $('meeting-code-regen-btn')?.addEventListener('click', async () => {
+    if (!db || !isMeetingAdmin()) return;
+    if (!confirm(`تغيير رمز دخول ${meetingStageFilter}؟ سيُطلب الرمز الجديد من الضيوف.`)) return;
+    const newCode = genSixDigitPin();
+    try {
+      await db.collection('colleges').doc(myCollegeKey()).collection('meeting_meta').doc('stage_codes').set({
+        codes: { [meetingStageFilter]: newCode },
+        updatedAt: Date.now()
+      }, { merge: true });
+      showToast(`تم تغيير رمز ${meetingStageFilter} إلى ${newCode} ✓`);
+    } catch (e) { showToast(errorText(e), 'error'); }
+  });
+  $('meeting-lock-unlock-btn')?.addEventListener('click', () => {
+    const entered = ($('meeting-lock-pin-input')?.value || '').trim();
+    const real = String(meetingStageCodes[meetingStageFilter] || '');
+    if (!entered) return showToast('أدخل الرمز أولاً', 'error');
+    if (real && entered === real) {
+      try { localStorage.setItem(mtgUnlockKey(meetingStageFilter), real); } catch (_) {}
+      if ($('meeting-lock-pin-input')) $('meeting-lock-pin-input').value = '';
+      showToast(`تم فتح غرفة ${meetingStageFilter} ✓`);
+      renderMeetingMessages();
+    } else {
+      showToast('الرمز غير صحيح، حاول مرة أخرى أو اطلبه من ممثلي المرحلة', 'error');
+    }
+  });
+  $('meeting-lock-request-btn')?.addEventListener('click', async () => {
+    if (!db || !profile) return;
+    const btn = $('meeting-lock-request-btn');
+    if (btn) btn.disabled = true;
+    try {
+      await db.collection('colleges').doc(myCollegeKey()).collection('meeting_chat').add({
+        type: 'code_request',
+        uid: auth?.currentUser?.uid || '',
+        name: profile.name || 'ممثل',
+        role: profile.role || 'rep',
+        isAdmin: false,
+        stage: profile.stage || '',
+        section: window.__customSectionName || profile.section || '',
+        phone: profile.phone || profile.whatsapp || '',
+        targetStage: meetingStageFilter,
+        status: 'pending',
+        createdAt: Date.now()
+      });
+      const stEl = $('meeting-lock-req-status');
+      if (stEl) {
+        stEl.textContent = 'تم إرسال طلبك ✓ بانتظار موافقة ممثل المرحلة';
+        stEl.classList.remove('hidden');
+      }
+      showToast('تم إرسال طلب الرمز داخل غرفة المرحلة ✓');
+    } catch (e) { showToast(errorText(e), 'error'); }
+    finally { if (btn) btn.disabled = false; }
+  });
 
   // ============ مراسلة ممثلي الدفعة للطلبة (الأرقام مخفية للخصوصية) ============
   function toWaNumber(raw) {
