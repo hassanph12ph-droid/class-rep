@@ -156,7 +156,7 @@
   <meta name="theme-color" content="#0d9488">
   <link rel="apple-touch-icon" href="/icon-192.png">
   <script>if ('serviceWorker' in navigator) navigator.serviceWorker.register('/sw.js').catch(() => {});</script>
-  <style>.student-preview #fb-account-box,.student-preview #view-admin,.student-preview #stage-form,.student-preview #stage-list button{display:none!important}</style>
+  <style>.student-preview #fb-account-box,.student-preview #view-admin,.student-preview #stage-form,.student-preview #stage-list button{display:none!important}body:has(#lecture-studio:not(.hidden)) #owner-uni-banner{display:none!important}</style>
 </head>
 <body class="bg-slate-50 text-slate-900 dark:bg-slate-950 dark:text-slate-100 min-h-screen transition-colors duration-200">
   <!-- يغطي المحتوى من أول لحظة حتى يتم التحقق من تسجيل الدخول -->
@@ -1709,11 +1709,17 @@
 
     <!-- Compact Translation Bubble (INSIDE #lecture-studio for fullscreen support!) -->
     <div id="tr-mini-bubble" class="hidden fixed z-[69] w-[280px] max-w-[90vw] bg-white/98 dark:bg-slate-900/98 backdrop-blur rounded-2xl border border-emerald-300 dark:border-emerald-700 shadow-2xl p-3 space-y-2 animate-fade" dir="rtl">
-      <div class="flex items-center justify-between gap-2">
-        <span id="tr-mini-badge" class="text-[10px] font-extrabold px-2 py-0.5 rounded-full bg-emerald-100 dark:bg-emerald-900/50 text-emerald-800 dark:text-emerald-300">جاهز</span>
-        <button type="button" id="tr-mini-close-x" class="p-0.5 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-500" title="إغلاق">
-          <i data-lucide="x" class="w-3.5 h-3.5"></i>
-        </button>
+      <div class="flex items-center justify-between gap-1.5">
+        <span id="tr-mini-badge" class="text-[10px] font-extrabold px-2 py-0.5 rounded-full bg-emerald-100 dark:bg-emerald-900/50 text-emerald-800 dark:text-emerald-300 truncate">جاهز</span>
+        <div class="flex items-center gap-1 shrink-0">
+          <button type="button" id="tr-mini-retry-btn" class="px-2 py-0.5 rounded-full bg-sky-50 hover:bg-sky-100 dark:bg-sky-900/40 text-sky-700 dark:text-sky-300 border border-sky-200 dark:border-sky-800 text-[10px] font-extrabold inline-flex items-center gap-1 transition" title="إعادة الترجمة من الإنترنت">
+            <i data-lucide="refresh-cw" class="w-3 h-3"></i>
+            <span>إعادة</span>
+          </button>
+          <button type="button" id="tr-mini-close-x" class="p-0.5 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-500" title="إغلاق">
+            <i data-lucide="x" class="w-3.5 h-3.5"></i>
+          </button>
+        </div>
       </div>
       <div id="tr-mini-orig" class="text-[11px] en-text text-slate-500 dark:text-slate-400 line-clamp-2 leading-snug"></div>
       <div id="tr-mini-ar" class="text-sm font-extrabold text-slate-900 dark:text-white leading-relaxed max-h-24 overflow-y-auto"></div>
@@ -7925,6 +7931,9 @@ ${body}`;
       if (cleanCand === cleanOrig) return false;
       // Reject echoed English text that has no Arabic letters at all
       if (!/[\u0600-\u06FF]/.test(t)) return false;
+      // Reject corrupted repeated-word offline outputs (e.g. "البشرية البشرية")
+      const arWords = t.split(/\s+/).filter(Boolean);
+      if (arWords.length >= 2 && new Set(arWords).size === 1) return false;
       return true;
     }
 
@@ -7957,7 +7966,8 @@ ${body}`;
       return hits > 0 && mapped.length === hits ? mapped.join(' ') : '';
     }
 
-    async function resolveTranslationHybrid(text) {
+    async function resolveTranslationHybrid(text, opts = {}) {
+      const forceOnline = !!opts.forceOnline;
       const clean = (text || '').replace(/\s+/g, ' ').trim();
       const key = clean.toLowerCase().replace(/[.,:;()!?]+/g, '').trim();
       if (!key) return { ar: '', source: '' };
@@ -7967,10 +7977,12 @@ ${body}`;
         return { ar: MEDICAL_GLOSSARY[key], source: 'قاموس طبي ✓' };
       }
 
-      // 2) IndexedDB Cache (ignore any old poisoned non-Arabic entries)
-      const cached = await getCachedTranslation(key);
-      if (isValidArabicTranslation(clean, cached)) {
-        return { ar: cached, source: 'ذاكرة محفوظة ✓' };
+      // 2) IndexedDB Cache (skip when user clicks "إعادة", ignore poisoned/repeated entries)
+      if (!forceOnline) {
+        const cached = await getCachedTranslation(key);
+        if (isValidArabicTranslation(clean, cached)) {
+          return { ar: cached, source: 'ذاكرة محفوظة ✓' };
+        }
       }
 
       // 3) Online Translation APIs (Google primary + MyMemory fallback)
@@ -8010,8 +8022,8 @@ ${body}`;
           const res = await offlineTrPipeline(clean.slice(0, 400));
           const tr = Array.isArray(res) ? res[0]?.translation_text : res?.translation_text;
           if (isValidArabicTranslation(clean, tr)) {
-            await saveCachedTranslation(key, tr);
-            return { ar: tr, source: 'بدون نت (AI) ✓' };
+            // لا نحفظ نتيجة الأوفلاين بالذاكرة الدائمة حتى تتحدث تلقائياً بأدق ترجمة عند توفر الإنترنت
+            return { ar: tr, source: 'بدون نت (AI)' };
           }
         } catch (_) {}
       }
@@ -8130,6 +8142,26 @@ ${body}`;
       document.getElementById('tr-mini-badge').textContent = res.source || 'تم';
     });
 
+    document.getElementById('tr-mini-retry-btn')?.addEventListener('click', async () => {
+      if (!lastSelectedEnglish) return;
+      if (!navigator.onLine) {
+        showToast('لا يوجد إنترنت حالياً — اتصل بالنت واضغط إعادة.', 'info');
+        return;
+      }
+      const btn = document.getElementById('tr-mini-retry-btn');
+      if (btn) btn.disabled = true;
+      document.getElementById('tr-mini-ar').textContent = 'جاري إعادة الترجمة من الإنترنت...';
+      document.getElementById('tr-mini-badge').textContent = '...';
+      try {
+        const res = await resolveTranslationHybrid(lastSelectedEnglish, { forceOnline: true });
+        lastArabicTranslation = res.ar || '';
+        document.getElementById('tr-mini-ar').textContent = lastArabicTranslation;
+        document.getElementById('tr-mini-badge').textContent = res.source || 'تم';
+        if (res.source === 'أونلاين ✓') showToast('تم تحديث الترجمة وحفظها ✓');
+      } finally {
+        if (btn) btn.disabled = false;
+      }
+    });
     document.getElementById('tr-mini-close-x')?.addEventListener('click', () => { hideMiniBubble(); if (typeof clearTappedTrLines === 'function') clearTappedTrLines(); });
     document.getElementById('tr-mini-close-btn')?.addEventListener('click', () => { hideMiniBubble(); if (typeof clearTappedTrLines === 'function') clearTappedTrLines(); });
     document.getElementById('tr-mini-copy-btn')?.addEventListener('click', () => {
