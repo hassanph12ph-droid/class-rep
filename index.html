@@ -1117,20 +1117,32 @@
 
           <!-- Add Past Exam Question & Solution -->
           <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-5 shadow-sm space-y-3">
-            <h3 class="text-base font-extrabold text-brand-700 dark:text-brand-400">إضافة سؤال من امتحانات السنوات السابقة</h3>
-            <form id="adm-past-form" class="space-y-2.5">
-              <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
-                <input id="adm-past-subject" required type="text" placeholder="المادة" class="px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs" />
-                <input id="adm-past-year" required type="text" placeholder="السنة (مثال: 2025)" class="px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs en-text" />
-                <select id="adm-past-attempt" class="px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs font-bold">
+            <h3 id="adm-past-form-title" class="text-base font-extrabold text-brand-700 dark:text-brand-400">إضافة أسئلة امتحان من السنوات السابقة</h3>
+            <form id="adm-past-form" class="space-y-2.5 scroll-mt-24">
+              <input id="adm-past-edit-id" type="hidden" />
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                <select id="adm-past-subject" required aria-label="المادة" class="px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs font-bold"><option value="">— اختر المادة —</option></select>
+                <input id="adm-past-year" required type="number" min="2000" max="2100" inputmode="numeric" placeholder="السنة (مثال: 2025)" class="px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs font-bold en-text" />
+                <select id="adm-past-attempt" aria-label="الدور" class="px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs font-bold">
                   <option value="الدور الأول">الدور الأول</option>
                   <option value="الدور الثاني">الدور الثاني</option>
                   <option value="مد / كويز">مد / كويز</option>
                 </select>
+                <select id="adm-past-type" aria-label="نظري أو عملي" class="px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs font-bold">
+                  <option value="نظري">نظري</option>
+                  <option value="عملي">عملي</option>
+                </select>
               </div>
-              <textarea id="adm-past-q" required rows="2" placeholder="نص سؤال الامتحان..." class="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs"></textarea>
-              <textarea id="adm-past-a" required rows="3" placeholder="الحل النموذجي الكامل..." class="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs"></textarea>
-              <button type="submit" class="px-5 py-2 rounded-xl bg-brand-600 hover:bg-brand-700 text-white text-xs font-extrabold">إضافة سؤال امتحان</button>
+              <label class="block text-[11px] font-extrabold text-slate-600 dark:text-slate-300">ملف الأسئلة (PDF أو صورة)
+                <input id="adm-past-qfile" type="file" accept="application/pdf,image/*" class="mt-1 block w-full text-xs" />
+              </label>
+              <label class="block text-[11px] font-extrabold text-slate-600 dark:text-slate-300">ملف الحل (اختياري)
+                <input id="adm-past-afile" type="file" accept="application/pdf,image/*" class="mt-1 block w-full text-xs" />
+              </label>
+              <div class="flex gap-2 flex-wrap">
+                <button type="submit" id="adm-past-submit" class="px-5 py-2 rounded-xl bg-brand-600 hover:bg-brand-700 text-white text-xs font-extrabold">نشر الأسئلة</button>
+                <button type="button" id="adm-past-cancel" class="hidden px-4 py-2 rounded-xl border border-slate-200 dark:border-slate-700 text-xs font-bold">إلغاء التعديل</button>
+              </div>
             </form>
             <div id="adm-past-list" class="space-y-2 pt-2 max-h-72 overflow-y-auto"></div>
           </div>
@@ -1635,8 +1647,7 @@
                 </div>
                 <div class="space-y-1">
                   <label for="adm-lec-subject" class="text-[11px] font-extrabold text-slate-500 dark:text-slate-400">4. المادة (من المواد المضافة)</label>
-                  <input id="adm-lec-subject" required type="text" list="adm-lec-subject-datalist" autocomplete="off" placeholder="اختر المادة من الأسفل أو القائمة" class="w-full px-3 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm font-bold" />
-                  <datalist id="adm-lec-subject-datalist"></datalist>
+                  <select id="adm-lec-subject" required class="w-full px-3 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm font-bold"><option value="">— اختر المادة —</option></select>
                 </div>
               </div>
               <div id="adm-lec-subject-chips-wrap" class="hidden rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700 p-2.5 space-y-1.5">
@@ -1741,13 +1752,25 @@
                 <i data-lucide="calendar-plus" class="w-4 h-4 text-brand-600"></i>
                 إضافة امتحان أو موعد تسليم تقرير
               </h3>
-              <form id="admin-add-exam-form" class="space-y-3">
+              <form id="admin-add-exam-form" class="space-y-3 scroll-mt-24">
                 <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                  <input id="adm-exam-subject" required type="text" list="adm-lec-subject-datalist" placeholder="اسم المادة (مثال: تشريح)" class="px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm font-bold" />
+                  <select id="adm-exam-subject" required aria-label="المادة" class="px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm font-bold"><option value="">— اختر المادة —</option></select>
                   <select id="adm-exam-type" class="px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm font-bold">
                     <option value="نظري">نظري</option>
                     <option value="عملي">عملي</option>
                   </select>
+                </div>
+                <div id="adm-exam-lectures-box" class="rounded-xl bg-teal-50/70 dark:bg-teal-950/30 border border-teal-200 dark:border-teal-800/70 p-2.5 space-y-2">
+                  <div class="flex items-center justify-between gap-2">
+                    <span class="text-[11px] font-extrabold text-teal-800 dark:text-teal-300 inline-flex items-center gap-1">
+                      <i data-lucide="book-open" class="w-3.5 h-3.5"></i>
+                      المحاضرات الداخلة بالامتحان (اختياري)
+                    </span>
+                    <button type="button" id="adm-exam-lecs-toggle-all" class="hidden text-[10px] font-extrabold px-2 py-0.5 rounded-lg bg-white dark:bg-slate-900 border border-teal-300 dark:border-teal-700 text-teal-700 dark:text-teal-300">تحديد الكل</button>
+                  </div>
+                  <div id="adm-exam-lecs-count" class="hidden text-[11px] font-bold text-teal-700 dark:text-teal-300"></div>
+                  <input id="adm-exam-lecs-search" type="search" placeholder="ابحث عن محاضرة..." class="hidden w-full px-3 py-2 rounded-xl bg-white dark:bg-slate-900 border border-teal-200 dark:border-teal-800 text-xs" />
+                  <div id="adm-exam-lectures-chips" class="max-h-52 overflow-y-auto overscroll-contain space-y-1"></div>
                 </div>
                 <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
                   <input id="adm-exam-title" type="text" placeholder="عنوان إضافي (اختياري — مثال: كويز 1)" class="px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm" />
@@ -1756,16 +1779,6 @@
                 <div class="rounded-xl bg-slate-50 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-700 p-2.5 space-y-1.5">
                   <div class="text-[11px] font-extrabold text-slate-600 dark:text-slate-300">الشعب التي لديها الامتحان (اختر شعبة أو أكثر):</div>
                   <div id="adm-exam-sec-chips" class="flex flex-wrap gap-1.5"></div>
-                </div>
-                <div id="adm-exam-lectures-box" class="hidden rounded-xl bg-teal-50/70 dark:bg-teal-950/30 border border-teal-200 dark:border-teal-800/70 p-2.5 space-y-2">
-                  <div class="flex items-center justify-between gap-2">
-                    <span class="text-[11px] font-extrabold text-teal-800 dark:text-teal-300 inline-flex items-center gap-1">
-                      <i data-lucide="book-open" class="w-3.5 h-3.5"></i>
-                      المحاضرات الداخلة بالامتحان (اختياري)
-                    </span>
-                    <button type="button" id="adm-exam-lecs-toggle-all" class="text-[10px] font-extrabold px-2 py-0.5 rounded-lg bg-white dark:bg-slate-900 border border-teal-300 dark:border-teal-700 text-teal-700 dark:text-teal-300">تحديد الكل</button>
-                  </div>
-                  <div id="adm-exam-lectures-chips" class="flex flex-wrap gap-1.5"></div>
                 </div>
                 <input id="adm-exam-note" type="text" placeholder="ملاحظة (القاعة، المادة الداخلة، أو الساعة)" class="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm" />
                 <button type="submit" class="w-full py-2.5 rounded-xl bg-brand-600 hover:bg-brand-700 text-white font-bold text-sm transition">نشر موعد الامتحان</button>
@@ -4083,10 +4096,12 @@
       if (!name) { showToast('اكتب اسم المادة أولاً (مثال: تشريح)', 'error'); return; }
       rememberLectureSubject(name);
       if (inp) inp.value = '';
-      const subSel = document.getElementById('adm-lec-subject');
-      if (subSel && !subSel.value.trim()) subSel.value = name;
-      renderAdmSubjectsManageList();
       renderAdmLectureSubjectChips();
+      const subSel = document.getElementById('adm-lec-subject');
+      if (subSel && !subSel.value) {
+        subSel.value = getAllLectureSubjects().find(s => s.toLowerCase() === name.toLowerCase()) || '';
+        renderAdmLectureSubjectChips();
+      }
       renderLectures();
       showToast(`تمت إضافة مادة "${name}" بنجاح ✓`);
     });
@@ -4105,13 +4120,24 @@
       if (/phys|فيزياء|math|حساب|calc|stat/.test(n)) return { icon: 'atom', cls: 'bg-sky-100 text-sky-700 dark:bg-sky-900/40 dark:text-sky-300' };
       return { icon: 'book-open', cls: 'bg-teal-100 text-teal-700 dark:bg-teal-900/40 dark:text-teal-300' };
     }
+    // Fills a closed subject <select>; returns true if the previously chosen subject no longer exists
+    function fillSubjectSelect(id, subjects) {
+      const sel = document.getElementById(id);
+      if (!sel) return false;
+      const prev = sel.value;
+      const placeholder = subjects.length ? '— اختر المادة —' : 'لا توجد مواد — أضف مادة من إدارة المواد أولاً';
+      sel.innerHTML = `<option value="">${placeholder}</option>` + subjects.map(s => `<option value="${escH(s)}">${escH(s)}</option>`).join('');
+      const match = subjects.find(s => s.toLowerCase() === prev.toLowerCase());
+      sel.value = match || '';
+      return !!prev && !match;
+    }
     function renderAdmLectureSubjectChips() {
       if (typeof renderAdmSubjectsManageList === 'function') renderAdmSubjectsManageList();
       const subjects = getAllLectureSubjects();
-      const datalist = document.getElementById('adm-lec-subject-datalist');
-      if (datalist) {
-        datalist.innerHTML = subjects.map(s => `<option value="${escH(s)}"></option>`).join('');
-      }
+      fillSubjectSelect('adm-lec-subject', subjects);
+      fillSubjectSelect('adm-past-subject', subjects);
+      if (fillSubjectSelect('adm-exam-subject', subjects)) examSelectedLectureIds = new Set();
+      if (typeof renderAdmExamLecturesPicker === 'function') renderAdmExamLecturesPicker();
       const wrap = document.getElementById('adm-lec-subject-chips-wrap');
       const chips = document.getElementById('adm-lec-subject-chips');
       const inp = document.getElementById('adm-lec-subject');
@@ -4134,7 +4160,7 @@
         });
       });
     }
-    document.getElementById('adm-lec-subject')?.addEventListener('input', renderAdmLectureSubjectChips);
+    document.getElementById('adm-lec-subject')?.addEventListener('change', renderAdmLectureSubjectChips);
     document.getElementById('lecture-subject-back-btn')?.addEventListener('click', () => {
       activeLectureSubject = null;
       const sel = document.getElementById('lecture-subject-filter');
@@ -4903,10 +4929,6 @@
         if (!titleInput.value.trim()) {
           titleInput.value = file.name.replace(/\.pdf$/i, '');
         }
-        const subInput = document.getElementById('adm-lec-subject');
-        if (!subInput.value.trim()) {
-          subInput.value = 'محاضرة PDF';
-        }
 
         document.getElementById('adm-lec-pdf-clear').classList.remove('hidden');
         statusEl.innerHTML = hasText
@@ -4922,7 +4944,12 @@
     document.getElementById('admin-add-lecture-form').addEventListener('submit', async (e) => {
       e.preventDefault();
       const title = document.getElementById('adm-lec-title').value.trim();
-      const subject = document.getElementById('adm-lec-subject').value.trim();
+      const subject = document.getElementById('adm-lec-subject').value;
+      if (!subject || !getAllLectureSubjects().includes(subject)) {
+        showToast('اختر المادة من القائمة قبل نشر المحاضرة.', 'error');
+        document.getElementById('adm-lec-subject').focus();
+        return;
+      }
       if (typeof rememberLectureSubject === 'function') rememberLectureSubject(subject);
       const doctor = document.getElementById('adm-lec-doctor').value.trim() || 'هيئة التدريس';
       const type = document.getElementById('adm-lec-type').value;
@@ -5048,8 +5075,7 @@
       if (!sub) return [];
       return (state.lectures || []).filter(l => {
         const lSub = (l.subject || '').trim().toLowerCase();
-        const matchSub = lSub === sub || lSub.includes(sub) || sub.includes(lSub);
-        if (!matchSub) return false;
+        if (lSub !== sub) return false;
         return type === 'عملي' ? l.type === 'عملي' : l.type !== 'عملي';
       });
     }
@@ -5058,32 +5084,70 @@
       const wrap = document.getElementById('adm-exam-lectures-chips');
       const toggleBtn = document.getElementById('adm-exam-lecs-toggle-all');
       if (!box || !wrap) return;
+      const countEl = document.getElementById('adm-exam-lecs-count');
+      const search = document.getElementById('adm-exam-lecs-search');
       const matched = getMatchingLecturesForExamForm();
       if (!matched.length) {
-        box.classList.add('hidden');
-        wrap.innerHTML = '';
+        const sub = document.getElementById('adm-exam-subject')?.value || '';
+        const type = document.getElementById('adm-exam-type')?.value || 'نظري';
+        const msg = sub
+          ? `لا توجد محاضرات مضافة لمادة "${sub}" (${type}) حالياً.`
+          : 'اختر المادة ونوع الامتحان (نظري / عملي) لعرض المحاضرات.';
+        wrap.innerHTML = `<p class="text-[11px] font-bold text-slate-500 dark:text-slate-400">${escH(msg)}</p>`;
+        toggleBtn?.classList.add('hidden');
+        countEl?.classList.add('hidden');
+        if (search) { search.value = ''; search.classList.add('hidden'); }
         return;
       }
-      box.classList.remove('hidden');
-      const allSelected = matched.every(l => examSelectedLectureIds.has(l.id));
-      if (toggleBtn) toggleBtn.textContent = allSelected ? 'إلغاء الكل' : 'تحديد الكل';
-      wrap.innerHTML = matched.map(l => {
-        const act = examSelectedLectureIds.has(l.id);
-        return `<button type="button" data-exam-lec-chip="${escH(l.id)}" class="px-2.5 py-1 rounded-xl text-[11px] font-extrabold border transition inline-flex items-center gap-1 ${act ? 'bg-teal-600 text-white border-teal-600 shadow-sm' : 'bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-200 border-teal-200 dark:border-teal-800'}"><span>${act ? '✓' : '+'}</span><span>${escH(l.title || 'محاضرة')}</span></button>`;
-      }).join('');
-      wrap.querySelectorAll('[data-exam-lec-chip]').forEach(btn => {
-        btn.addEventListener('click', () => {
-          const id = btn.dataset.examLecChip;
-          if (examSelectedLectureIds.has(id)) examSelectedLectureIds.delete(id);
-          else examSelectedLectureIds.add(id);
+      toggleBtn?.classList.remove('hidden');
+      const selected = matched.filter(l => examSelectedLectureIds.has(l.id)).length;
+      if (toggleBtn) toggleBtn.textContent = selected === matched.length ? 'إلغاء الكل' : 'تحديد الكل';
+      if (countEl) {
+        countEl.textContent = `محدد ${selected} من ${matched.length}`;
+        countEl.classList.remove('hidden');
+      }
+      if (search) {
+        search.classList.toggle('hidden', matched.length <= 8);
+        if (matched.length <= 8) search.value = '';
+      }
+      const scrollPos = wrap.scrollTop;
+      wrap.innerHTML = matched.map(l => `<label class="flex items-start gap-2 px-2.5 py-2 rounded-xl border cursor-pointer text-xs font-bold bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-200 border-teal-200 dark:border-teal-800">
+          <input type="checkbox" data-exam-lec-chip="${escH(l.id)}" class="mt-0.5 w-4 h-4 shrink-0 accent-teal-600" ${examSelectedLectureIds.has(l.id) ? 'checked' : ''} />
+          <span class="min-w-0 break-words">${escH(l.title || 'محاضرة')}</span>
+        </label>`).join('');
+      wrap.querySelectorAll('[data-exam-lec-chip]').forEach(box => {
+        box.addEventListener('change', () => {
+          if (box.checked) examSelectedLectureIds.add(box.dataset.examLecChip);
+          else examSelectedLectureIds.delete(box.dataset.examLecChip);
           renderAdmExamLecturesPicker();
         });
       });
+      filterAdmExamLectures();
+      wrap.scrollTop = scrollPos;
       if (window.lucide) lucide.createIcons();
     }
-    document.getElementById('adm-exam-subject')?.addEventListener('input', renderAdmExamLecturesPicker);
-    document.getElementById('adm-exam-subject')?.addEventListener('change', renderAdmExamLecturesPicker);
-    document.getElementById('adm-exam-type')?.addEventListener('change', renderAdmExamLecturesPicker);
+    function filterAdmExamLectures() {
+      const q = (document.getElementById('adm-exam-lecs-search')?.value || '').trim().toLowerCase();
+      document.querySelectorAll('#adm-exam-lectures-chips label').forEach(row => {
+        row.classList.toggle('hidden', !!q && !row.textContent.toLowerCase().includes(q));
+      });
+    }
+    document.getElementById('adm-exam-lecs-search')?.addEventListener('input', filterAdmExamLectures);
+    document.getElementById('adm-exam-lecs-search')?.addEventListener('keydown', (e) => { if (e.key === 'Enter') e.preventDefault(); });
+    ['adm-exam-subject', 'adm-exam-type'].forEach(id => {
+      document.getElementById(id)?.addEventListener('change', () => {
+        examSelectedLectureIds = new Set();
+        const search = document.getElementById('adm-exam-lecs-search');
+        if (search) search.value = '';
+        document.getElementById('adm-exam-lectures-chips').scrollTop = 0;
+        renderAdmExamLecturesPicker();
+      });
+    });
+    ['adm-lec-subject', 'adm-exam-subject'].forEach(id => {
+      document.getElementById(id)?.addEventListener('invalid', () => {
+        showToast('اختر المادة من القائمة أولاً (أضف المادة من إدارة المواد إذا ما موجودة).', 'error');
+      });
+    });
     document.getElementById('adm-exam-lecs-toggle-all')?.addEventListener('click', () => {
       const matched = getMatchingLecturesForExamForm();
       if (!matched.length) return;
@@ -5235,8 +5299,12 @@
     }
     document.getElementById('study-add-exam-btn')?.addEventListener('click', () => {
       switchTab('admin');
-      if (typeof openAdminSection === 'function') openAdminSection('announcements');
+      if (typeof openAdminSection === 'function') openAdminSection('exams_polls');
       renderAdmExamSectionChips();
+      renderAdmLectureSubjectChips(); // refreshes subject lists and exam lectures picker
+      requestAnimationFrame(() => {
+        document.getElementById('admin-add-exam-form')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      });
     });
 
     document.getElementById('admin-add-exam-form').addEventListener('submit', (e) => {
@@ -7415,6 +7483,7 @@
       let startX = 0, startY = 0, startTime = 0, tracking = false, multiTouch = false;
 
       scrollArea.addEventListener('touchstart', (e) => {
+        if (e.target.closest?.('[data-tr-item], [data-ann-img]')) { tracking = false; return; }
         if (isStudioFocusFs || (typeof zoomFactor !== 'undefined' && zoomFactor > 1.02) || currentTool !== 'pan') { tracking = false; return; }
         if (e.touches.length > 1) { multiTouch = true; tracking = false; return; }
         if (!e.touches.length) return;
@@ -10279,7 +10348,7 @@ ${body}`;
           <button type="button" data-tr-reveal="${tr.id}" style="position:absolute; left:${tr.xPct}%; top:${tr.yPct}%;" class="pointer-events-auto w-7 h-7 rounded-full bg-emerald-600/90 hover:bg-emerald-700 text-white text-xs font-extrabold shadow-md border-2 border-white flex items-center justify-center cursor-pointer" title="اضغط لإظهار الترجمة واختبار نفسك">؟</button>`;
         }
         return `
-        <div data-tr-item="${tr.id}" style="position:absolute; left:${tr.xPct}%; top:${tr.yPct}%; font-size:${tr.fontSize || 14}px; color:${tr.color || '#0f766e'};" class="pointer-events-auto px-1.5 py-0.5 rounded-lg bg-white/85 shadow-sm border border-slate-200/70 font-bold leading-snug cursor-grab active:cursor-grabbing max-w-[46%] select-none">${escH(tr.text)}</div>`;
+        <div data-tr-item="${tr.id}" style="position:absolute; left:${tr.xPct}%; top:${tr.yPct}%; font-size:${tr.fontSize || 14}px; color:${tr.color || '#0f766e'}; width:max-content; touch-action:none; -webkit-user-select:none; -webkit-touch-callout:none;" class="pointer-events-auto px-2.5 py-1.5 rounded-lg bg-white/85 shadow-sm border border-slate-200/70 font-bold leading-snug cursor-grab active:cursor-grabbing max-w-[46%] select-none">${escH(tr.text)}</div>`;
       }).join('');
 
       layer.querySelectorAll('[data-tr-reveal]').forEach(btn => {
@@ -10321,6 +10390,12 @@ ${body}`;
           el.style.left = `${item.xPct}%`;
           el.style.top = `${item.yPct}%`;
         });
+        el.addEventListener('pointercancel', () => {
+          if (!dragging) return;
+          dragging = false;
+          if (moved) saveAnnotationsToStorage();
+        });
+        el.addEventListener('contextmenu', (e) => e.preventDefault());
         el.addEventListener('pointerup', (e) => {
           if (!dragging) return;
           dragging = false;
@@ -11493,25 +11568,96 @@ ${body}`;
       );
 
       const listEl = document.getElementById('past-exams-list');
-      if (listEl) {
-        listEl.innerHTML = !filtered.length
-          ? `<div class="bg-white dark:bg-slate-900 rounded-2xl border border-dashed border-slate-300 dark:border-slate-700 p-8 text-center text-sm text-slate-500">لا توجد أسئلة سنوات سابقة مطابقة حالياً.</div>`
-          : filtered.map(x => `
-            <details class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-4 shadow-sm group">
-              <summary class="cursor-pointer list-none space-y-1.5">
-                <div class="flex items-center justify-between gap-2 flex-wrap">
-                  <div class="flex items-center gap-1.5">
-                    <span class="text-[10px] font-extrabold px-2.5 py-0.5 rounded-full bg-brand-50 text-brand-700 dark:bg-brand-950/50 dark:text-brand-300">${escH(x.subject)}</span>
-                    <span class="text-[10px] font-extrabold px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 dark:bg-amber-900/40 dark:text-amber-300">${escH(x.year)} • ${escH(x.attempt)}</span>
-                  </div>
-                  <span class="text-[11px] font-bold text-indigo-600 dark:text-indigo-400">اضغط لإظهار الحل</span>
-                </div>
-                <div class="text-sm font-extrabold text-slate-900 dark:text-white leading-relaxed">${escH(x.q)}</div>
-              </summary>
-              <div class="mt-3 pt-3 border-t border-slate-100 dark:border-slate-800 rounded-xl bg-emerald-50/70 dark:bg-emerald-950/30 p-3 text-xs sm:text-sm whitespace-pre-line leading-relaxed text-emerald-950 dark:text-emerald-100">${x.a}</div>
-            </details>`).join('');
+      if (!listEl) return;
+      if (!filtered.length) {
+        listEl.innerHTML = `<div class="bg-white dark:bg-slate-900 rounded-2xl border border-dashed border-slate-300 dark:border-slate-700 p-8 text-center text-sm text-slate-500">لا توجد أسئلة سنوات سابقة حالياً.</div>`;
+        return;
       }
+      const reviewed = getReviewedPast();
+      const btnCls = 'px-3 py-2 rounded-xl text-xs font-extrabold inline-flex items-center justify-center';
+      const card = x => {
+        const legacy = !x.qUrl;
+        return `
+          <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-4 shadow-sm space-y-3">
+            <div class="flex items-center gap-1.5 flex-wrap text-[10px] font-extrabold">
+              <span class="px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 dark:bg-amber-900/40 dark:text-amber-300">${escH(x.year)} • ${escH(x.attempt)}</span>
+              ${x.type ? `<span class="px-2 py-0.5 rounded-full bg-teal-100 text-teal-800 dark:bg-teal-900/50 dark:text-teal-300">${escH(x.type)}</span>` : ''}
+            </div>
+            ${legacy ? `
+              <div class="text-sm font-extrabold leading-relaxed whitespace-pre-line">${escH(x.q)}</div>
+              <details><summary class="cursor-pointer text-xs font-extrabold text-indigo-600 dark:text-indigo-400">عرض الحل</summary><div class="mt-2 p-3 rounded-xl bg-emerald-50 dark:bg-emerald-950/30 text-xs whitespace-pre-line leading-relaxed">${escH(x.a)}</div></details>`
+            : `
+              <div class="flex gap-2 flex-wrap">
+                <a href="${safeUrl(x.qUrl)}" target="_blank" rel="noopener" class="${btnCls} bg-indigo-600 text-white">عرض الأسئلة</a>
+                ${x.aUrl ? `<a href="${safeUrl(x.aUrl)}" target="_blank" rel="noopener" class="${btnCls} bg-emerald-600 text-white">عرض الحل</a>` : `<span class="${btnCls} bg-slate-100 dark:bg-slate-800 text-slate-500">الحل غير متوفر</span>`}
+              </div>`}
+            <div class="flex items-center justify-between gap-2 flex-wrap">
+              <label class="inline-flex items-center gap-2 text-xs font-bold cursor-pointer">
+                <input type="checkbox" data-pe-reviewed="${escH(x.id)}" class="w-4 h-4 accent-teal-600" ${reviewed.has(x.id) ? 'checked' : ''} />
+                <span>راجعته</span>
+              </label>
+              ${isAdminUnlocked ? `<span class="flex gap-3 text-xs font-extrabold">
+                ${legacy ? '' : `<button type="button" data-pe-edit="${escH(x.id)}" class="text-brand-600">تعديل</button>`}
+                <button type="button" data-pe-del="${escH(x.id)}" class="text-rose-600">حذف</button>
+              </span>` : ''}
+            </div>
+          </div>`;
+      };
+      const groups = new Map();
+      filtered.slice().sort((a, b) => String(b.year).localeCompare(String(a.year))).forEach(x => {
+        if (!groups.has(x.subject)) groups.set(x.subject, []);
+        groups.get(x.subject).push(x);
+      });
+      listEl.innerHTML = [...groups].map(([sub, list]) => `
+        <div class="space-y-2">
+          <h4 class="text-sm font-black text-slate-900 dark:text-white">${escH(sub)} <span class="text-[11px] text-slate-500">(${list.length})</span></h4>
+          ${list.map(card).join('')}
+        </div>`).join('');
+      listEl.querySelectorAll('[data-pe-reviewed]').forEach(box => box.addEventListener('change', () => {
+        const set = getReviewedPast();
+        if (box.checked) set.add(box.dataset.peReviewed); else set.delete(box.dataset.peReviewed);
+        try { localStorage.setItem('ph_past_reviewed_v1', JSON.stringify([...set])); } catch (_) {}
+      }));
+      listEl.querySelectorAll('[data-pe-edit]').forEach(b => b.addEventListener('click', () => startEditPast(b.dataset.peEdit)));
+      listEl.querySelectorAll('[data-pe-del]').forEach(b => b.addEventListener('click', () => deletePast(b.dataset.peDel)));
     }
+    function getReviewedPast() {
+      try { return new Set(JSON.parse(localStorage.getItem('ph_past_reviewed_v1') || '[]')); } catch (_) { return new Set(); }
+    }
+    function resetPastForm() {
+      document.getElementById('adm-past-form')?.reset();
+      document.getElementById('adm-past-edit-id').value = '';
+      document.getElementById('adm-past-form-title').textContent = 'إضافة أسئلة امتحان من السنوات السابقة';
+      document.getElementById('adm-past-submit').textContent = 'نشر الأسئلة';
+      document.getElementById('adm-past-cancel').classList.add('hidden');
+    }
+    function startEditPast(id) {
+      const x = (state.pastExams || []).find(p => p.id === id);
+      if (!x) return;
+      resetPastForm();
+      switchTab('admin');
+      openAdminSection('quizzes');
+      renderAdmLectureSubjectChips();
+      document.getElementById('adm-past-edit-id').value = x.id;
+      document.getElementById('adm-past-subject').value = x.subject;
+      document.getElementById('adm-past-year').value = x.year;
+      document.getElementById('adm-past-attempt').value = x.attempt;
+      document.getElementById('adm-past-type').value = x.type || 'نظري';
+      document.getElementById('adm-past-form-title').textContent = 'تعديل أسئلة (اترك الملف فارغاً للإبقاء على القديم)';
+      document.getElementById('adm-past-submit').textContent = 'حفظ التعديل';
+      document.getElementById('adm-past-cancel').classList.remove('hidden');
+      requestAnimationFrame(() => document.getElementById('adm-past-form')?.scrollIntoView({ behavior: 'smooth', block: 'start' }));
+    }
+    function deletePast(id) {
+      if (!confirm('حذف هذه الأسئلة؟')) return;
+      state.pastExams = state.pastExams.filter(x => x.id !== id);
+      if (document.getElementById('adm-past-edit-id').value === id) resetPastForm();
+      saveState();
+      renderAdminQuizzesPanel();
+      renderPastExams();
+      showToast('تم الحذف');
+    }
+    document.getElementById('adm-past-cancel')?.addEventListener('click', resetPastForm);
     ['past-filter-subject', 'past-filter-year', 'past-filter-attempt'].forEach(id => {
       document.getElementById(id)?.addEventListener('change', renderPastExams);
     });
@@ -11570,21 +11716,44 @@ ${body}`;
       showToast(editId ? 'تم تعديل السؤال بنجاح' : 'تمت إضافة السؤال بنجاح');
     });
 
-    document.getElementById('adm-past-form')?.addEventListener('submit', (e) => {
+    document.getElementById('adm-past-form')?.addEventListener('submit', async (e) => {
       e.preventDefault();
-      state.pastExams.unshift({
-        id: 'pe-' + Date.now(),
-        subject: document.getElementById('adm-past-subject').value.trim(),
-        year: document.getElementById('adm-past-year').value.trim(),
+      const val = id => document.getElementById(id).value.trim();
+      const editId = val('adm-past-edit-id');
+      const old = (state.pastExams || []).find(x => x.id === editId);
+      const subject = document.getElementById('adm-past-subject').value;
+      if (!subject) { showToast('اختر المادة من القائمة', 'error'); return; }
+      const qFile = document.getElementById('adm-past-qfile').files[0];
+      const aFile = document.getElementById('adm-past-afile').files[0];
+      if (!qFile && !old?.qUrl) { showToast('ارفع ملف الأسئلة أولاً', 'error'); return; }
+      const record = {
+        id: editId || ('pe-' + Date.now()),
+        subject,
+        year: val('adm-past-year'),
         attempt: document.getElementById('adm-past-attempt').value,
-        q: document.getElementById('adm-past-q').value.trim(),
-        a: document.getElementById('adm-past-a').value.trim()
-      });
+        type: document.getElementById('adm-past-type').value
+      };
+      const btn = document.getElementById('adm-past-submit');
+      btn.disabled = true;
+      try {
+        if ((qFile || aFile) && typeof window.__uploadScheduleMedia !== 'function') throw new Error('الرفع يحتاج اتصال بالإنترنت وتسجيل دخول');
+        if (qFile || aFile) showToast('جاري رفع الملف...', 'info');
+        record.qUrl = qFile ? await window.__uploadScheduleMedia(qFile, qFile.name) : old.qUrl;
+        record.aUrl = aFile ? await window.__uploadScheduleMedia(aFile, aFile.name) : (old?.aUrl || '');
+      } catch (err) {
+        showToast(err?.message || 'تعذّر رفع الملف', 'error');
+        return;
+      } finally {
+        btn.disabled = false;
+      }
+      const idx = state.pastExams.findIndex(x => x.id === record.id);
+      if (idx !== -1) state.pastExams[idx] = record;
+      else state.pastExams.unshift(record);
       saveState();
-      e.target.reset();
+      resetPastForm();
       renderAdminQuizzesPanel();
       renderPastExams();
-      showToast('تمت إضافة سؤال الامتحان مع الحل');
+      showToast(idx !== -1 ? 'تم حفظ التعديل' : 'تم نشر الأسئلة ✓');
     });
 
     function renderAdminQuizzesPanel() {
@@ -11636,18 +11805,12 @@ ${body}`;
         pList.innerHTML = (state.pastExams || []).map(x => `
           <div class="flex items-start justify-between gap-2 p-2.5 rounded-xl bg-slate-50 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-700 text-xs">
             <div class="min-w-0">
-              <div class="font-extrabold truncate">${escH(x.q)}</div>
+              <div class="font-extrabold truncate">${escH(x.q || x.subject)}</div>
               <div class="text-[11px] text-slate-500">${escH(x.subject)} • ${escH(x.year)} • ${escH(x.attempt)}</div>
             </div>
             <button type="button" data-adm-del-pe="${x.id}" class="p-1 text-rose-500 shrink-0"><i data-lucide="trash-2" class="w-3.5 h-3.5"></i></button>
           </div>`).join('');
-        pList.querySelectorAll('[data-adm-del-pe]').forEach(b => b.addEventListener('click', () => {
-          state.pastExams = state.pastExams.filter(x => x.id !== b.dataset.admDelPe);
-          saveState();
-          renderAdminQuizzesPanel();
-          renderPastExams();
-          showToast('تم حذف سؤال الامتحان');
-        }));
+        pList.querySelectorAll('[data-adm-del-pe]').forEach(b => b.addEventListener('click', () => deletePast(b.dataset.admDelPe)));
       }
       if (window.lucide) lucide.createIcons();
     }
@@ -13636,46 +13799,12 @@ ${body}`;
           if (emailToUse) {
             await auth.signInWithEmailAndPassword(emailToUse, pass);
           } else {
-            // 2. Check locally added reps (phone + PIN) from Super Admin panel (with multi-section support!)
-            let matchedRep = null;
+            // 2. Fallback: phone synthetic email
+            const digits = raw.replace(/[^0-9]/g, '');
             try {
-              const m = JSON.parse(localStorage.getItem(META_KEY) || 'null');
-              const reps = Array.isArray(m?.reps) ? m.reps : [];
-              matchedRep = reps.find(r => phoneVariants(r.phone || '').some(v => variants.includes(v)) && String(r.pin || '1234') === String(pass).trim());
-            } catch (_) {}
-            if (matchedRep) {
-              const unis = getAllUnis();
-              const u = unis.find(x => x.id === matchedRep.uniId) || unis[0];
-              const c = (u?.colleges || [])[0] || { id: 'col-main', name: matchedRep.college || 'كلية الصيدلة' };
-              const assignedSecs = Array.isArray(matchedRep.sections) && matchedRep.sections.length
-                ? matchedRep.sections
-                : [matchedRep.section || 'شعبة A'];
-              profile = {
-                name: matchedRep.name || 'ممثل الدفعة',
-                phone: raw,
-                email: (raw.replace(/[^0-9]/g, '') || 'rep') + '@rep.local',
-                uniId: u?.id || 'uni-mahd',
-                uniName: u?.name || 'جامعة مهد الحضارات',
-                collegeId: c.id,
-                collegeName: matchedRep.college || c.name,
-                stage: matchedRep.stage || 'المرحلة الثالثة',
-                section: assignedSecs[0],
-                sections: assignedSecs,
-                role: 'rep',
-                status: 'approved',
-                isLocalPinRep: true
-              };
-              applyRole({ uid: 'rep_pin_' + matchedRep.id, email: profile.email });
-              hide();
-              showToast(`مرحباً ${profile.name} (${assignedSecs.join('، ')})`);
-            } else {
-              // 3. Fallback: phone synthetic email
-              const digits = raw.replace(/[^0-9]/g, '');
-              try {
-                await auth.signInWithEmailAndPassword(`${digits}@phone.pharmacy.app`, pass);
-              } catch (_) {
-                throw { message: 'لم يتم العثور على حساب بهذا الرقم/البريد أو كلمة السر/PIN غير صحيحة.' };
-              }
+              await auth.signInWithEmailAndPassword(`${digits}@phone.pharmacy.app`, pass);
+            } catch (_) {
+              throw { message: 'لم يتم العثور على حساب بهذا الرقم/البريد أو كلمة السر غير صحيحة.' };
             }
           }
         }
@@ -15948,8 +16077,8 @@ ${body}`;
   });
 
   // البيانات المشتركة بين أعضاء الشعبة الواحدة
-  const SHARED = ['urgentText', 'announcements', 'lectures', 'subjects', 'exams', 'polls', 'groupSchedules', 'sections', 'reps', 'wisdoms'];
-  const SHARED_REALTIME = new Set(['urgentText', 'announcements', 'lectures', 'exams', 'polls', 'groupSchedules']);
+  const SHARED = ['urgentText', 'announcements', 'lectures', 'subjects', 'exams', 'polls', 'groupSchedules', 'sections', 'reps', 'wisdoms', 'pastExams', 'quizBank'];
+  const SHARED_REALTIME = new Set(['urgentText', 'announcements', 'lectures', 'exams', 'polls', 'groupSchedules', 'pastExams', 'quizBank']);
   let stopSync = [];
   function startSync(staff) {
     stopSync.forEach(f => f());
@@ -16004,6 +16133,33 @@ ${body}`;
       if (key === 'polls') value = value.map(({ userVoted, ...p }) => ({ ...p, options: p.options.map(o => ({ ...o, votes: 0 })) }));
       return JSON.stringify(value);
     };
+    // ينشر الإضافة/التعديل/الحذف لباقي شعب الممثل (يدمج ولا يمسح محتوى الشعبة الأخرى)
+    const MIRRORED = new Set(['exams', 'pastExams', 'quizBank']);
+    let mirrorQueue = Promise.resolve();
+    const mirrorToMySections = (key, before, json) => {
+      const prev = before ? JSON.parse(before) : [];
+      const now = JSON.parse(json);
+      const prevMap = new Map(prev.map(x => [x.id, JSON.stringify(x)]));
+      const nowIds = new Set(now.map(x => x.id));
+      const changed = now.filter(x => prevMap.get(x.id) !== JSON.stringify(x));
+      const removed = prev.filter(x => !nowIds.has(x.id)).map(x => x.id);
+      if (!changed.length && !removed.length) return;
+      const others = [...new Set(window.__currentUserSections || [])].filter(sec => sec && sec !== profile.section);
+      others.forEach(sec => {
+        const targets = x => key !== 'exams' || !x.sections?.length || x.sections.includes('ALL') || x.sections.includes(sec);
+        mirrorQueue = mirrorQueue.then(async () => {
+          const ref = db.collection('batches').doc(`${stagePrefix}__${sec}`).collection('data').doc(key);
+          const snap = await ref.get();
+          const list = snap.exists ? JSON.parse(snap.data().json || '[]') : [];
+          const drop = new Set([...removed, ...changed.map(x => x.id)]);
+          const next = changed.filter(targets).concat(list.filter(x => !drop.has(x.id)));
+          if (JSON.stringify(next) !== JSON.stringify(list)) await ref.set({ json: JSON.stringify(next) });
+        }).catch(e => {
+          console.warn('mirror', key, sec, e?.code || e?.message);
+          showToast(`ما انتشر لـ ${sec} — تأكد من تحديث قواعد Firestore`, 'error');
+        });
+      });
+    };
     window.__cloudPush = () => {
       window.__pushExtras?.();
       if (!staff) return;
@@ -16023,6 +16179,7 @@ ${body}`;
           });
         } else {
           docColFor(key).doc(key).set({ json }).catch(e => { synced[key] = before; fail(e); });
+          if (MIRRORED.has(key)) mirrorToMySections(key, before, json);
         }
       });
     };
@@ -16040,6 +16197,13 @@ ${body}`;
       const first = !ready[key];
       if (!snap.exists && snap.metadata?.fromCache) return;
       ready[key] = true;
+      // أول مزامنة لأسئلة الممثل: نضم ما هو محفوظ بجهازه فقط حتى لا يضيع (مرة واحدة)
+      const mergeFlag = `ph_merged_${key}_${myBatch()}`;
+      let keep = [];
+      if (staff && (key === 'pastExams' || key === 'quizBank') && !localStorage.getItem(mergeFlag)) {
+        keep = (state[key] || []).slice();
+        try { localStorage.setItem(mergeFlag, '1'); } catch (_) {}
+      }
       if (!snap.exists) { if (first) window.__cloudPush(); return; }
       const json = snap.data().json;
       if (json === synced[key]) return;
@@ -16047,6 +16211,11 @@ ${body}`;
       const pending = key === 'lectures' ? (state.lectures || []).filter(unpublished) : [];
       state[key] = JSON.parse(json);
       if (pending.length) state.lectures = pending.concat(state.lectures);
+      const extra = keep.filter(x => !state[key].some(y => y.id === x.id));
+      if (extra.length) {
+        state[key] = state[key].concat(extra);
+        setTimeout(() => window.__cloudPush(), 0);
+      }
       if (key === 'polls') window.__applyVotes?.();
       scheduleRender();
     };
