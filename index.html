@@ -235,6 +235,14 @@
 
     <!-- 1. DASHBOARD VIEW -->
     <section id="view-dashboard" class="tab-view animate-fade space-y-6">
+      <!-- College-Specific Pinned Custom Credit Text (only visible if set by Admin for this college) -->
+      <div id="college-credit-banner" class="hidden flex items-center justify-center -mb-2">
+        <div class="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-white/95 dark:bg-slate-900/95 border border-brand-200 dark:border-brand-800/70 shadow-sm text-xs sm:text-[13px] font-extrabold text-brand-800 dark:text-brand-200">
+          <i data-lucide="pin" class="w-3.5 h-3.5 text-amber-500 shrink-0"></i>
+          <span id="college-credit-text"></span>
+        </div>
+      </div>
+
       <!-- Daily Wisdom Hero Card (Imam Ali عليه السلام) -->
       <div class="rounded-2xl bg-gradient-to-l from-slate-900 via-teal-950 to-brand-900 text-white p-6 sm:p-8 shadow-lg relative overflow-hidden">
         <div class="absolute -left-16 -top-16 w-56 h-56 rounded-full bg-brand-400/15 blur-2xl pointer-events-none"></div>
@@ -339,10 +347,6 @@
           </button>
         </div>
         <div class="flex flex-wrap items-center gap-2">
-          <button type="button" id="open-lec-zip-btn" class="px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-extrabold inline-flex items-center gap-1.5 shadow-sm transition active:scale-95">
-            <i data-lucide="folder-down" class="w-4 h-4"></i>
-            <span>تنزيل مرتب ZIP</span>
-          </button>
           <button type="button" id="open-submit-summary-btn" class="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-extrabold inline-flex items-center gap-1.5 shadow-sm transition">
             <i data-lucide="file-plus" class="w-4 h-4"></i>
             رفع ملخص جديد
@@ -405,6 +409,10 @@
             <div id="lecture-active-subject-meta" class="text-[11px] font-bold text-slate-500 dark:text-slate-400"></div>
           </div>
         </div>
+        <button type="button" id="open-subject-zip-btn" class="px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-extrabold inline-flex items-center gap-1.5 shadow-sm transition active:scale-95 shrink-0">
+          <i data-lucide="folder-down" class="w-4 h-4"></i>
+          <span>تنزيل ZIP للمادة</span>
+        </button>
       </div>
 
       <!-- Split Theory / Practical View (when a subject is opened) -->
@@ -1548,48 +1556,82 @@
             رجوع إلى أيقونات الممثل
           </button>
 
+          <!-- Clean Subjects Manager (add subject once -> clean icon appears automatically!) -->
+          <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-5 shadow-sm space-y-3">
+            <div class="flex items-center justify-between gap-2 flex-wrap">
+              <h3 class="text-base font-extrabold flex items-center gap-2">
+                <i data-lucide="folder-plus" class="w-5 h-5 text-brand-600"></i>
+                إدارة المواد الدراسية
+              </h3>
+              <span class="text-[10px] font-bold text-slate-400">أضف اسم المادة فقط (مثال: تشريح)</span>
+            </div>
+            <div class="flex gap-2">
+              <input id="adm-new-subject-input" type="text" placeholder="اسم المادة الجديدة (مثال: تشريح، كيمياء تحليلية)" class="flex-1 px-3 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm" />
+              <button type="button" id="adm-add-subject-btn" class="px-4 py-2.5 rounded-xl bg-brand-600 hover:bg-brand-700 text-white text-xs font-extrabold shrink-0 transition active:scale-95 inline-flex items-center gap-1.5">
+                <i data-lucide="plus" class="w-4 h-4"></i>
+                <span>إضافة مادة</span>
+              </button>
+            </div>
+            <div id="adm-subjects-manage-list" class="flex flex-wrap gap-2"></div>
+          </div>
+
           <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-5 sm:p-6 shadow-sm space-y-4">
             <h3 class="text-lg font-extrabold flex items-center gap-2">
               <i data-lucide="file-plus-2" class="w-5 h-5 text-brand-600"></i>
               إضافة محاضرة جديدة (خاصة بممثل الدفعة فقط)
             </h3>
             <form id="admin-add-lecture-form" class="space-y-3.5">
-              <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                <input id="adm-lec-title" required type="text" placeholder="عنوان المحاضرة" class="px-3 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm" />
-                <input id="adm-lec-subject" required type="text" list="adm-lec-subject-datalist" autocomplete="off" placeholder="المادة (اختر من الأسفل أو اكتب مادة جديدة)" class="px-3 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm" />
-                <datalist id="adm-lec-subject-datalist"></datalist>
-              </div>
-              <div id="adm-lec-subject-chips-wrap" class="hidden rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700 p-2.5 space-y-1.5">
-                <div class="text-[10px] font-extrabold text-slate-500 dark:text-slate-400">المواد المضافة سابقاً — اضغط للاختيار السريع:</div>
-                <div id="adm-lec-subject-chips" class="flex flex-wrap gap-1.5"></div>
-              </div>
-              <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
-                <input id="adm-lec-doctor" type="text" placeholder="اسم الدكتور" class="px-3 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm" />
-                <select id="adm-lec-type" class="px-3 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm">
-                  <option value="نظري">نظري</option>
-                  <option value="عملي">عملي</option>
-                </select>
-                <input id="adm-lec-date" type="date" class="px-3 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm en-text" />
-              </div>
-              <!-- PDF Auto-Convert Upload Box -->
+              <!-- Step 1: Upload PDF first -> auto-reads filename into title! -->
               <div class="rounded-xl border-2 border-dashed border-brand-300 dark:border-brand-700 bg-brand-50/50 dark:bg-brand-950/20 p-4 space-y-2">
                 <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
                   <label class="cursor-pointer inline-flex items-center gap-2 text-xs font-extrabold text-brand-700 dark:text-brand-300 hover:text-brand-800">
                     <i data-lucide="file-up" class="w-4 h-4"></i>
-                    <span>تحميل من ملف PDF وتحويله تلقائياً إلى محاضرة</span>
+                    <span>1. ارفع ملف PDF (يقرأ اسم المحاضرة تلقائياً)</span>
                     <input id="adm-lec-pdf-input" type="file" accept="application/pdf,.pdf" class="hidden" />
                   </label>
                   <button type="button" id="adm-lec-pdf-clear" class="hidden text-[11px] font-bold text-rose-600 hover:underline self-start sm:self-auto">إزالة الملف</button>
                 </div>
                 <p id="adm-lec-pdf-status" class="text-[11px] text-slate-600 dark:text-slate-300">
-                  ارفع أي ملف PDF (سواء نصي أو مصوّر مثل التشريح)، وسيقوم الموقع تلقائياً بتحويل كل صفحة إلى سلايد قابل للرسم والتدوين، أو اكتب النص يدوياً بالأسفل.
+                  أول ما ترفع ملف PDF راح يقرأ اسمه تلقائياً ويحطه بخانة اسم المحاضرة بالأسفل، أو تقدر تكتب النص يدوياً.
                 </p>
                 <div id="adm-lec-pdf-progress" class="hidden w-full h-1.5 bg-slate-200 dark:bg-slate-700 rounded-full overflow-hidden">
                   <div id="adm-lec-pdf-progress-bar" class="h-full bg-brand-600 transition-all duration-200" style="width: 0%;"></div>
                 </div>
               </div>
 
-              <textarea id="adm-lec-content" rows="4" placeholder="اختياري عند رفع PDF — أو اكتب نص المحاضرة يدوياً (افصل بين كل سلايد وآخر بسطر يحتوي --- )" class="w-full px-3 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm"></textarea>
+              <!-- Step 2: Auto-filled Lecture Title -->
+              <div class="space-y-1">
+                <label for="adm-lec-title" class="text-[11px] font-extrabold text-slate-500 dark:text-slate-400">2. اسم المحاضرة (يُملأ تلقائياً من PDF)</label>
+                <input id="adm-lec-title" required type="text" placeholder="عنوان المحاضرة" class="w-full px-3 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm" />
+              </div>
+
+              <!-- Step 3: Select Type (Theory/Practical) & Saved Subject -->
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div class="space-y-1">
+                  <label for="adm-lec-type" class="text-[11px] font-extrabold text-slate-500 dark:text-slate-400">3. التصنيف</label>
+                  <select id="adm-lec-type" class="w-full px-3 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm font-bold">
+                    <option value="نظري">نظري</option>
+                    <option value="عملي">عملي</option>
+                  </select>
+                </div>
+                <div class="space-y-1">
+                  <label for="adm-lec-subject" class="text-[11px] font-extrabold text-slate-500 dark:text-slate-400">4. المادة (من المواد المضافة)</label>
+                  <input id="adm-lec-subject" required type="text" list="adm-lec-subject-datalist" autocomplete="off" placeholder="اختر المادة من الأسفل أو القائمة" class="w-full px-3 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm font-bold" />
+                  <datalist id="adm-lec-subject-datalist"></datalist>
+                </div>
+              </div>
+              <div id="adm-lec-subject-chips-wrap" class="hidden rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700 p-2.5 space-y-1.5">
+                <div class="text-[10px] font-extrabold text-slate-500 dark:text-slate-400">المواد المضافة — اضغط لاختيار المادة:</div>
+                <div id="adm-lec-subject-chips" class="flex flex-wrap gap-1.5"></div>
+              </div>
+
+              <!-- Step 4: Optional Doctor & Date -->
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <input id="adm-lec-doctor" type="text" placeholder="اسم الدكتور (اختياري)" class="px-3 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm" />
+                <input id="adm-lec-date" type="date" class="px-3 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm en-text" />
+              </div>
+
+              <textarea id="adm-lec-content" rows="3" placeholder="اختياري عند رفع PDF — أو اكتب نص المحاضرة يدوياً (افصل بين كل سلايد وآخر بسطر يحتوي --- )" class="w-full px-3 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm"></textarea>
               <button type="submit" id="adm-lec-submit-btn" class="w-full py-3 rounded-xl bg-brand-600 hover:bg-brand-700 text-white font-bold text-sm transition inline-flex items-center justify-center gap-2">
                 <i data-lucide="sparkles" class="w-4 h-4"></i>
                 <span>نشر المحاضرة للدفعة</span>
@@ -3885,22 +3927,39 @@
 
     var activeLectureSubject = null;
     function getSavedSubjectsList() {
+      const fromState = Array.isArray(state.subjects) ? state.subjects : [];
+      let fromLs = [];
       try {
         const raw = localStorage.getItem('ph_saved_subjects_v1');
         const arr = raw ? JSON.parse(raw) : [];
-        return Array.isArray(arr) ? arr.filter(Boolean).map(s => String(s).trim()).filter(Boolean) : [];
-      } catch (_) { return []; }
+        if (Array.isArray(arr)) fromLs = arr;
+      } catch (_) {}
+      const seen = new Set();
+      const out = [];
+      [...fromState, ...fromLs].forEach(s => {
+        const clean = String(s || '').trim();
+        if (!clean) return;
+        const k = clean.toLowerCase();
+        if (seen.has(k)) return;
+        seen.add(k);
+        out.push(clean);
+      });
+      return out;
+    }
+    function persistSubjectsList(list) {
+      const cleanList = [...new Set((list || []).map(s => String(s || '').trim()).filter(Boolean))];
+      state.subjects = cleanList;
+      try { localStorage.setItem('ph_saved_subjects_v1', JSON.stringify(cleanList)); } catch (_) {}
+      if (typeof saveState === 'function') saveState();
     }
     function rememberLectureSubject(name) {
       const clean = String(name || '').trim();
       if (!clean) return;
-      try {
-        const cur = getSavedSubjectsList();
-        if (!cur.some(s => s.toLowerCase() === clean.toLowerCase())) {
-          cur.push(clean);
-          localStorage.setItem('ph_saved_subjects_v1', JSON.stringify(cur));
-        }
-      } catch (_) {}
+      const cur = getSavedSubjectsList();
+      if (!cur.some(s => s.toLowerCase() === clean.toLowerCase())) {
+        cur.push(clean);
+        persistSubjectsList(cur);
+      }
     }
     function getAllLectureSubjects() {
       const seen = new Set();
@@ -3913,10 +3972,88 @@
         seen.add(key);
         out.push(clean);
       };
-      (state.lectures || []).forEach(l => add(l.subject));
       getSavedSubjectsList().forEach(add);
+      (state.lectures || []).forEach(l => add(l.subject));
       return out;
     }
+    function renderAdmSubjectsManageList() {
+      const wrap = document.getElementById('adm-subjects-manage-list');
+      if (!wrap) return;
+      const subjects = getAllLectureSubjects();
+      if (subjects.length === 0) {
+        wrap.innerHTML = `<span class="text-xs text-slate-400">لا توجد مواد بعد — اكتب اسم المادة بالأعلى واضغط إضافة.</span>`;
+        return;
+      }
+      wrap.innerHTML = subjects.map(sub => {
+        const count = (state.lectures || []).filter(l => (l.subject || '').trim().toLowerCase() === sub.trim().toLowerCase()).length;
+        return `
+          <div class="inline-flex items-center gap-1.5 pl-1.5 pr-2.5 py-1 rounded-xl bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs font-extrabold text-slate-800 dark:text-slate-100">
+            <span>${escH(sub)}</span>
+            <span class="text-[10px] px-1.5 py-0.5 rounded-full bg-white dark:bg-slate-900 text-slate-500 en-text">${count}</span>
+            <button type="button" data-rename-subject="${escH(sub)}" class="p-1 rounded-lg hover:bg-brand-100 dark:hover:bg-brand-900/40 text-brand-700 dark:text-brand-300" title="تعديل اسم المادة">
+              <i data-lucide="pencil" class="w-3 h-3"></i>
+            </button>
+            <button type="button" data-delete-subject="${escH(sub)}" class="p-1 rounded-lg hover:bg-rose-100 dark:hover:bg-rose-900/40 text-rose-600" title="حذف المادة من القائمة">
+              <i data-lucide="x" class="w-3 h-3"></i>
+            </button>
+          </div>`;
+      }).join('');
+      wrap.querySelectorAll('[data-rename-subject]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const oldName = btn.dataset.renameSubject;
+          const next = prompt(`اكتب الاسم الجديد للمادة "${oldName}" (مثال: تشريح):`, oldName);
+          if (!next) return;
+          const clean = next.trim();
+          if (!clean || clean === oldName) return;
+          // Rename in all lectures belonging to this subject
+          (state.lectures || []).forEach(l => {
+            if ((l.subject || '').trim().toLowerCase() === oldName.trim().toLowerCase()) l.subject = clean;
+          });
+          // Rename in saved subjects list
+          const nextList = getAllLectureSubjects().map(s => (s.trim().toLowerCase() === oldName.trim().toLowerCase() ? clean : s));
+          if (activeLectureSubject && activeLectureSubject.trim().toLowerCase() === oldName.trim().toLowerCase()) {
+            activeLectureSubject = clean;
+          }
+          persistSubjectsList(nextList);
+          renderAll();
+          showToast(`تم تعديل اسم المادة إلى "${clean}" ✓`);
+        });
+      });
+      wrap.querySelectorAll('[data-delete-subject]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const target = btn.dataset.deleteSubject;
+          const count = (state.lectures || []).filter(l => (l.subject || '').trim().toLowerCase() === target.trim().toLowerCase()).length;
+          if (count > 0) {
+            showToast(`توجد ${count} محاضرة ضمن هذه المادة — عدّل اسمها بدلاً من الحذف`, 'info');
+            return;
+          }
+          const nextList = getSavedSubjectsList().filter(s => s.trim().toLowerCase() !== target.trim().toLowerCase());
+          persistSubjectsList(nextList);
+          renderAll();
+          showToast(`تم حذف "${target}" من قائمة المواد`);
+        });
+      });
+      if (window.lucide) lucide.createIcons();
+    }
+    document.getElementById('adm-add-subject-btn')?.addEventListener('click', () => {
+      const inp = document.getElementById('adm-new-subject-input');
+      const name = (inp?.value || '').trim();
+      if (!name) { showToast('اكتب اسم المادة أولاً (مثال: تشريح)', 'error'); return; }
+      rememberLectureSubject(name);
+      if (inp) inp.value = '';
+      const subSel = document.getElementById('adm-lec-subject');
+      if (subSel && !subSel.value.trim()) subSel.value = name;
+      renderAdmSubjectsManageList();
+      renderAdmLectureSubjectChips();
+      renderLectures();
+      showToast(`تمت إضافة مادة "${name}" بنجاح ✓`);
+    });
+    document.getElementById('adm-new-subject-input')?.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') {
+        e.preventDefault();
+        document.getElementById('adm-add-subject-btn')?.click();
+      }
+    });
     function getSubjectIconSpec(name) {
       const n = String(name || '').toLowerCase();
       if (/chem|كيمياء|organic|analytical|عضوية|تحليلية/.test(n)) return { icon: 'flask-conical', cls: 'bg-indigo-100 text-indigo-700 dark:bg-indigo-900/40 dark:text-indigo-300' };
@@ -3927,6 +4064,7 @@
       return { icon: 'book-open', cls: 'bg-teal-100 text-teal-700 dark:bg-teal-900/40 dark:text-teal-300' };
     }
     function renderAdmLectureSubjectChips() {
+      if (typeof renderAdmSubjectsManageList === 'function') renderAdmSubjectsManageList();
       const subjects = getAllLectureSubjects();
       const datalist = document.getElementById('adm-lec-subject-datalist');
       if (datalist) {
@@ -4655,6 +4793,11 @@
     document.getElementById('adm-lec-pdf-input').addEventListener('change', async (e) => {
       const file = e.target.files[0];
       if (!file) return;
+      const titleInp = document.getElementById('adm-lec-title');
+      if (titleInp && !titleInp.value.trim()) {
+        const cleanTitle = file.name.replace(/\.pdf$/i, '').replace(/[_]+/g, ' ').replace(/\s{2,}/g, ' ').trim();
+        if (cleanTitle) titleInp.value = cleanTitle;
+      }
       if (!window.pdfjsLib) {
         showToast('مكتبة قراءة PDF غير متوفرة حالياً، تحقق من اتصال الإنترنت.', 'error');
         e.target.value = '';
@@ -5596,40 +5739,62 @@
     function sanitizeZipName(s) {
       return String(s || 'file').replace(/[\\/:*?"<>|]+/g, '_').replace(/\s+/g, ' ').trim().slice(0, 70) || 'file';
     }
-    function updateLecZipCountInfo() {
-      const sel = document.getElementById('lec-zip-subject-select');
-      const info = document.getElementById('lec-zip-count-info');
-      if (!sel || !info) return;
-      const val = sel.value;
-      const pdfs = (state.lectures || []).filter(l => l.isPdfSession && (val === '__all__' || (l.subject || 'عام') === val));
-      info.textContent = `عدد المحاضرات المتوفرة للتنزيل: ${pdfs.length} محاضرة PDF`;
+    var __lecZipSubject = '';
+    var __lecZipType = 'both';
+    function getFilteredZipPdfs() {
+      const targetSub = String(__lecZipSubject || '').trim().toLowerCase();
+      return (state.lectures || []).filter(l => {
+        if (!l.isPdfSession) return false;
+        const lSub = String(l.subject || 'عام').trim().toLowerCase();
+        if (targetSub && lSub !== targetSub) return false;
+        if (__lecZipType === 'نظري') return l.type !== 'عملي';
+        if (__lecZipType === 'عملي') return l.type === 'عملي';
+        return true;
+      });
     }
-    document.getElementById('open-lec-zip-btn')?.addEventListener('click', () => {
-      const sel = document.getElementById('lec-zip-subject-select');
+    function updateLecZipCountInfo() {
+      const info = document.getElementById('lec-zip-count-info');
+      const chipsWrap = document.getElementById('lec-zip-type-chips');
+      const subLabel = document.getElementById('lec-zip-subject-label');
+      if (subLabel) subLabel.textContent = __lecZipSubject ? `مادة: ${__lecZipSubject}` : 'اختر النوع المطلوب';
+      if (chipsWrap) {
+        chipsWrap.querySelectorAll('[data-zip-type]').forEach(btn => {
+          const active = btn.dataset.zipType === __lecZipType;
+          btn.className = active
+            ? 'py-2.5 px-2 rounded-xl text-xs font-extrabold border transition bg-emerald-600 text-white border-emerald-600 shadow-sm'
+            : 'py-2.5 px-2 rounded-xl text-xs font-extrabold border transition bg-slate-50 dark:bg-slate-800 text-slate-700 dark:text-slate-200 border-slate-200 dark:border-slate-700';
+        });
+      }
+      if (!info) return;
+      const pdfs = getFilteredZipPdfs();
+      const label = __lecZipType === 'both' ? 'نظري وعملي' : `${__lecZipType} فقط`;
+      info.textContent = `المتوفر للتنزيل (${label}): ${pdfs.length} محاضرة PDF`;
+    }
+    document.querySelectorAll('#lec-zip-type-chips [data-zip-type]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        __lecZipType = btn.dataset.zipType || 'both';
+        updateLecZipCountInfo();
+      });
+    });
+    document.getElementById('open-subject-zip-btn')?.addEventListener('click', () => {
       const modal = document.getElementById('lec-zip-modal');
-      if (!sel || !modal) return;
-      const pdfs = (state.lectures || []).filter(l => l.isPdfSession);
-      const subjects = [...new Set(pdfs.map(l => (l.subject || 'عام').trim()))].sort((a, b) => a.localeCompare(b, 'ar'));
-      sel.innerHTML = `<option value="__all__">كل المحاضرات (${pdfs.length})</option>` +
-        subjects.map(sub => {
-          const c = pdfs.filter(l => (l.subject || 'عام').trim() === sub).length;
-          return `<option value="${escH(sub)}">${escH(sub)} (${c})</option>`;
-        }).join('');
+      if (!modal) return;
+      __lecZipSubject = (typeof activeLectureSubject !== 'undefined' && activeLectureSubject) ? activeLectureSubject : '';
+      if (!__lecZipSubject) return showToast('افتح مادة أولاً لتنزيل ملف ZIP الخاص بها', 'info');
+      __lecZipType = 'both';
       updateLecZipCountInfo();
       document.getElementById('lec-zip-progress-wrap')?.classList.add('hidden');
       modal.classList.remove('hidden');
       if (window.lucide) lucide.createIcons();
     });
-    document.getElementById('lec-zip-subject-select')?.addEventListener('change', updateLecZipCountInfo);
     const closeZipModal = () => { if (!__lecZipRunning) document.getElementById('lec-zip-modal')?.classList.add('hidden'); };
     document.getElementById('lec-zip-close-btn')?.addEventListener('click', closeZipModal);
     document.getElementById('lec-zip-cancel-btn')?.addEventListener('click', closeZipModal);
     document.getElementById('lec-zip-start-btn')?.addEventListener('click', async () => {
       if (__lecZipRunning) return;
-      const sel = document.getElementById('lec-zip-subject-select');
-      const val = sel?.value || '__all__';
-      const pdfs = (state.lectures || []).filter(l => l.isPdfSession && (val === '__all__' || (l.subject || 'عام').trim() === val));
-      if (!pdfs.length) return showToast('لا توجد محاضرات PDF في هذا القسم', 'error');
+      const val = __lecZipSubject || '__all__';
+      const pdfs = getFilteredZipPdfs();
+      if (!pdfs.length) return showToast('لا توجد محاضرات PDF مطابقة للاختيار', 'error');
 
       __lecZipRunning = true;
       const startBtn = document.getElementById('lec-zip-start-btn');
@@ -12755,6 +12920,7 @@ ${body}`;
                   </div>
                   </div>
                   <div class="flex items-center gap-1 shrink-0 flex-wrap justify-end">
+                    <button type="button" data-sa-pin-credit="${r.id}" class="px-2 py-1.5 rounded-lg bg-amber-50 dark:bg-amber-900/30 text-amber-700 dark:text-amber-300 text-[10px] font-extrabold" title="تثبيت نص فوق حكمة الإمام علي لهذه الكلية فقط">📌 تثبيت نص</button>
                     <button type="button" data-sa-wa-rep="${r.id}" class="px-2 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-[10px] font-extrabold">واتساب</button>
                     <button type="button" data-sa-edit-rep="${r.id}" class="px-2 py-1.5 rounded-lg bg-indigo-50 dark:bg-indigo-900/30 text-indigo-700 dark:text-indigo-300 text-[10px] font-extrabold">تعديل / نقل</button>
                     <button type="button" data-sa-del-rep="${r.id}" class="px-2 py-1.5 rounded-lg bg-rose-50 dark:bg-rose-900/30 text-rose-600 dark:text-rose-300 text-[10px] font-bold">إزالة</button>
@@ -12767,6 +12933,30 @@ ${body}`;
               </div>
             `;
           }).join('') : '<div class="text-xs text-slate-500 text-center py-4">لا يوجد ممثلون مضافون.</div>';
+          repsList.querySelectorAll('[data-sa-pin-credit]').forEach(b => b.addEventListener('click', async () => {
+            const r = meta.reps.find(x => x.id === b.dataset.saPinCredit);
+            if (!r) return;
+            const u = meta.universities.find(x => x.id === r.uniId);
+            const colObj = (u?.colleges || []).find(c => c.name === r.college || c.id === r.collegeId);
+            const colKey = `${r.uniId}__${r.collegeId || colObj?.id || ''}`;
+            if (!meta.collegeCredits || typeof meta.collegeCredits !== 'object') meta.collegeCredits = {};
+            const currentTxt = meta.collegeCredits[colKey] || '';
+            const next = prompt(`اكتب نصاً قصيراً يظهر فوق حكمة الإمام علي لكلية "${r.college || 'كلية الصيدلة'}" فقط (اتركه فارغاً للإلغاء):
+مثال: إعداد الطالب حسين حبيب الغانمي`, currentTxt);
+            if (next === null) return;
+            const clean = next.trim().slice(0, 90);
+            if (clean) meta.collegeCredits[colKey] = clean;
+            else delete meta.collegeCredits[colKey];
+            saveMeta();
+            try { localStorage.setItem('ph_college_credits_v1', JSON.stringify(meta.collegeCredits)); } catch (_) {}
+            try {
+              if (window.__fbDb) {
+                await window.__fbDb.collection('colleges').doc(colKey).collection('meta').doc('credit').set({ text: clean, updatedAt: Date.now() });
+              }
+            } catch (_) {}
+            if (typeof window.__renderCollegeCreditBanner === 'function') window.__renderCollegeCreditBanner();
+            showToast(clean ? 'تم تثبيت النص لهذه الكلية فقط ✓' : 'تم إلغاء النص المثبّت');
+          }));
           repsList.querySelectorAll('[data-sa-wa-rep]').forEach(b => b.addEventListener('click', () => {
             const r = meta.reps.find(x => x.id === b.dataset.saWaRep);
             if (!r) return;
@@ -13639,7 +13829,7 @@ ${body}`;
   let cloudinary = null, uploading = false, cloudSubs = [];
   const myBatch = () => `${profile.uniId}__${profile.collegeId}__${profile.stage}__${profile.section || ''}`;
   const myStage = () => `${profile.uniId}__${profile.collegeId}__${profile.stage}`;
-  const fail = e => { console.error(e); showToast(errorText(e), 'error'); };
+  const fail = e => { console.error(e); if (e?.code === 'unavailable' || /unavailable/i.test(e?.message || '')) return; showToast(errorText(e), 'error'); };
 
   function getActiveStorageProvider() {
     if (cloudinary?.activeProvider === 'r2' && cloudinary?.r2WorkerUrl) return 'r2';
@@ -15496,7 +15686,7 @@ ${body}`;
   });
 
   // البيانات المشتركة بين أعضاء الشعبة الواحدة
-  const SHARED = ['urgentText', 'announcements', 'lectures', 'exams', 'polls', 'groupSchedules', 'sections', 'reps', 'wisdoms'];
+  const SHARED = ['urgentText', 'announcements', 'lectures', 'subjects', 'exams', 'polls', 'groupSchedules', 'sections', 'reps', 'wisdoms'];
   const SHARED_REALTIME = new Set(['urgentText', 'announcements', 'lectures', 'exams', 'polls', 'groupSchedules']);
   let stopSync = [];
   function startSync(staff) {
@@ -15508,6 +15698,42 @@ ${body}`;
     // Primary collection uses the user's own section path (always allowed by Firestore rules);
     // __ALL is treated as an optional silent mirror so permission-denied never breaks Lectures.
     const docColFor = () => col;
+    window.__fbDb = db;
+    window.__renderCollegeCreditBanner = (overrideText) => {
+      const wrap = document.getElementById('college-credit-banner');
+      const txtEl = document.getElementById('college-credit-text');
+      if (!wrap || !txtEl) return;
+      let txt = typeof overrideText === 'string' ? overrideText : '';
+      if (!txt) {
+        try {
+          const raw = localStorage.getItem('ph_college_credits_v1');
+          const map = raw ? JSON.parse(raw) : {};
+          const k1 = `${profile.uniId || ''}__${profile.collegeId || ''}`;
+          const k2 = `${profile.uniId || ''}__`;
+          txt = map[k1] || map[k2] || '';
+        } catch (_) {}
+      }
+      txt = String(txt || '').trim();
+      txtEl.textContent = txt;
+      wrap.classList.toggle('hidden', !txt);
+      if (txt && window.lucide) lucide.createIcons();
+    };
+    window.__renderCollegeCreditBanner();
+    try {
+      const myColKey = `${profile.uniId || ''}__${profile.collegeId || ''}`;
+      stopSync.push(db.collection('colleges').doc(myColKey).collection('meta').doc('credit').onSnapshot(snap => {
+        if (!snap.exists) return;
+        const txt = String(snap.data()?.text || '').trim();
+        try {
+          const raw = localStorage.getItem('ph_college_credits_v1');
+          const map = raw ? JSON.parse(raw) : {};
+          if (txt) map[myColKey] = txt;
+          else delete map[myColKey];
+          localStorage.setItem('ph_college_credits_v1', JSON.stringify(map));
+        } catch (_) {}
+        window.__renderCollegeCreditBanner(txt);
+      }, () => {}));
+    } catch (_) {}
     const fail = e => { console.error(e); showToast(errorText(e), 'error'); };
     const unpublished = l => l.isPdfSession && !l.pdfUrl;
     const outgoing = key => {
@@ -16211,17 +16437,21 @@ ${body}`;
             <i data-lucide="folder-down" class="w-5 h-5"></i>
           </div>
           <div>
-            <h3 class="text-sm font-black text-slate-900 dark:text-white">تنزيل المحاضرات مرتبة (ZIP)</h3>
-            <p class="text-[11px] text-slate-500">موزّعة تلقائياً حسب المادة و(نظري / عملي)</p>
+            <h3 class="text-sm font-black text-slate-900 dark:text-white">تنزيل محاضرات المادة (ZIP)</h3>
+            <p id="lec-zip-subject-label" class="text-[11px] font-bold text-emerald-700 dark:text-emerald-300">اختر النوع المطلوب</p>
           </div>
         </div>
         <button type="button" id="lec-zip-close-btn" class="p-1.5 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800">
           <i data-lucide="x" class="w-4 h-4"></i>
         </button>
       </div>
-      <div class="space-y-1.5">
-        <label class="text-xs font-extrabold text-slate-700 dark:text-slate-200">اختر ما تريد تنزيله:</label>
-        <select id="lec-zip-subject-select" class="w-full px-3 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs font-bold"></select>
+      <div class="space-y-2">
+        <label class="text-xs font-extrabold text-slate-700 dark:text-slate-200">هل تريد تنزيل النظري أم العملي أم كليهما؟</label>
+        <div id="lec-zip-type-chips" class="grid grid-cols-3 gap-2">
+          <button type="button" data-zip-type="both" class="py-2.5 px-2 rounded-xl text-xs font-extrabold border transition bg-emerald-600 text-white border-emerald-600 shadow-sm">كليهما</button>
+          <button type="button" data-zip-type="نظري" class="py-2.5 px-2 rounded-xl text-xs font-extrabold border transition bg-slate-50 dark:bg-slate-800 text-slate-700 dark:text-slate-200 border-slate-200 dark:border-slate-700">نظري فقط</button>
+          <button type="button" data-zip-type="عملي" class="py-2.5 px-2 rounded-xl text-xs font-extrabold border transition bg-slate-50 dark:bg-slate-800 text-slate-700 dark:text-slate-200 border-slate-200 dark:border-slate-700">عملي فقط</button>
+        </div>
         <p id="lec-zip-count-info" class="text-[11px] font-bold text-slate-500"></p>
       </div>
       <div id="lec-zip-progress-wrap" class="hidden space-y-3 p-3.5 rounded-2xl bg-emerald-50/70 dark:bg-emerald-950/25 border border-emerald-200 dark:border-emerald-800/70">
