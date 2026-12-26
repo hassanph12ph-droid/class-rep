@@ -627,6 +627,22 @@
 
       <!-- TAB 1: Interactive Quiz (7 Question Types) -->
       <div id="study-panel-quiz" class="space-y-4">
+        <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-8 sm:p-12 shadow-sm text-center space-y-4">
+          <div class="w-16 h-16 mx-auto rounded-2xl bg-gradient-to-br from-indigo-500 to-brand-600 text-white flex items-center justify-center shadow-lg">
+            <i data-lucide="sparkles" class="w-8 h-8"></i>
+          </div>
+          <div class="space-y-1.5">
+            <h3 class="text-lg sm:text-xl font-extrabold text-slate-900 dark:text-white">الاختبارات التفاعلية</h3>
+            <p class="inline-flex items-center gap-1.5 px-3.5 py-1 rounded-full bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800 text-amber-800 dark:text-amber-300 text-xs font-extrabold">
+              <i data-lucide="clock" class="w-3.5 h-3.5"></i>
+              سيتم إضافته قريباً
+            </p>
+          </div>
+          <p class="text-xs sm:text-sm text-slate-500 dark:text-slate-400 max-w-md mx-auto leading-relaxed">
+            هذا القسم يعتمد على الذكاء الاصطناعي (AI) لتوليد اختبارات تفاعلية وتصحيح الإجابات تلقائياً من المحاضرات، وسيُفعّل قريباً.
+          </p>
+        </div>
+        <div class="hidden space-y-4">
         <div class="flex items-center justify-between gap-2 flex-wrap">
           <div>
             <h3 class="text-sm sm:text-base font-black text-slate-900 dark:text-white inline-flex items-center gap-1.5">
@@ -666,6 +682,7 @@
         <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-5 sm:p-6 shadow-sm">
           <div id="quiz-body" class="space-y-4"></div>
         </div>
+        </div>
       </div>
 
       <!-- TAB 2: Past Exams Solutions -->
@@ -674,13 +691,13 @@
           <div>
             <h3 class="text-sm sm:text-base font-black text-slate-900 dark:text-white inline-flex items-center gap-1.5">
               <i data-lucide="file-text" class="w-4 h-4 text-brand-600"></i>
-              <span>أسئلة السنوات السابقة</span>
+              <span>أسئلة الامتحانات</span>
             </h3>
-            <p class="text-[11px] font-bold text-slate-500 dark:text-slate-400">الحل يبقى مخفياً حتى تضغط «إظهار الحل»، وأشّر «راجعته» لمتابعة تقدمك.</p>
+            <p class="text-[11px] font-bold text-slate-500 dark:text-slate-400">الحل يبقى مخفياً حتى تضغط «إظهار الحل»، وتقدر تحفظ أي ملف بدون نت.</p>
           </div>
           <button type="button" id="study-add-past-btn" class="hidden px-3.5 py-2 rounded-xl bg-brand-600 hover:bg-brand-700 text-white text-xs font-extrabold inline-flex items-center gap-1.5 shadow-sm transition active:scale-95">
             <i data-lucide="plus" class="w-4 h-4"></i>
-            <span>إضافة أسئلة سنوات سابقة</span>
+            <span>إضافة أسئلة امتحان</span>
           </button>
         </div>
         <div id="past-progress-wrap" class="hidden bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 px-4 py-3 space-y-1.5">
@@ -700,10 +717,7 @@
             <option value="all">كل السنوات</option>
           </select>
           <select id="past-filter-attempt" class="px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs font-bold">
-            <option value="all">كل الأدوار</option>
-            <option value="الدور الأول">الدور الأول</option>
-            <option value="الدور الثاني">الدور الثاني</option>
-            <option value="مد / كويز">مد / كويز</option>
+            <option value="all">كل الأدوار والفترات</option>
           </select>
           <select id="past-filter-type" class="px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs font-bold">
             <option value="all">نظري وعملي</option>
@@ -720,8 +734,23 @@
       </div>
 
       <!-- TAB 3: Existing Flashcards (Preserved) -->
-      <div id="study-panel-cards" class="hidden">
-        <div class="max-w-xl mx-auto bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-5 shadow-sm flex flex-col">
+      <div id="study-panel-cards" class="hidden space-y-4">
+        <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-8 sm:p-12 shadow-sm text-center space-y-4">
+          <div class="w-16 h-16 mx-auto rounded-2xl bg-gradient-to-br from-brand-500 to-teal-700 text-white flex items-center justify-center shadow-lg">
+            <i data-lucide="sparkles" class="w-8 h-8"></i>
+          </div>
+          <div class="space-y-1.5">
+            <h3 class="text-lg sm:text-xl font-extrabold text-slate-900 dark:text-white">بطاقات المراجعة</h3>
+            <p class="inline-flex items-center gap-1.5 px-3.5 py-1 rounded-full bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800 text-amber-800 dark:text-amber-300 text-xs font-extrabold">
+              <i data-lucide="clock" class="w-3.5 h-3.5"></i>
+              سيتم إضافته قريباً
+            </p>
+          </div>
+          <p class="text-xs sm:text-sm text-slate-500 dark:text-slate-400 max-w-md mx-auto leading-relaxed">
+            هذا القسم يعتمد على الذكاء الاصطناعي (AI) لتوليد بطاقات مراجعة ذكية من محاضراتك وموادك، وسيُفعّل قريباً.
+          </p>
+        </div>
+        <div class="hidden max-w-xl mx-auto bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-5 shadow-sm flex flex-col">
           <div class="flex items-center justify-between mb-4">
             <h2 class="text-lg font-extrabold flex items-center gap-2">
               <i data-lucide="layers" class="w-5 h-5 text-brand-600"></i>
@@ -1166,22 +1195,31 @@
 
           <!-- Add Past Exam Question & Solution -->
           <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-5 shadow-sm space-y-3">
-            <h3 id="adm-past-form-title" class="text-base font-extrabold text-brand-700 dark:text-brand-400">إضافة أسئلة امتحان من السنوات السابقة</h3>
+            <h3 id="adm-past-form-title" class="text-base font-extrabold text-brand-700 dark:text-brand-400">إضافة أسئلة امتحان</h3>
             <form id="adm-past-form" class="space-y-2.5 scroll-mt-24">
               <input id="adm-past-edit-id" type="hidden" />
               <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
                 <select id="adm-past-subject" required aria-label="المادة" class="px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs font-bold"><option value="">— اختر المادة —</option></select>
-                <input id="adm-past-year" required type="number" min="2000" max="2100" inputmode="numeric" placeholder="السنة (مثال: 2025)" class="px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs font-bold en-text" />
-                <select id="adm-past-attempt" aria-label="الدور" class="px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs font-bold">
+                <input id="adm-past-year" required type="number" min="2000" max="2100" inputmode="numeric" placeholder="السنة (مثال: 2026)" class="px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs font-bold en-text" />
+                <select id="adm-past-attempt" aria-label="الدور أو الفترة" class="px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs font-bold">
                   <option value="الدور الأول">الدور الأول</option>
                   <option value="الدور الثاني">الدور الثاني</option>
-                  <option value="مد / كويز">مد / كويز</option>
+                  <option value="الدور الثالث">الدور الثالث</option>
+                  <option value="فاينل كورس أول">فاينل كورس أول</option>
+                  <option value="فاينل كورس ثاني">فاينل كورس ثاني</option>
+                  <option value="فاينل فصل أول">فاينل فصل أول</option>
+                  <option value="فاينل فصل ثاني">فاينل فصل ثاني</option>
+                  <option value="مد / فصلي">مد / فصلي</option>
+                  <option value="كويز">كويز</option>
+                  <option value="عملي / أوسكي">عملي / أوسكي</option>
+                  <option value="__custom__">أخرى (كتابة مخصصة)...</option>
                 </select>
                 <select id="adm-past-type" aria-label="نظري أو عملي" class="px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs font-bold">
                   <option value="نظري">نظري</option>
                   <option value="عملي">عملي</option>
                 </select>
               </div>
+              <input id="adm-past-attempt-custom" type="text" maxlength="60" placeholder="اكتب اسم الدور أو نظام الامتحان (مثال: تكميلي، سعي، كورس 3)..." class="hidden w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-brand-400 dark:border-brand-600 text-xs font-bold" />
               <label class="block text-[11px] font-extrabold text-slate-600 dark:text-slate-300">ملف الأسئلة (PDF أو صورة)
                 <input id="adm-past-qfile" type="file" accept="application/pdf,image/*" class="mt-1 block w-full text-xs" />
               </label>
@@ -11636,7 +11674,166 @@ ${body}`;
       badge.textContent = `${done} / ${items.length} (${pct}%)`;
       bar.style.width = `${pct}%`;
     }
-    function openPastPreviewModal(url, title, subtitle) {
+    const PAST_IDB_NAME = 'ph_past_offline_v1';
+    const PAST_IDB_STORE = 'files';
+    let _pastOfflineKeys = new Set();
+    let _pastActiveDownloads = new Map();
+    let _pastPreviewBlobUrl = null;
+
+    function openPastIDB() {
+      return new Promise((resolve, reject) => {
+        if (!window.indexedDB) { reject(new Error('المتصفح لا يدعم الحفظ بدون نت')); return; }
+        const req = indexedDB.open(PAST_IDB_NAME, 1);
+        req.onupgradeneeded = () => {
+          const db = req.result;
+          if (!db.objectStoreNames.contains(PAST_IDB_STORE)) db.createObjectStore(PAST_IDB_STORE);
+        };
+        req.onsuccess = () => resolve(req.result);
+        req.onerror = () => reject(req.error || new Error('تعذر فتح التخزين المحلي'));
+      });
+    }
+    async function pastIDBGet(key) {
+      const db = await openPastIDB();
+      return new Promise((resolve, reject) => {
+        const tx = db.transaction(PAST_IDB_STORE, 'readonly');
+        const req = tx.objectStore(PAST_IDB_STORE).get(key);
+        req.onsuccess = () => resolve(req.result || null);
+        req.onerror = () => reject(req.error);
+      });
+    }
+    async function pastIDBSet(key, value) {
+      const db = await openPastIDB();
+      return new Promise((resolve, reject) => {
+        const tx = db.transaction(PAST_IDB_STORE, 'readwrite');
+        tx.objectStore(PAST_IDB_STORE).put(value, key);
+        tx.oncomplete = () => resolve(true);
+        tx.onerror = () => reject(tx.error);
+      });
+    }
+    async function pastIDBDel(key) {
+      const db = await openPastIDB();
+      return new Promise((resolve, reject) => {
+        const tx = db.transaction(PAST_IDB_STORE, 'readwrite');
+        tx.objectStore(PAST_IDB_STORE).delete(key);
+        tx.oncomplete = () => resolve(true);
+        tx.onerror = () => reject(tx.error);
+      });
+    }
+    async function refreshPastOfflineKeys() {
+      try {
+        const db = await openPastIDB();
+        const keys = await new Promise((resolve, reject) => {
+          const tx = db.transaction(PAST_IDB_STORE, 'readonly');
+          const req = tx.objectStore(PAST_IDB_STORE).getAllKeys();
+          req.onsuccess = () => resolve(req.result || []);
+          req.onerror = () => reject(req.error);
+        });
+        _pastOfflineKeys = new Set(keys.map(String));
+      } catch (_) {
+        _pastOfflineKeys = new Set();
+      }
+    }
+    function pastFileKey(id, kind) {
+      return `${kind === 'a' ? 'a' : 'q'}:${id}`;
+    }
+    function formatPastBytes(n) {
+      if (!n || n < 1024) return `${n || 0} B`;
+      if (n < 1024 * 1024) return `${(n / 1024).toFixed(0)} KB`;
+      return `${(n / (1024 * 1024)).toFixed(1)} MB`;
+    }
+    function updatePastDlBtnUI(key) {
+      const safeKey = CSS.escape ? CSS.escape(key) : key;
+      const btn = document.querySelector(`[data-pe-dl-key="${safeKey}"]`);
+      const prog = document.querySelector(`[data-pe-dl-prog="${safeKey}"]`);
+      const delBtn = document.querySelector(`[data-pe-dl-del="${safeKey}"]`);
+      const pct = _pastActiveDownloads.get(key);
+      if (pct !== undefined) {
+        if (btn) {
+          btn.disabled = true;
+          btn.innerHTML = `<span class="en-text text-[11px] font-black">${pct >= 0 ? pct + '%' : '...'}</span>`;
+          btn.className = 'px-2.5 py-2 rounded-xl text-[11px] font-extrabold inline-flex items-center gap-1 bg-sky-50 dark:bg-sky-950/50 border border-sky-200 dark:border-sky-800 text-sky-700 dark:text-sky-300 shrink-0';
+        }
+        if (prog) {
+          prog.classList.remove('hidden');
+          const fill = prog.firstElementChild;
+          if (fill) {
+            fill.style.width = pct >= 0 ? `${pct}%` : '45%';
+            fill.classList.toggle('animate-pulse', pct < 0);
+          }
+        }
+        if (delBtn) delBtn.classList.add('hidden');
+        return;
+      }
+      if (prog) prog.classList.add('hidden');
+      const saved = _pastOfflineKeys.has(key);
+      if (btn) {
+        btn.disabled = false;
+        if (saved) {
+          btn.innerHTML = `<i data-lucide="check-circle-2" class="w-3.5 h-3.5"></i><span>محفوظ</span>`;
+          btn.title = 'محفوظ بدون نت — اضغط للعرض';
+          btn.className = 'px-2.5 py-2 rounded-xl text-[11px] font-extrabold inline-flex items-center gap-1 bg-teal-50 dark:bg-teal-950/50 border border-teal-200 dark:border-teal-800 text-teal-700 dark:text-teal-300 hover:bg-teal-100 dark:hover:bg-teal-900/50 transition shrink-0';
+        } else {
+          btn.innerHTML = `<i data-lucide="download" class="w-3.5 h-3.5"></i><span>حفظ</span>`;
+          btn.title = 'تحميل وحفظ لفتحه بدون نت';
+          btn.className = 'px-2.5 py-2 rounded-xl text-[11px] font-extrabold inline-flex items-center gap-1 bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 hover:border-brand-400 transition shrink-0';
+        }
+      }
+      if (delBtn) delBtn.classList.toggle('hidden', !saved);
+      if (window.lucide) lucide.createIcons();
+    }
+    async function downloadPastFileOffline(key, url, title, subtitle) {
+      if (_pastActiveDownloads.has(key)) return;
+      if (_pastOfflineKeys.has(key)) {
+        openPastPreviewModal(url, title, subtitle, key);
+        return;
+      }
+      const safe = safeUrl(url);
+      if (!safe) { showToast('رابط الملف غير صالح', 'error'); return; }
+      _pastActiveDownloads.set(key, 0);
+      updatePastDlBtnUI(key);
+      try {
+        const res = await fetch(safe);
+        if (!res.ok) throw new Error('تعذر تحميل الملف');
+        const total = parseInt(res.headers.get('content-length') || '0', 10);
+        let blob;
+        if (res.body && res.body.getReader) {
+          const reader = res.body.getReader();
+          const chunks = [];
+          let received = 0;
+          while (true) {
+            const { done, value } = await reader.read();
+            if (done) break;
+            chunks.push(value);
+            received += value.byteLength;
+            _pastActiveDownloads.set(key, total > 0 ? Math.min(99, Math.round((received / total) * 100)) : -1);
+            updatePastDlBtnUI(key);
+          }
+          blob = new Blob(chunks, { type: res.headers.get('content-type') || 'application/octet-stream' });
+        } else {
+          blob = await res.blob();
+        }
+        await pastIDBSet(key, { blob, url: safe, contentType: blob.type || '', size: blob.size || 0, savedAt: Date.now() });
+        _pastOfflineKeys.add(key);
+        _pastActiveDownloads.delete(key);
+        updatePastDlBtnUI(key);
+        showToast(`تم حفظ الملف بدون نت (${formatPastBytes(blob.size)}) ✓`);
+      } catch (err) {
+        _pastActiveDownloads.delete(key);
+        updatePastDlBtnUI(key);
+        showToast('تعذر الحفظ بدون نت — جرّب فتح الملف من نافذة المعاينة', 'error');
+      }
+    }
+    async function removePastFileOffline(key) {
+      try {
+        await pastIDBDel(key);
+        _pastOfflineKeys.delete(key);
+        updatePastDlBtnUI(key);
+        showToast('تم حذف النسخة المحلية من جهازك');
+      } catch (_) {
+        showToast('تعذر حذف النسخة المحلية', 'error');
+      }
+    }
+    async function openPastPreviewModal(url, title, subtitle, offlineKey) {
       const modal = document.getElementById('past-preview-modal');
       const titleEl = document.getElementById('past-preview-title');
       const subEl = document.getElementById('past-preview-subtitle');
@@ -11644,16 +11841,31 @@ ${body}`;
       const bodyEl = document.getElementById('past-preview-body');
       const safe = safeUrl(url);
       if (!modal || !bodyEl || !safe) { showToast('رابط الملف غير صالح', 'error'); return; }
+      if (_pastPreviewBlobUrl) { try { URL.revokeObjectURL(_pastPreviewBlobUrl); } catch (_) {} _pastPreviewBlobUrl = null; }
+      let renderSrc = safe;
+      let isImg = /^data:image\//i.test(safe) || /\.(png|jpe?g|webp|gif|bmp)(\?|$)/i.test(safe) || /\/image\/upload\//i.test(safe);
+      let usedOffline = false;
+      if (offlineKey && _pastOfflineKeys.has(offlineKey)) {
+        try {
+          const rec = await pastIDBGet(offlineKey);
+          if (rec && rec.blob) {
+            _pastPreviewBlobUrl = URL.createObjectURL(rec.blob);
+            renderSrc = _pastPreviewBlobUrl;
+            usedOffline = true;
+            if (/^image\//i.test(rec.contentType || rec.blob.type || '')) isImg = true;
+            else if (/pdf/i.test(rec.contentType || rec.blob.type || '')) isImg = false;
+          }
+        } catch (_) {}
+      }
       if (titleEl) titleEl.textContent = title || 'معاينة الملف';
-      if (subEl) subEl.textContent = subtitle || '';
+      if (subEl) subEl.textContent = usedOffline ? `${subtitle ? subtitle + ' • ' : ''}يعمل بدون نت ✓` : (subtitle || '');
       if (extEl) extEl.href = safe;
-      const isImg = /^data:image\//i.test(safe) || /\.(png|jpe?g|webp|gif|bmp)(\?|$)/i.test(safe) || /\/image\/upload\//i.test(safe);
       if (isImg) {
-        bodyEl.innerHTML = `<img src="${safe}" alt="${escH(title || 'صورة')}" class="max-w-full max-h-full rounded-xl shadow-lg object-contain bg-white" />`;
+        bodyEl.innerHTML = `<img src="${renderSrc}" alt="${escH(title || 'صورة')}" class="max-w-full max-h-full rounded-xl shadow-lg object-contain bg-white" />`;
       } else {
         bodyEl.innerHTML = `<div class="w-full h-full flex flex-col gap-2">
           <div class="text-center text-[11px] font-bold text-slate-200 px-2">إذا لم تظهر معاينة PDF على جهازك، اضغط «فتح / تحميل» في الأعلى.</div>
-          <iframe src="${safe}" class="w-full flex-1 rounded-xl bg-white border-0 shadow-lg" title="${escH(title || 'معاينة PDF')}"></iframe>
+          <iframe src="${renderSrc}" class="w-full flex-1 rounded-xl bg-white border-0 shadow-lg" title="${escH(title || 'معاينة PDF')}"></iframe>
         </div>`;
       }
       modal.classList.remove('hidden');
@@ -11664,11 +11876,26 @@ ${body}`;
       const bodyEl = document.getElementById('past-preview-body');
       if (modal) modal.classList.add('hidden');
       if (bodyEl) bodyEl.innerHTML = '';
+      if (_pastPreviewBlobUrl) { try { URL.revokeObjectURL(_pastPreviewBlobUrl); } catch (_) {} _pastPreviewBlobUrl = null; }
     }
     document.getElementById('past-preview-close')?.addEventListener('click', closePastPreviewModal);
     document.getElementById('past-preview-modal')?.addEventListener('click', (e) => {
       if (e.target.id === 'past-preview-modal') closePastPreviewModal();
     });
+    refreshPastOfflineKeys().then(() => { if (typeof renderPastExams === 'function') renderPastExams(); });
+
+    function pastOfflineControlsHtml(key, url, title, subtitle) {
+      const saved = _pastOfflineKeys.has(key);
+      const pct = _pastActiveDownloads.get(key);
+      const active = pct !== undefined;
+      return `
+        <button type="button" data-pe-dl-key="${escH(key)}" data-pe-dl-url="${escH(url)}" data-pe-dl-title="${escH(title)}" data-pe-dl-sub="${escH(subtitle)}" ${active ? 'disabled' : ''} class="px-2.5 py-2 rounded-xl text-[11px] font-extrabold inline-flex items-center gap-1 transition shrink-0 ${active ? 'bg-sky-50 dark:bg-sky-950/50 border border-sky-200 dark:border-sky-800 text-sky-700 dark:text-sky-300' : saved ? 'bg-teal-50 dark:bg-teal-950/50 border border-teal-200 dark:border-teal-800 text-teal-700 dark:text-teal-300 hover:bg-teal-100' : 'bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 hover:border-brand-400'}" title="${saved ? 'محفوظ بدون نت — اضغط للعرض' : 'تحميل وحفظ لفتحه بدون نت'}">
+          ${active ? `<span class="en-text text-[11px] font-black">${pct >= 0 ? pct + '%' : '...'}</span>` : saved ? `<i data-lucide="check-circle-2" class="w-3.5 h-3.5"></i><span>محفوظ</span>` : `<i data-lucide="download" class="w-3.5 h-3.5"></i><span>حفظ</span>`}
+        </button>
+        <button type="button" data-pe-dl-del="${escH(key)}" class="${saved && !active ? '' : 'hidden '}p-2 rounded-xl bg-rose-50 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-900 text-rose-600 dark:text-rose-400 hover:bg-rose-100 transition shrink-0" title="حذف النسخة المحفوظة من الجهاز">
+          <i data-lucide="x" class="w-3.5 h-3.5"></i>
+        </button>`;
+    }
     function renderPastExams() {
       const addPastBtn = document.getElementById('study-add-past-btn');
       if (addPastBtn) addPastBtn.classList.toggle('hidden', !isAdminUnlocked);
@@ -11677,6 +11904,7 @@ ${body}`;
       updatePastProgress(items, reviewed);
       const subSel = document.getElementById('past-filter-subject');
       const yearSel = document.getElementById('past-filter-year');
+      const attSel = document.getElementById('past-filter-attempt');
       if (subSel) {
         const cur = subSel.value || 'all';
         const subs = [...new Set(items.map(x => x.subject).filter(Boolean))];
@@ -11689,9 +11917,15 @@ ${body}`;
         yearSel.innerHTML = `<option value="all">كل السنوات</option>` + years.map(y => `<option value="${y}">${y}</option>`).join('');
         if (years.includes(cur)) yearSel.value = cur;
       }
+      if (attSel) {
+        const cur = attSel.value || 'all';
+        const attempts = [...new Set(items.map(x => (x.attempt || '').trim()).filter(Boolean))];
+        attSel.innerHTML = `<option value="all">كل الأدوار والفترات</option>` + attempts.map(a => `<option value="${escH(a)}">${escH(a)}</option>`).join('');
+        if (attempts.includes(cur)) attSel.value = cur;
+      }
       const fSub = subSel?.value || 'all';
       const fYear = yearSel?.value || 'all';
-      const fAtt = document.getElementById('past-filter-attempt')?.value || 'all';
+      const fAtt = attSel?.value || 'all';
       const fType = document.getElementById('past-filter-type')?.value || 'all';
       const fRev = document.getElementById('past-filter-reviewed')?.value || 'all';
       const filtered = items.filter(x =>
@@ -11706,18 +11940,22 @@ ${body}`;
       if (!listEl) return;
       if (!filtered.length) {
         listEl.innerHTML = `<div class="bg-white dark:bg-slate-900 rounded-2xl border border-dashed border-slate-300 dark:border-slate-700 p-8 text-center space-y-3">
-          <div class="text-sm text-slate-500">${items.length ? 'لا توجد أسئلة مطابقة للتصفية المختارة.' : 'لا توجد أسئلة سنوات سابقة حالياً.'}</div>
-          ${isAdminUnlocked ? `<button type="button" id="past-empty-add-btn" class="px-4 py-2 rounded-xl bg-brand-600 hover:bg-brand-700 text-white text-xs font-extrabold inline-flex items-center gap-1.5 shadow-sm transition active:scale-95"><i data-lucide="plus" class="w-4 h-4"></i><span>إضافة أسئلة سنوات سابقة</span></button>` : ''}
+          <div class="text-sm text-slate-500">${items.length ? 'لا توجد أسئلة مطابقة للتصفية المختارة.' : 'لا توجد أسئلة امتحانات حالياً.'}</div>
+          ${isAdminUnlocked ? `<button type="button" id="past-empty-add-btn" class="px-4 py-2 rounded-xl bg-brand-600 hover:bg-brand-700 text-white text-xs font-extrabold inline-flex items-center gap-1.5 shadow-sm transition active:scale-95"><i data-lucide="plus" class="w-4 h-4"></i><span>إضافة أسئلة امتحان</span></button>` : ''}
         </div>`;
         document.getElementById('past-empty-add-btn')?.addEventListener('click', openAdminAddPastForm);
         if (window.lucide) lucide.createIcons();
         return;
       }
-      const btnCls = 'px-3 py-2 rounded-xl text-xs font-extrabold inline-flex items-center justify-center gap-1.5 transition active:scale-95';
+      const btnCls = 'px-3.5 py-2 rounded-xl text-xs font-extrabold inline-flex items-center justify-center gap-1.5 transition active:scale-95';
       const card = x => {
         const legacy = !x.qUrl;
         const isDone = reviewed.has(x.id);
         const subMeta = `${x.year || ''} • ${x.attempt || ''}${x.type ? ' • ' + x.type : ''}`;
+        const qKey = pastFileKey(x.id, 'q');
+        const aKey = pastFileKey(x.id, 'a');
+        const qTitle = `${x.subject} — الأسئلة`;
+        const aTitle = `${x.subject} — الحل النموذجي`;
         return `
           <div class="bg-white dark:bg-slate-900 rounded-2xl border ${isDone ? 'border-teal-300 dark:border-teal-800' : 'border-slate-200 dark:border-slate-800'} p-4 shadow-sm space-y-3">
             <div class="flex items-center justify-between gap-2 flex-wrap">
@@ -11736,22 +11974,32 @@ ${body}`;
                 <div class="mt-2 p-3 rounded-xl bg-emerald-50 dark:bg-emerald-950/30 border border-emerald-200 dark:border-emerald-800 text-xs whitespace-pre-line leading-relaxed">${escH(x.a)}</div>
               </details>`
             : `
-              <div class="flex flex-col gap-2">
-                <div class="flex gap-2 flex-wrap">
-                  <button type="button" data-pe-preview-url="${escH(x.qUrl)}" data-pe-preview-title="${escH(x.subject)} — الأسئلة" data-pe-preview-sub="${escH(subMeta)}" class="${btnCls} bg-indigo-600 hover:bg-indigo-700 text-white">عرض الأسئلة</button>
-                  <a href="${safeUrl(x.qUrl)}" target="_blank" rel="noopener" class="${btnCls} bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200">فتح خارجي</a>
+              <div class="space-y-2.5">
+                <div class="space-y-1.5">
+                  <div class="flex items-center gap-2 flex-wrap">
+                    <button type="button" data-pe-preview-url="${escH(x.qUrl)}" data-pe-preview-title="${escH(qTitle)}" data-pe-preview-sub="${escH(subMeta)}" data-pe-preview-key="${escH(qKey)}" class="${btnCls} bg-indigo-600 hover:bg-indigo-700 text-white">عرض الأسئلة</button>
+                    ${pastOfflineControlsHtml(qKey, x.qUrl, qTitle, subMeta)}
+                  </div>
+                  <div data-pe-dl-prog="${escH(qKey)}" class="hidden w-full h-1.5 rounded-full bg-slate-100 dark:bg-slate-800 overflow-hidden">
+                    <div class="h-full rounded-full bg-sky-500 transition-all duration-150" style="width:0%"></div>
+                  </div>
                 </div>
                 ${x.aUrl ? `
                   <details class="pt-0.5">
                     <summary class="cursor-pointer list-none inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800 text-xs font-extrabold text-amber-800 dark:text-amber-300">
                       <span>إظهار الحل (بعد المحاولة)</span>
                     </summary>
-                    <div class="mt-2 flex gap-2 flex-wrap p-2.5 rounded-xl bg-emerald-50/70 dark:bg-emerald-950/30 border border-emerald-200 dark:border-emerald-800">
-                      <button type="button" data-pe-preview-url="${escH(x.aUrl)}" data-pe-preview-title="${escH(x.subject)} — الحل النموذجي" data-pe-preview-sub="${escH(subMeta)}" class="${btnCls} bg-emerald-600 hover:bg-emerald-700 text-white">عرض الحل</button>
-                      <a href="${safeUrl(x.aUrl)}" target="_blank" rel="noopener" class="${btnCls} bg-white dark:bg-slate-900 border border-emerald-200 dark:border-emerald-800 text-emerald-700 dark:text-emerald-300">فتح خارجي</a>
+                    <div class="mt-2 space-y-1.5 p-2.5 rounded-xl bg-emerald-50/70 dark:bg-emerald-950/30 border border-emerald-200 dark:border-emerald-800">
+                      <div class="flex items-center gap-2 flex-wrap">
+                        <button type="button" data-pe-preview-url="${escH(x.aUrl)}" data-pe-preview-title="${escH(aTitle)}" data-pe-preview-sub="${escH(subMeta)}" data-pe-preview-key="${escH(aKey)}" class="${btnCls} bg-emerald-600 hover:bg-emerald-700 text-white">عرض الحل</button>
+                        ${pastOfflineControlsHtml(aKey, x.aUrl, aTitle, subMeta)}
+                      </div>
+                      <div data-pe-dl-prog="${escH(aKey)}" class="hidden w-full h-1.5 rounded-full bg-emerald-100 dark:bg-emerald-900/50 overflow-hidden">
+                        <div class="h-full rounded-full bg-emerald-500 transition-all duration-150" style="width:0%"></div>
+                      </div>
                     </div>
                   </details>
-                ` : `<span class="self-start ${btnCls} bg-slate-100 dark:bg-slate-800 text-slate-500">الحل غير متوفر</span>`}
+                ` : `<span class="inline-flex ${btnCls} bg-slate-100 dark:bg-slate-800 text-slate-500">الحل غير متوفر</span>`}
               </div>`}
             <div class="flex items-center justify-between gap-2 flex-wrap pt-1 border-t border-slate-100 dark:border-slate-800">
               <label class="inline-flex items-center gap-2 text-xs font-bold cursor-pointer">
@@ -11776,7 +12024,13 @@ ${body}`;
           ${list.map(card).join('')}
         </div>`).join('');
       listEl.querySelectorAll('[data-pe-preview-url]').forEach(btn => btn.addEventListener('click', () => {
-        openPastPreviewModal(btn.dataset.pePreviewUrl, btn.dataset.pePreviewTitle, btn.dataset.pePreviewSub);
+        openPastPreviewModal(btn.dataset.pePreviewUrl, btn.dataset.pePreviewTitle, btn.dataset.pePreviewSub, btn.dataset.pePreviewKey);
+      }));
+      listEl.querySelectorAll('[data-pe-dl-key]').forEach(btn => btn.addEventListener('click', () => {
+        downloadPastFileOffline(btn.dataset.peDlKey, btn.dataset.peDlUrl, btn.dataset.peDlTitle, btn.dataset.peDlSub);
+      }));
+      listEl.querySelectorAll('[data-pe-dl-del]').forEach(btn => btn.addEventListener('click', () => {
+        removePastFileOffline(btn.dataset.peDlDel);
       }));
       listEl.querySelectorAll('[data-pe-reviewed]').forEach(box => box.addEventListener('change', () => {
         const set = getReviewedPast();
@@ -11794,10 +12048,23 @@ ${body}`;
     function getReviewedPast() {
       try { return new Set(JSON.parse(localStorage.getItem('ph_past_reviewed_v1') || '[]')); } catch (_) { return new Set(); }
     }
+    function syncAdmPastAttemptCustom() {
+      const sel = document.getElementById('adm-past-attempt');
+      const inp = document.getElementById('adm-past-attempt-custom');
+      if (!sel || !inp) return;
+      const isCustom = sel.value === '__custom__';
+      inp.classList.toggle('hidden', !isCustom);
+      inp.required = isCustom;
+      if (!isCustom) inp.value = '';
+    }
+    document.getElementById('adm-past-attempt')?.addEventListener('change', syncAdmPastAttemptCustom);
     function resetPastForm() {
       document.getElementById('adm-past-form')?.reset();
       document.getElementById('adm-past-edit-id').value = '';
-      document.getElementById('adm-past-form-title').textContent = 'إضافة أسئلة امتحان من السنوات السابقة';
+      const yrEl = document.getElementById('adm-past-year');
+      if (yrEl) yrEl.value = String(new Date().getFullYear());
+      syncAdmPastAttemptCustom();
+      document.getElementById('adm-past-form-title').textContent = 'إضافة أسئلة امتحان';
       document.getElementById('adm-past-submit').textContent = 'نشر الأسئلة';
       document.getElementById('adm-past-cancel').classList.add('hidden');
     }
@@ -11811,7 +12078,16 @@ ${body}`;
       document.getElementById('adm-past-edit-id').value = x.id;
       document.getElementById('adm-past-subject').value = x.subject;
       document.getElementById('adm-past-year').value = x.year;
-      document.getElementById('adm-past-attempt').value = x.attempt;
+      const attSel = document.getElementById('adm-past-attempt');
+      const attCustom = document.getElementById('adm-past-attempt-custom');
+      const hasPreset = attSel && [...attSel.options].some(o => o.value === x.attempt && o.value !== '__custom__');
+      if (hasPreset) {
+        attSel.value = x.attempt;
+      } else if (attSel) {
+        attSel.value = '__custom__';
+        if (attCustom) attCustom.value = x.attempt || '';
+      }
+      syncAdmPastAttemptCustom();
       document.getElementById('adm-past-type').value = x.type || 'نظري';
       document.getElementById('adm-past-form-title').textContent = 'تعديل أسئلة (اترك الملف فارغاً للإبقاء على القديم)';
       document.getElementById('adm-past-submit').textContent = 'حفظ التعديل';
@@ -11820,6 +12096,10 @@ ${body}`;
     }
     function deletePast(id) {
       if (!confirm('حذف هذه الأسئلة؟')) return;
+      pastIDBDel(pastFileKey(id, 'q')).catch(() => {});
+      pastIDBDel(pastFileKey(id, 'a')).catch(() => {});
+      _pastOfflineKeys.delete(pastFileKey(id, 'q'));
+      _pastOfflineKeys.delete(pastFileKey(id, 'a'));
       state.pastExams = state.pastExams.filter(x => x.id !== id);
       if (document.getElementById('adm-past-edit-id').value === id) resetPastForm();
       saveState();
@@ -11945,11 +12225,14 @@ ${body}`;
       const qFile = document.getElementById('adm-past-qfile').files[0];
       const aFile = document.getElementById('adm-past-afile').files[0];
       if (!qFile && !old?.qUrl) { showToast('ارفع ملف الأسئلة أولاً', 'error'); return; }
+      const rawAttempt = document.getElementById('adm-past-attempt').value;
+      const attempt = rawAttempt === '__custom__' ? val('adm-past-attempt-custom') : rawAttempt;
+      if (!attempt) { showToast('اكتب اسم الدور أو نظام الامتحان', 'error'); return; }
       const record = {
         id: editId || ('pe-' + Date.now()),
         subject,
         year: val('adm-past-year'),
-        attempt: document.getElementById('adm-past-attempt').value,
+        attempt,
         type: document.getElementById('adm-past-type').value
       };
       const btn = document.getElementById('adm-past-submit');
