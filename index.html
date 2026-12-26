@@ -3787,8 +3787,8 @@
           <div class="text-2xl font-extrabold en-text text-brand-600 dark:text-brand-400">${state.lectures.length}</div>
         </div>
         <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-4 shadow-sm">
-          <div class="text-xs text-slate-500 dark:text-slate-400 font-bold mb-1">محاضرات عليها تدوينك</div>
-          <div class="text-2xl font-extrabold en-text text-teal-600 dark:text-teal-400">${annotatedKeys.length}</div>
+          <div class="text-xs text-slate-500 dark:text-slate-400 font-bold mb-1">عدد المواد</div>
+          <div class="text-2xl font-extrabold en-text text-teal-600 dark:text-teal-400">${typeof getAllLectureSubjects === 'function' ? getAllLectureSubjects().length : new Set((state.lectures || []).map(l => (l.subject || '').trim()).filter(Boolean)).size}</div>
         </div>
         <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-4 shadow-sm">
           <div class="text-xs text-slate-500 dark:text-slate-400 font-bold mb-1">امتحانات قادمة</div>
