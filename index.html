@@ -322,16 +322,6 @@
           <p class="text-sm text-slate-500 dark:text-slate-400">افتح أي محاضرة للكتابة، التحديد الفسفوري، إضافة الملاحظات اللاصقة، أو الرسم الحر فوقها.</p>
         </div>
         <div id="lectures-admin-actions" class="hidden flex flex-wrap items-center gap-2">
-          <label class="cursor-pointer px-4 py-2 rounded-xl bg-rose-50 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-800 hover:border-rose-500 text-rose-700 dark:text-rose-300 text-sm font-bold inline-flex items-center gap-2 transition shadow-sm">
-            <i data-lucide="file-up" class="w-4 h-4"></i>
-            <span>رفع PDF كامل</span>
-            <input type="file" id="upload-lecture-pdf" accept="application/pdf,.pdf" class="hidden" />
-          </label>
-          <label class="cursor-pointer px-4 py-2 rounded-xl bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 hover:border-brand-500 text-sm font-bold inline-flex items-center gap-2 transition shadow-sm">
-            <i data-lucide="image-plus" class="w-4 h-4 text-brand-600"></i>
-            <span>رفع صورة سلايد</span>
-            <input type="file" id="upload-slide-image" accept="image/*" class="hidden" />
-          </label>
           <button id="open-admin-add-lecture-btn" class="px-4 py-2 rounded-xl bg-brand-600 hover:bg-brand-700 text-white text-sm font-bold inline-flex items-center gap-2 transition shadow-sm">
             <i data-lucide="plus" class="w-4 h-4"></i>
             إضافة محاضرة
@@ -391,7 +381,57 @@
         </select>
       </div>
 
-      <!-- Lectures Grid -->
+      <!-- Subject Icons Grid (auto-created for every added subject) -->
+      <div id="lecture-subjects-panel" class="space-y-2.5">
+        <div class="flex items-center justify-between gap-2">
+          <span class="text-xs font-extrabold text-slate-600 dark:text-slate-300 inline-flex items-center gap-1.5">
+            <i data-lucide="layout-grid" class="w-4 h-4 text-brand-600"></i>
+            المواد الدراسية
+          </span>
+          <span id="lecture-subjects-count" class="text-[11px] font-bold text-slate-400"></span>
+        </div>
+        <div id="lecture-subjects-grid" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-3"></div>
+      </div>
+
+      <!-- Active Subject Header (with back button to all subjects) -->
+      <div id="lecture-subject-detail-bar" class="hidden bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-3.5 flex items-center justify-between gap-3 flex-wrap shadow-sm">
+        <div class="flex items-center gap-2.5 min-w-0">
+          <button type="button" id="lecture-subject-back-btn" class="px-3 py-1.5 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-xs font-extrabold inline-flex items-center gap-1 shrink-0 transition">
+            <i data-lucide="arrow-right" class="w-3.5 h-3.5"></i>
+            <span>كل المواد</span>
+          </button>
+          <div class="min-w-0">
+            <div id="lecture-active-subject-title" class="text-sm sm:text-base font-black text-slate-900 dark:text-white truncate"></div>
+            <div id="lecture-active-subject-meta" class="text-[11px] font-bold text-slate-500 dark:text-slate-400"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Split Theory / Practical View (when a subject is opened) -->
+      <div id="lecture-split-panel" class="hidden grid grid-cols-1 md:grid-cols-2 gap-4">
+        <div id="lecture-theory-col" class="bg-white/70 dark:bg-slate-900/60 rounded-2xl border border-teal-200 dark:border-teal-800/70 p-3.5 space-y-3">
+          <div class="flex items-center justify-between gap-2 pb-2 border-b border-teal-100 dark:border-teal-900/60">
+            <span class="text-xs sm:text-sm font-black text-teal-800 dark:text-teal-300 inline-flex items-center gap-1.5">
+              <i data-lucide="book-open" class="w-4 h-4"></i>
+              <span>النظري</span>
+            </span>
+            <span id="lecture-theory-count" class="px-2 py-0.5 rounded-full bg-teal-100 dark:bg-teal-900/50 text-teal-800 dark:text-teal-300 text-[11px] font-black en-text">0</span>
+          </div>
+          <div id="lecture-theory-list" class="space-y-3"></div>
+        </div>
+        <div id="lecture-practical-col" class="bg-white/70 dark:bg-slate-900/60 rounded-2xl border border-indigo-200 dark:border-indigo-800/70 p-3.5 space-y-3">
+          <div class="flex items-center justify-between gap-2 pb-2 border-b border-indigo-100 dark:border-indigo-900/60">
+            <span class="text-xs sm:text-sm font-black text-indigo-800 dark:text-indigo-300 inline-flex items-center gap-1.5">
+              <i data-lucide="flask-conical" class="w-4 h-4"></i>
+              <span>العملي / المختبر</span>
+            </span>
+            <span id="lecture-practical-count" class="px-2 py-0.5 rounded-full bg-indigo-100 dark:bg-indigo-900/50 text-indigo-800 dark:text-indigo-300 text-[11px] font-black en-text">0</span>
+          </div>
+          <div id="lecture-practical-list" class="space-y-3"></div>
+        </div>
+      </div>
+
+      <!-- Lectures Grid (used during text search across all subjects) -->
       <div id="lectures-grid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4"></div>
       </div>
     </section>
@@ -1385,7 +1425,7 @@
                   <span id="adm-ann-sec-locked-badge" class="hidden text-[10px] font-extrabold px-2.5 py-0.5 rounded-full bg-amber-100 text-amber-800 dark:bg-amber-900/40 dark:text-amber-300"></span>
                 </div>
                 <div id="adm-ann-sec-chips" class="flex flex-wrap gap-1.5"></div>
-                <p id="adm-ann-sec-single-note" class="hidden text-[10px] font-bold text-slate-500 dark:text-slate-400 leading-relaxed">أنت ممثل لشعبة واحدة فقط — إذا كان التبليغ عاماً لكل الشعب، بلّغ ممثل الشعبة الثانية في <strong class="text-slate-700 dark:text-slate-200">Meeting · اجتماع</strong> لنشره عندهم أيضاً.</p>
+                <p id="adm-ann-sec-single-note" class="hidden text-[10px] font-bold text-slate-500 dark:text-slate-400 leading-relaxed">يمكنك النشر لشعبتك مباشرة، وإذا اخترت شعبة أخرى أو كل الشعب فسيُرسل <strong class="text-amber-700 dark:text-amber-300">طلب موافقة</strong> لممثل الشعبة الثانية داخل قسم <strong class="text-slate-700 dark:text-slate-200">التصويت</strong>.</p>
               </div>
               <textarea id="adm-ann-body" required rows="3" placeholder="تفاصيل التبليغ للطلبة..." class="w-full px-3 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs focus:outline-none focus:ring-2 focus:ring-brand-500"></textarea>
 
@@ -1516,7 +1556,12 @@
             <form id="admin-add-lecture-form" class="space-y-3.5">
               <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <input id="adm-lec-title" required type="text" placeholder="عنوان المحاضرة" class="px-3 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm" />
-                <input id="adm-lec-subject" required type="text" placeholder="المادة (مثلاً: Pharmacology)" class="px-3 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm" />
+                <input id="adm-lec-subject" required type="text" list="adm-lec-subject-datalist" autocomplete="off" placeholder="المادة (اختر من الأسفل أو اكتب مادة جديدة)" class="px-3 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm" />
+                <datalist id="adm-lec-subject-datalist"></datalist>
+              </div>
+              <div id="adm-lec-subject-chips-wrap" class="hidden rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700 p-2.5 space-y-1.5">
+                <div class="text-[10px] font-extrabold text-slate-500 dark:text-slate-400">المواد المضافة سابقاً — اضغط للاختيار السريع:</div>
+                <div id="adm-lec-subject-chips" class="flex flex-wrap gap-1.5"></div>
               </div>
               <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
                 <input id="adm-lec-doctor" type="text" placeholder="اسم الدكتور" class="px-3 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm" />
@@ -3838,35 +3883,223 @@
       btn.addEventListener('click', () => openAdminSection('home'));
     });
 
+    var activeLectureSubject = null;
+    function getSavedSubjectsList() {
+      try {
+        const raw = localStorage.getItem('ph_saved_subjects_v1');
+        const arr = raw ? JSON.parse(raw) : [];
+        return Array.isArray(arr) ? arr.filter(Boolean).map(s => String(s).trim()).filter(Boolean) : [];
+      } catch (_) { return []; }
+    }
+    function rememberLectureSubject(name) {
+      const clean = String(name || '').trim();
+      if (!clean) return;
+      try {
+        const cur = getSavedSubjectsList();
+        if (!cur.some(s => s.toLowerCase() === clean.toLowerCase())) {
+          cur.push(clean);
+          localStorage.setItem('ph_saved_subjects_v1', JSON.stringify(cur));
+        }
+      } catch (_) {}
+    }
+    function getAllLectureSubjects() {
+      const seen = new Set();
+      const out = [];
+      const add = (s) => {
+        const clean = String(s || '').trim();
+        if (!clean) return;
+        const key = clean.toLowerCase();
+        if (seen.has(key)) return;
+        seen.add(key);
+        out.push(clean);
+      };
+      (state.lectures || []).forEach(l => add(l.subject));
+      getSavedSubjectsList().forEach(add);
+      return out;
+    }
+    function getSubjectIconSpec(name) {
+      const n = String(name || '').toLowerCase();
+      if (/chem|كيمياء|organic|analytical|عضوية|تحليلية/.test(n)) return { icon: 'flask-conical', cls: 'bg-indigo-100 text-indigo-700 dark:bg-indigo-900/40 dark:text-indigo-300' };
+      if (/pharm|دواء|ادوية|أدوية|pharmacology|pharmaceutics|صيدلانيات/.test(n)) return { icon: 'pill', cls: 'bg-emerald-100 text-emerald-700 dark:bg-emerald-900/40 dark:text-emerald-300' };
+      if (/anat|تشريح|histol|انسجة|أنسجة|physio|فسيو|وظائف/.test(n)) return { icon: 'heart-pulse', cls: 'bg-rose-100 text-rose-700 dark:bg-rose-900/40 dark:text-rose-300' };
+      if (/micro|مايكرو|بكتريا|أحياء|احياء|biology|bio/.test(n)) return { icon: 'microscope', cls: 'bg-amber-100 text-amber-700 dark:bg-amber-900/40 dark:text-amber-300' };
+      if (/phys|فيزياء|math|حساب|calc|stat/.test(n)) return { icon: 'atom', cls: 'bg-sky-100 text-sky-700 dark:bg-sky-900/40 dark:text-sky-300' };
+      return { icon: 'book-open', cls: 'bg-teal-100 text-teal-700 dark:bg-teal-900/40 dark:text-teal-300' };
+    }
+    function renderAdmLectureSubjectChips() {
+      const subjects = getAllLectureSubjects();
+      const datalist = document.getElementById('adm-lec-subject-datalist');
+      if (datalist) {
+        datalist.innerHTML = subjects.map(s => `<option value="${escH(s)}"></option>`).join('');
+      }
+      const wrap = document.getElementById('adm-lec-subject-chips-wrap');
+      const chips = document.getElementById('adm-lec-subject-chips');
+      const inp = document.getElementById('adm-lec-subject');
+      if (!wrap || !chips) return;
+      if (subjects.length === 0) {
+        wrap.classList.add('hidden');
+        chips.innerHTML = '';
+        return;
+      }
+      wrap.classList.remove('hidden');
+      const curVal = (inp?.value || '').trim().toLowerCase();
+      chips.innerHTML = subjects.map(s => {
+        const act = curVal && curVal === s.toLowerCase();
+        return `<button type="button" data-pick-lec-sub="${escH(s)}" class="px-2.5 py-1 rounded-xl text-[11px] font-extrabold border transition ${act ? 'bg-brand-600 text-white border-brand-600 shadow-sm' : 'bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-200 border-slate-200 dark:border-slate-700 hover:border-brand-400'}">${escH(s)}</button>`;
+      }).join('');
+      chips.querySelectorAll('[data-pick-lec-sub]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          if (inp) inp.value = btn.dataset.pickLecSub || '';
+          renderAdmLectureSubjectChips();
+        });
+      });
+    }
+    document.getElementById('adm-lec-subject')?.addEventListener('input', renderAdmLectureSubjectChips);
+    document.getElementById('lecture-subject-back-btn')?.addEventListener('click', () => {
+      activeLectureSubject = null;
+      const sel = document.getElementById('lecture-subject-filter');
+      if (sel) sel.value = 'all';
+      renderLectures();
+    });
+
     function renderLectures() {
       syncLecturesAdminVisibility();
       const subjectSelect = document.getElementById('lecture-subject-filter');
       const currentSub = subjectSelect.value || 'all';
-      const subjects = [...new Set(state.lectures.map(l => l.subject))];
+      const subjects = getAllLectureSubjects();
       subjectSelect.innerHTML = `<option value="all">كل المواد</option>` + subjects.map(s => `<option value="${escH(s)}">${escH(s)}</option>`).join('');
       if (subjects.includes(currentSub)) subjectSelect.value = currentSub;
+      else if (activeLectureSubject && subjects.includes(activeLectureSubject)) subjectSelect.value = activeLectureSubject;
+      renderAdmLectureSubjectChips();
 
       const q = document.getElementById('lecture-search').value.trim().toLowerCase();
       const subFilter = subjectSelect.value;
       const typeFilter = document.getElementById('lecture-type-filter').value;
+      const effectiveSub = subFilter !== 'all' ? subFilter : activeLectureSubject;
 
-      const filtered = state.lectures.filter(l => {
-        const matchQ = !q || l.title.toLowerCase().includes(q) || l.subject.toLowerCase().includes(q) || (l.doctor || '').toLowerCase().includes(q);
-        const matchSub = subFilter === 'all' || l.subject === subFilter;
-        const matchType = typeFilter === 'all' || l.type === typeFilter;
-        return matchQ && matchSub && matchType;
-      });
-
+      const subjectsPanel = document.getElementById('lecture-subjects-panel');
+      const subjectsGrid = document.getElementById('lecture-subjects-grid');
+      const subjectsCount = document.getElementById('lecture-subjects-count');
+      const detailBar = document.getElementById('lecture-subject-detail-bar');
+      const activeTitle = document.getElementById('lecture-active-subject-title');
+      const activeMeta = document.getElementById('lecture-active-subject-meta');
+      const splitPanel = document.getElementById('lecture-split-panel');
+      const theoryCol = document.getElementById('lecture-theory-col');
+      const practicalCol = document.getElementById('lecture-practical-col');
+      const theoryList = document.getElementById('lecture-theory-list');
+      const practicalList = document.getElementById('lecture-practical-list');
+      const theoryCount = document.getElementById('lecture-theory-count');
+      const practicalCount = document.getElementById('lecture-practical-count');
       const grid = document.getElementById('lectures-grid');
-      if (filtered.length === 0) {
-        grid.innerHTML = `<div class="col-span-full bg-white dark:bg-slate-900 rounded-2xl border border-dashed border-slate-300 dark:border-slate-700 p-10 text-center text-sm text-slate-500">لا توجد محاضرات مطابقة لبحثك.</div>`;
-      } else {
-        grid.innerHTML = filtered.map(lec => lectureCardHtml(lec)).join('');
-        bindLectureCardButtons(grid);
+
+      // Case 1: Active text search -> flat matching cards
+      if (q) {
+        subjectsPanel?.classList.add('hidden');
+        detailBar?.classList.add('hidden');
+        splitPanel?.classList.add('hidden');
+        grid.classList.remove('hidden');
+        const filtered = (state.lectures || []).filter(l => {
+          const matchQ = l.title.toLowerCase().includes(q) || (l.subject || '').toLowerCase().includes(q) || (l.doctor || '').toLowerCase().includes(q);
+          const matchSub = !effectiveSub || l.subject === effectiveSub;
+          const matchType = typeFilter === 'all' || l.type === typeFilter;
+          return matchQ && matchSub && matchType;
+        });
+        if (filtered.length === 0) {
+          grid.innerHTML = `<div class="col-span-full bg-white dark:bg-slate-900 rounded-2xl border border-dashed border-slate-300 dark:border-slate-700 p-10 text-center text-sm text-slate-500">لا توجد محاضرات مطابقة لبحثك.</div>`;
+        } else {
+          grid.innerHTML = filtered.map(lec => lectureCardHtml(lec)).join('');
+          bindLectureCardButtons(grid);
+        }
+        return;
       }
+
+      // Case 2: Specific Subject selected -> Show Split Theory / Practical Sides!
+      if (effectiveSub) {
+        activeLectureSubject = effectiveSub;
+        subjectsPanel?.classList.add('hidden');
+        detailBar?.classList.remove('hidden');
+        splitPanel?.classList.remove('hidden');
+        grid.classList.add('hidden');
+
+        const subLecs = (state.lectures || []).filter(l => (l.subject || '').trim().toLowerCase() === effectiveSub.trim().toLowerCase());
+        const theoryLecs = subLecs.filter(l => l.type !== 'عملي');
+        const practicalLecs = subLecs.filter(l => l.type === 'عملي');
+
+        if (activeTitle) activeTitle.textContent = effectiveSub;
+        if (activeMeta) activeMeta.textContent = `نظري: ${theoryLecs.length} • عملي: ${practicalLecs.length}`;
+        if (theoryCount) theoryCount.textContent = String(theoryLecs.length);
+        if (practicalCount) practicalCount.textContent = String(practicalLecs.length);
+
+        const showTheory = typeFilter === 'all' || typeFilter === 'نظري';
+        const showPractical = typeFilter === 'all' || typeFilter === 'عملي';
+        theoryCol?.classList.toggle('hidden', !showTheory);
+        practicalCol?.classList.toggle('hidden', !showPractical);
+        if (splitPanel) {
+          splitPanel.classList.toggle('md:grid-cols-2', showTheory && showPractical);
+          splitPanel.classList.toggle('md:grid-cols-1', !(showTheory && showPractical));
+        }
+
+        if (theoryList) {
+          theoryList.innerHTML = theoryLecs.length
+            ? theoryLecs.map(lec => lectureCardHtml(lec)).join('')
+            : `<div class="rounded-xl border border-dashed border-slate-300 dark:border-slate-700 p-6 text-center text-xs font-bold text-slate-400">لا توجد محاضرات نظرية بعد.</div>`;
+          bindLectureCardButtons(theoryList);
+        }
+        if (practicalList) {
+          practicalList.innerHTML = practicalLecs.length
+            ? practicalLecs.map(lec => lectureCardHtml(lec)).join('')
+            : `<div class="rounded-xl border border-dashed border-slate-300 dark:border-slate-700 p-6 text-center text-xs font-bold text-slate-400">لا توجد محاضرات عملية بعد.</div>`;
+          bindLectureCardButtons(practicalList);
+        }
+        if (window.lucide) lucide.createIcons();
+        return;
+      }
+
+      // Case 3: Default Overview -> Subject Icon Cards Grid
+      detailBar?.classList.add('hidden');
+      splitPanel?.classList.add('hidden');
+      subjectsPanel?.classList.remove('hidden');
+      grid.classList.add('hidden');
+
+      if (subjectsCount) subjectsCount.textContent = subjects.length ? `${subjects.length} مادة` : '';
+      if (subjectsGrid) {
+        if (subjects.length === 0) {
+          subjectsGrid.innerHTML = `<div class="col-span-full bg-white dark:bg-slate-900 rounded-2xl border border-dashed border-slate-300 dark:border-slate-700 p-10 text-center text-sm text-slate-500">لا توجد مواد أو محاضرات بعد — أضف أول محاضرة لتظهر أيقونة المادة تلقائياً.</div>`;
+        } else {
+          subjectsGrid.innerHTML = subjects.map(sub => {
+            const subLecs = (state.lectures || []).filter(l => (l.subject || '').trim().toLowerCase() === sub.trim().toLowerCase());
+            const tCount = subLecs.filter(l => l.type !== 'عملي').length;
+            const pCount = subLecs.filter(l => l.type === 'عملي').length;
+            const { icon, cls } = getSubjectIconSpec(sub);
+            return `
+              <button type="button" data-open-subject="${escH(sub)}" class="text-right bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 hover:border-brand-500 hover:shadow-md p-4 flex flex-col items-start gap-2.5 transition active:scale-[0.98]">
+                <div class="w-11 h-11 rounded-2xl ${cls} flex items-center justify-center shadow-sm">
+                  <i data-lucide="${icon}" class="w-5 h-5"></i>
+                </div>
+                <div class="text-sm font-black text-slate-900 dark:text-white leading-snug line-clamp-2 w-full">${escH(sub)}</div>
+                <div class="flex flex-wrap items-center gap-1.5 text-[10px] font-extrabold">
+                  <span class="px-2 py-0.5 rounded-full bg-teal-100 text-teal-800 dark:bg-teal-900/50 dark:text-teal-300">نظري ${tCount}</span>
+                  <span class="px-2 py-0.5 rounded-full bg-indigo-100 text-indigo-800 dark:bg-indigo-900/50 dark:text-indigo-300">عملي ${pCount}</span>
+                </div>
+              </button>`;
+          }).join('');
+          subjectsGrid.querySelectorAll('[data-open-subject]').forEach(btn => {
+            btn.addEventListener('click', () => {
+              activeLectureSubject = btn.dataset.openSubject || null;
+              if (activeLectureSubject) subjectSelect.value = activeLectureSubject;
+              renderLectures();
+            });
+          });
+        }
+      }
+      if (window.lucide) lucide.createIcons();
     }
 
-    ['lecture-search', 'lecture-subject-filter', 'lecture-type-filter'].forEach(id => {
+    document.getElementById('lecture-subject-filter')?.addEventListener('change', (e) => {
+      activeLectureSubject = e.target.value === 'all' ? null : e.target.value;
+      renderLectures();
+    });
+    ['lecture-search', 'lecture-type-filter'].forEach(id => {
       document.getElementById(id).addEventListener('input', renderLectures);
       document.getElementById(id).addEventListener('change', renderLectures);
     });
@@ -3875,13 +4108,14 @@
       switchTab('admin');
       if (isAdminUnlocked) {
         openAdminSection('lectures');
+        renderAdmLectureSubjectChips();
       } else {
         showToast('أدخل رمز الممثل لإضافة محاضرة جديدة', 'info');
       }
     });
 
-    // Upload custom slide image to annotate
-    document.getElementById('upload-slide-image').addEventListener('change', (e) => {
+    // Legacy slide-image input kept null-safe after removing toolbar button
+    document.getElementById('upload-slide-image')?.addEventListener('change', (e) => {
       const file = e.target.files[0];
       if (!file) return;
       const reader = new FileReader();
@@ -4017,6 +4251,21 @@
       return mySecs.some(s => tSecs.includes(s));
     }
 
+    function canUserApproveAnnouncement(ann) {
+      if (!isAdminUnlocked || ann?.approvalStatus !== 'pending') return false;
+      const role = window.__currentUserRole || (window.__isOwner ? 'admin' : 'rep');
+      if (window.__isOwner || role === 'admin') return true;
+      const mySecs = Array.isArray(window.__currentUserSections) && window.__currentUserSections.length
+        ? window.__currentUserSections
+        : (window.__currentUserSection ? [window.__currentUserSection] : []);
+      if (mySecs.length >= 2) return true;
+      const fromSec = (ann.requestedFromSection || '').trim();
+      if (fromSec && mySecs.includes(fromSec)) return false;
+      const tSecs = Array.isArray(ann.targetSections) ? ann.targetSections : [];
+      if (!tSecs.length || tSecs.includes('ALL')) return true;
+      return mySecs.some(s => tSecs.includes(s));
+    }
+
     function canCurrentUserSeePoll(poll) {
       if (poll?.approvalStatus === 'pending') {
         if (!isAdminUnlocked) return false;
@@ -4121,43 +4370,60 @@
       const navBadge = document.getElementById('nav-polls-badge');
       const allPolls = Array.isArray(state.polls) ? state.polls : [];
 
+      const allAnns = Array.isArray(state.announcements) ? state.announcements : [];
       const approvable = allPolls.filter(canUserApprovePoll);
+      const approvableAnns = allAnns.filter(canUserApproveAnnouncement);
+      const totalApprovals = approvable.length + approvableAnns.length;
       if (navBadge) {
-        navBadge.textContent = String(approvable.length);
-        navBadge.classList.toggle('hidden', approvable.length === 0);
+        navBadge.textContent = String(totalApprovals);
+        navBadge.classList.toggle('hidden', totalApprovals === 0);
       }
 
       if (pendWrap) {
-        if (approvable.length > 0) {
+        if (totalApprovals > 0) {
           pendWrap.classList.remove('hidden');
+          const pollCardsHtml = approvable.map(p => `
+            <div class="bg-white dark:bg-slate-900 rounded-xl border border-amber-200 dark:border-amber-800 p-3 space-y-2 shadow-sm">
+              <div class="flex flex-wrap items-center gap-1.5 text-[10px] font-extrabold">
+                <span class="px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 dark:bg-amber-900/50 dark:text-amber-300">⏳ طلب موافقة تصويت</span>
+                ${p.requestedFromSection ? `<span class="px-2 py-0.5 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300">من: ${escH(p.requestedFromSection)}</span>` : ''}
+                <span class="px-2 py-0.5 rounded-full bg-sky-100 text-sky-800 dark:bg-sky-900/50 dark:text-sky-300">إلى: ${escH(formatPollSectionBadge(p))}</span>
+              </div>
+              <div class="text-xs sm:text-sm font-black text-slate-900 dark:text-white">${escH(p.question)}</div>
+              <div class="flex flex-wrap gap-1">
+                ${(p.options || []).map(o => `<span class="px-2 py-0.5 rounded-lg bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-[10px] font-bold text-slate-600 dark:text-slate-300">${escH(o.text)}</span>`).join('')}
+              </div>
+              <div class="flex items-center gap-2 pt-1">
+                <button type="button" data-approve-poll="${escH(p.id)}" class="flex-1 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-black transition active:scale-95">✓ موافقة ونشر</button>
+                <button type="button" data-reject-poll="${escH(p.id)}" class="px-4 py-2 rounded-xl bg-rose-100 hover:bg-rose-200 dark:bg-rose-950/50 text-rose-700 dark:text-rose-300 text-xs font-black transition active:scale-95">✕ رفض</button>
+              </div>
+            </div>
+          `).join('');
+          const annCardsHtml = approvableAnns.map(a => `
+            <div class="bg-white dark:bg-slate-900 rounded-xl border border-rose-200 dark:border-rose-800 p-3 space-y-2 shadow-sm">
+              <div class="flex flex-wrap items-center gap-1.5 text-[10px] font-extrabold">
+                <span class="px-2 py-0.5 rounded-full bg-rose-100 text-rose-800 dark:bg-rose-900/50 dark:text-rose-300">⏳ طلب موافقة تبليغ</span>
+                ${a.requestedFromSection ? `<span class="px-2 py-0.5 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300">من: ${escH(a.requestedFromSection)}</span>` : ''}
+                <span class="px-2 py-0.5 rounded-full bg-sky-100 text-sky-800 dark:bg-sky-900/50 dark:text-sky-300">إلى: ${escH(typeof formatAnnTargetBadge === 'function' ? formatAnnTargetBadge(a) : (a.targetSections || []).join(' + ') || 'كل الشعب')}</span>
+              </div>
+              <div class="text-xs sm:text-sm font-black text-slate-900 dark:text-white">${escH(a.title)}</div>
+              <p class="text-[11px] font-bold text-slate-600 dark:text-slate-300 leading-relaxed whitespace-pre-line">${escH(a.body)}</p>
+              <div class="flex items-center gap-2 pt-1">
+                <button type="button" data-approve-ann="${escH(a.id)}" class="flex-1 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-black transition active:scale-95">✓ موافقة ونشر</button>
+                <button type="button" data-reject-ann="${escH(a.id)}" class="px-4 py-2 rounded-xl bg-rose-100 hover:bg-rose-200 dark:bg-rose-950/50 text-rose-700 dark:text-rose-300 text-xs font-black transition active:scale-95">✕ رفض</button>
+              </div>
+            </div>
+          `).join('');
           pendWrap.innerHTML = `
             <div class="rounded-2xl bg-amber-50/80 dark:bg-amber-950/30 border-2 border-amber-300 dark:border-amber-700 p-4 space-y-3">
               <div class="flex items-center justify-between gap-2">
                 <div class="text-xs sm:text-sm font-black text-amber-900 dark:text-amber-200 inline-flex items-center gap-1.5">
                   <i data-lucide="bell-ring" class="w-4 h-4 text-amber-600"></i>
-                  <span>طلبات تصويت بانتظار موافقتك</span>
+                  <span>طلبات نشر بانتظار موافقتك</span>
                 </div>
-                <span class="px-2 py-0.5 rounded-full bg-amber-400 text-slate-950 text-[10px] font-black en-text">${approvable.length}</span>
+                <span class="px-2 py-0.5 rounded-full bg-amber-400 text-slate-950 text-[10px] font-black en-text">${totalApprovals}</span>
               </div>
-              <div class="space-y-2.5">
-                ${approvable.map(p => `
-                  <div class="bg-white dark:bg-slate-900 rounded-xl border border-amber-200 dark:border-amber-800 p-3 space-y-2 shadow-sm">
-                    <div class="flex flex-wrap items-center gap-1.5 text-[10px] font-extrabold">
-                      <span class="px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 dark:bg-amber-900/50 dark:text-amber-300">⏳ طلب موافقة</span>
-                      ${p.requestedFromSection ? `<span class="px-2 py-0.5 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300">من: ${escH(p.requestedFromSection)}</span>` : ''}
-                      <span class="px-2 py-0.5 rounded-full bg-sky-100 text-sky-800 dark:bg-sky-900/50 dark:text-sky-300">إلى: ${escH(formatPollSectionBadge(p))}</span>
-                    </div>
-                    <div class="text-xs sm:text-sm font-black text-slate-900 dark:text-white">${escH(p.question)}</div>
-                    <div class="flex flex-wrap gap-1">
-                      ${(p.options || []).map(o => `<span class="px-2 py-0.5 rounded-lg bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-[10px] font-bold text-slate-600 dark:text-slate-300">${escH(o.text)}</span>`).join('')}
-                    </div>
-                    <div class="flex items-center gap-2 pt-1">
-                      <button type="button" data-approve-poll="${escH(p.id)}" class="flex-1 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-black transition active:scale-95">✓ موافقة ونشر</button>
-                      <button type="button" data-reject-poll="${escH(p.id)}" class="px-4 py-2 rounded-xl bg-rose-100 hover:bg-rose-200 dark:bg-rose-950/50 text-rose-700 dark:text-rose-300 text-xs font-black transition active:scale-95">✕ رفض</button>
-                    </div>
-                  </div>
-                `).join('')}
-              </div>
+              <div class="space-y-2.5">${pollCardsHtml}${annCardsHtml}</div>
             </div>`;
           pendWrap.querySelectorAll('[data-approve-poll]').forEach(btn => {
             btn.addEventListener('click', () => {
@@ -4176,6 +4442,25 @@
               saveState();
               renderAll();
               showToast('تم رفض طلب التصويت');
+            });
+          });
+          pendWrap.querySelectorAll('[data-approve-ann]').forEach(btn => {
+            btn.addEventListener('click', () => {
+              const target = (state.announcements || []).find(x => x.id === btn.dataset.approveAnn);
+              if (!target) return;
+              target.approvalStatus = 'approved';
+              target.approvedAt = Date.now();
+              saveState();
+              renderAll();
+              showToast('تمت الموافقة ونشر التبليغ للطلبة ✓');
+            });
+          });
+          pendWrap.querySelectorAll('[data-reject-ann]').forEach(btn => {
+            btn.addEventListener('click', () => {
+              state.announcements = (state.announcements || []).filter(x => x.id !== btn.dataset.rejectAnn);
+              saveState();
+              renderAll();
+              showToast('تم رفض طلب التبليغ');
             });
           });
         } else {
@@ -4449,6 +4734,7 @@
       e.preventDefault();
       const title = document.getElementById('adm-lec-title').value.trim();
       const subject = document.getElementById('adm-lec-subject').value.trim();
+      if (typeof rememberLectureSubject === 'function') rememberLectureSubject(subject);
       const doctor = document.getElementById('adm-lec-doctor').value.trim() || 'هيئة التدريس';
       const type = document.getElementById('adm-lec-type').value;
       const date = document.getElementById('adm-lec-date').value || todayStr();
@@ -8717,6 +9003,7 @@
     }
 
     var annSelectedTargetSection = 'ALL';
+    var annNeedsApprovalMode = false;
 
     function normalizeAnnSectionTokens(raw) {
       if (!raw) return [];
@@ -8772,38 +9059,71 @@
       const chipsEl = document.getElementById('adm-ann-sec-chips');
       const lockedBadge = document.getElementById('adm-ann-sec-locked-badge');
       const singleNote = document.getElementById('adm-ann-sec-single-note');
+      const submitBtn = document.querySelector('#admin-add-ann-form button[type="submit"]');
       if (!box || !chipsEl) return;
 
       const cat = document.getElementById('adm-ann-cat')?.value || 'عام';
       box.classList.toggle('hidden', cat === 'خاص');
-      if (cat === 'خاص') return;
-
-      const { isAdm, sections } = getAvailableAnnSectionsForPublisher();
-      if (!isAdm && sections.length === 1) {
-        annSelectedTargetSection = sections[0];
-        chipsEl.innerHTML = '';
-        chipsEl.classList.add('hidden');
-        if (lockedBadge) {
-          lockedBadge.textContent = `${sections[0]} فقط`;
-          lockedBadge.classList.remove('hidden');
+      if (cat === 'خاص') {
+        annNeedsApprovalMode = false;
+        if (submitBtn) {
+          submitBtn.textContent = 'نشر التبليغ الخاص';
+          submitBtn.className = 'w-full py-2.5 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-extrabold transition';
         }
-        if (singleNote) singleNote.classList.remove('hidden');
         return;
       }
 
+      const { isAdm, sections } = getAvailableAnnSectionsForPublisher();
+      const allKnown = typeof getAllKnownStageSections === 'function' ? getAllKnownStageSections() : ['شعبة A', 'شعبة B'];
+      let opts = [];
+
+      if (!isAdm && sections.length === 1) {
+        const own = sections[0];
+        const others = allKnown.filter(s => s !== own);
+        opts = [
+          { value: own, label: `${own} (مباشر)`, needsApproval: false },
+          ...others.map(s => ({ value: s, label: `${s} (طلب موافقة)`, needsApproval: true })),
+          { value: 'ALL', label: 'كل الشعب (طلب موافقة)', needsApproval: true }
+        ];
+        if (!opts.some(o => o.value === annSelectedTargetSection)) {
+          annSelectedTargetSection = own;
+        }
+        const picked = opts.find(o => o.value === annSelectedTargetSection);
+        annNeedsApprovalMode = !!picked?.needsApproval;
+        if (lockedBadge) {
+          lockedBadge.textContent = annNeedsApprovalMode ? 'يحتاج موافقة' : 'نشر مباشر';
+          lockedBadge.className = annNeedsApprovalMode
+            ? 'text-[10px] font-extrabold px-2.5 py-0.5 rounded-full bg-amber-100 text-amber-800 dark:bg-amber-900/40 dark:text-amber-300'
+            : 'text-[10px] font-extrabold px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-800 dark:bg-emerald-900/40 dark:text-emerald-300';
+          lockedBadge.classList.remove('hidden');
+        }
+        if (singleNote) singleNote.classList.remove('hidden');
+      } else {
+        annNeedsApprovalMode = false;
+        if (lockedBadge) lockedBadge.classList.add('hidden');
+        if (singleNote) singleNote.classList.add('hidden');
+        const allLabel = sections.length ? `الكل (${sections.map(s => s.replace(/^شعبة\s*/, '')).join(' + ')})` : 'الكل';
+        opts = [{ value: 'ALL', label: allLabel, needsApproval: false }, ...sections.map(s => ({ value: s, label: `${s} فقط`, needsApproval: false }))];
+        if (!opts.some(o => o.value === annSelectedTargetSection)) {
+          annSelectedTargetSection = 'ALL';
+        }
+      }
+
       chipsEl.classList.remove('hidden');
-      if (lockedBadge) lockedBadge.classList.add('hidden');
-      if (singleNote) singleNote.classList.add('hidden');
-
-      const allLabel = sections.length ? `الكل (${sections.map(s => s.replace(/^شعبة\s*/, '')).join(' + ')})` : 'الكل';
-      const validValues = ['ALL', ...sections];
-      if (!validValues.includes(annSelectedTargetSection)) annSelectedTargetSection = 'ALL';
-
-      const opts = [{ value: 'ALL', label: allLabel }, ...sections.map(s => ({ value: s, label: `${s} فقط` }))];
       chipsEl.innerHTML = opts.map(opt => {
         const active = annSelectedTargetSection === opt.value;
-        return `<button type="button" data-ann-sec="${escH(opt.value)}" class="px-3 py-1.5 rounded-xl text-[11px] font-extrabold border transition ${active ? 'bg-brand-600 text-white border-brand-600 shadow-sm' : 'bg-white dark:bg-slate-900 text-slate-600 dark:text-slate-300 border-slate-200 dark:border-slate-700 hover:border-brand-400'}">${escH(opt.label)}</button>`;
+        const activeCls = opt.needsApproval
+          ? 'bg-amber-500 text-white border-amber-500 shadow-sm'
+          : 'bg-brand-600 text-white border-brand-600 shadow-sm';
+        return `<button type="button" data-ann-sec="${escH(opt.value)}" class="px-3 py-1.5 rounded-xl text-[11px] font-extrabold border transition ${active ? activeCls : 'bg-white dark:bg-slate-900 text-slate-600 dark:text-slate-300 border-slate-200 dark:border-slate-700 hover:border-amber-400'}">${escH(opt.label)}</button>`;
       }).join('');
+
+      if (submitBtn) {
+        submitBtn.textContent = annNeedsApprovalMode ? 'إرسال طلب موافقة للتبليغ' : 'نشر التبليغ مباشرة';
+        submitBtn.className = annNeedsApprovalMode
+          ? 'w-full py-2.5 rounded-xl bg-amber-500 hover:bg-amber-600 text-white text-xs font-extrabold transition'
+          : 'w-full py-2.5 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-extrabold transition';
+      }
 
       chipsEl.querySelectorAll('[data-ann-sec]').forEach(btn => {
         btn.addEventListener('click', () => {
@@ -8814,6 +9134,7 @@
     }
 
     function canCurrentUserSeeAnnouncement(ann) {
+      if (ann?.approvalStatus === 'pending') return false;
       const role = window.__currentUserRole || (window.__isOwner ? 'admin' : (isAdminUnlocked ? 'rep' : 'student'));
       if (window.__isOwner || role === 'admin') return true;
 
@@ -9082,10 +9403,21 @@ ${ann.body}`;
         : [];
 
       let targetSections = [];
+      let isRequest = false;
+      let fromSec = '';
       if (category !== 'خاص') {
         const { isAdm, sections } = getAvailableAnnSectionsForPublisher();
         if (!isAdm && sections.length === 1) {
-          targetSections = [sections[0]];
+          fromSec = sections[0];
+          if (annSelectedTargetSection === 'ALL') {
+            targetSections = ['ALL'];
+            isRequest = true;
+          } else if (annSelectedTargetSection && annSelectedTargetSection !== sections[0]) {
+            targetSections = [annSelectedTargetSection];
+            isRequest = true;
+          } else {
+            targetSections = [sections[0]];
+          }
         } else if (annSelectedTargetSection === 'ALL') {
           targetSections = isAdm ? ['ALL'] : (sections.length ? sections.slice() : ['ALL']);
         } else {
@@ -9103,14 +9435,16 @@ ${ann.body}`;
         isPinned: category === 'عاجل',
         targetStudentIds: targetIds,
         targetStudentNames: targetNames,
-        targetSections
+        targetSections,
+        approvalStatus: isRequest ? 'pending' : 'approved',
+        requestedFromSection: fromSec
       };
 
       if (!Array.isArray(state.announcements)) state.announcements = [];
       state.announcements.unshift(newAnn);
       saveState();
 
-      if (sendWa) {
+      if (sendWa && !isRequest) {
         annWaCurrentRecipients = getAnnouncementRecipients(newAnn);
         annWaCurrentMessage = `*${title}*
 ${body}`;
@@ -9121,8 +9455,13 @@ ${body}`;
       e.target.reset();
       annSelectedStudentIds.clear();
       annSelectedTargetSection = 'ALL';
-      renderAnnouncements();
-      showToast(category === 'خاص' ? `تم إرسال التبليغ الخاص إلى ${targetIds.length} طالب` : 'تم نشر التبليغ بنجاح');
+      annNeedsApprovalMode = false;
+      renderAll();
+      showToast(
+        isRequest
+          ? 'تم إرسال طلب موافقة لممثلي الشعب الأخرى داخل قسم التصويت ✓'
+          : (category === 'خاص' ? `تم إرسال التبليغ الخاص إلى ${targetIds.length} طالب` : 'تم نشر التبليغ بنجاح ✓')
+      );
     });
 
 
@@ -15166,7 +15505,9 @@ ${body}`;
     const stagePrefix = `${profile.uniId}__${profile.collegeId}__${profile.stage}`;
     const col = db.collection('batches').doc(`${stagePrefix}__${profile.section || ''}`).collection('data');
     const sharedLecCol = db.collection('batches').doc(`${stagePrefix}__ALL`).collection('data');
-    const docColFor = key => (key === 'lectures' ? sharedLecCol : col);
+    // Primary collection uses the user's own section path (always allowed by Firestore rules);
+    // __ALL is treated as an optional silent mirror so permission-denied never breaks Lectures.
+    const docColFor = () => col;
     const fail = e => { console.error(e); showToast(errorText(e), 'error'); };
     const unpublished = l => l.isPdfSession && !l.pdfUrl;
     const outgoing = key => {
@@ -15229,7 +15570,15 @@ ${body}`;
         stopSync.push(targetCol.doc('lectures').onSnapshot(async snap => {
           if (!snap.exists && !snap.metadata?.fromCache && !triedLegacy) {
             triedLegacy = true;
-            // تلقائي: جلب المحاضرات القديمة المحفوظة تحت أي شعبة بنفس المرحلة ودمجها للجميع
+            // جلب اختياري صامت من __ALL أو مسارات الشعب الأخرى بدون إظهار خطأ صلاحيات
+            try {
+              const allSnap = await sharedLecCol.doc('lectures').get();
+              if (allSnap.exists && allSnap.data()?.json && allSnap.data().json !== '[]') {
+                applySnap('lectures', allSnap);
+                if (staff) targetCol.doc('lectures').set({ json: allSnap.data().json }).catch(() => {});
+                return;
+              }
+            } catch (_) {}
             const legacySecs = [...new Set([
               profile.section || '',
               ...(window.__currentUserSections || []),
@@ -15248,7 +15597,10 @@ ${body}`;
             }
           }
           applySnap('lectures', snap);
-        }, fail));
+        }, e => {
+          console.warn('lectures primary listener error:', e?.code || e?.message);
+          if (e?.code !== 'permission-denied') fail(e);
+        }));
         return;
       }
       if (SHARED_REALTIME.has(key)) {
