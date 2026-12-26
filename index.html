@@ -575,9 +575,9 @@
                 <label class="block text-xs font-bold mb-1">الرسالة <span class="text-rose-500">*</span></label>
                 <textarea id="fb-message" rows="4" required placeholder="اكتب مقترحك أو ملاحظتك بوضوح..." class="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500"></textarea>
               </div>
-              <label class="flex items-center gap-2 text-xs text-slate-600 dark:text-slate-300 cursor-pointer">
+              <label id="fb-anon-wrap" class="flex items-center gap-2 text-xs text-slate-600 dark:text-slate-300 cursor-pointer">
                 <input id="fb-anon" type="checkbox" class="rounded text-brand-600 focus:ring-brand-500" />
-                إخفاء اسمي وإرسال الرسالة كمجهول
+                إخفاء اسمي وإرسال الرسالة كمجهول (للطلبة فقط)
               </label>
               <button type="submit" class="w-full py-2.5 rounded-xl bg-brand-600 hover:bg-brand-700 text-white font-bold text-sm transition inline-flex items-center justify-center gap-2">
                 <i data-lucide="send" class="w-4 h-4"></i>
@@ -600,10 +600,29 @@
           <p class="text-xs sm:text-sm text-slate-500 dark:text-slate-400">أسئلة موضوعية بتصحيح تلقائي، ومقالية مع الجواب النموذجي للتقييم الذاتي، بالإضافة لحلول السنوات السابقة.</p>
         </div>
         <div class="inline-flex bg-white dark:bg-slate-900 p-1 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm flex-wrap">
+          <button type="button" data-study-tab="dates" class="study-tab-btn px-3.5 py-2 rounded-xl text-xs font-extrabold transition text-slate-600 dark:text-slate-300">مواعيد الامتحانات</button>
           <button type="button" data-study-tab="quiz" class="study-tab-btn px-3.5 py-2 rounded-xl text-xs font-extrabold transition bg-indigo-600 text-white">الاختبارات</button>
           <button type="button" data-study-tab="past" class="study-tab-btn px-3.5 py-2 rounded-xl text-xs font-extrabold transition text-slate-600 dark:text-slate-300">حل أسئلة الامتحانات</button>
           <button type="button" data-study-tab="cards" class="study-tab-btn px-3.5 py-2 rounded-xl text-xs font-extrabold transition text-slate-600 dark:text-slate-300">بطاقات المراجعة</button>
         </div>
+      </div>
+
+      <!-- TAB 0: Upcoming Exam Dates (per section, with ⋮ Edit/Delete for reps/admin) -->
+      <div id="study-panel-dates" class="hidden space-y-4">
+        <div class="flex items-center justify-between gap-2 flex-wrap">
+          <div>
+            <h3 class="text-sm sm:text-base font-black text-slate-900 dark:text-white inline-flex items-center gap-1.5">
+              <i data-lucide="calendar-clock" class="w-4 h-4 text-rose-600"></i>
+              <span>مواعيد الامتحانات القادمة</span>
+            </h3>
+            <p class="text-[11px] font-bold text-slate-500 dark:text-slate-400">تظهر الامتحانات الخاصة بشعبتك تلقائياً.</p>
+          </div>
+          <button type="button" id="study-add-exam-btn" class="hidden px-3.5 py-2 rounded-xl bg-brand-600 hover:bg-brand-700 text-white text-xs font-extrabold inline-flex items-center gap-1.5 shadow-sm transition active:scale-95">
+            <i data-lucide="plus" class="w-4 h-4"></i>
+            <span>إضافة موعد امتحان</span>
+          </button>
+        </div>
+        <div id="study-exam-dates-list" class="space-y-2.5"></div>
       </div>
 
       <!-- TAB 1: Interactive Quiz (7 Question Types) -->
@@ -1723,13 +1742,33 @@
                 إضافة امتحان أو موعد تسليم تقرير
               </h3>
               <form id="admin-add-exam-form" class="space-y-3">
-                <input id="adm-exam-title" required type="text" placeholder="اسم الامتحان أو التقرير (مثلاً: كويز أدوية)" class="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm" />
                 <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                  <input id="adm-exam-subject" required type="text" placeholder="المادة" class="px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm" />
+                  <input id="adm-exam-subject" required type="text" list="adm-lec-subject-datalist" placeholder="اسم المادة (مثال: تشريح)" class="px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm font-bold" />
+                  <select id="adm-exam-type" class="px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm font-bold">
+                    <option value="نظري">نظري</option>
+                    <option value="عملي">عملي</option>
+                  </select>
+                </div>
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  <input id="adm-exam-title" type="text" placeholder="عنوان إضافي (اختياري — مثال: كويز 1)" class="px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm" />
                   <input id="adm-exam-date" required type="date" class="px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm en-text" />
                 </div>
-                <input id="adm-exam-note" type="text" placeholder="ملاحظة (المادة الداخلة، القاعة، أو الكروبات)" class="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm" />
-                <button type="submit" class="w-full py-2.5 rounded-xl bg-brand-600 hover:bg-brand-700 text-white font-bold text-sm transition">إضافة إلى المواعيد القادمة</button>
+                <div class="rounded-xl bg-slate-50 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-700 p-2.5 space-y-1.5">
+                  <div class="text-[11px] font-extrabold text-slate-600 dark:text-slate-300">الشعب التي لديها الامتحان (اختر شعبة أو أكثر):</div>
+                  <div id="adm-exam-sec-chips" class="flex flex-wrap gap-1.5"></div>
+                </div>
+                <div id="adm-exam-lectures-box" class="hidden rounded-xl bg-teal-50/70 dark:bg-teal-950/30 border border-teal-200 dark:border-teal-800/70 p-2.5 space-y-2">
+                  <div class="flex items-center justify-between gap-2">
+                    <span class="text-[11px] font-extrabold text-teal-800 dark:text-teal-300 inline-flex items-center gap-1">
+                      <i data-lucide="book-open" class="w-3.5 h-3.5"></i>
+                      المحاضرات الداخلة بالامتحان (اختياري)
+                    </span>
+                    <button type="button" id="adm-exam-lecs-toggle-all" class="text-[10px] font-extrabold px-2 py-0.5 rounded-lg bg-white dark:bg-slate-900 border border-teal-300 dark:border-teal-700 text-teal-700 dark:text-teal-300">تحديد الكل</button>
+                  </div>
+                  <div id="adm-exam-lectures-chips" class="flex flex-wrap gap-1.5"></div>
+                </div>
+                <input id="adm-exam-note" type="text" placeholder="ملاحظة (القاعة، المادة الداخلة، أو الساعة)" class="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm" />
+                <button type="submit" class="w-full py-2.5 rounded-xl bg-brand-600 hover:bg-brand-700 text-white font-bold text-sm transition">نشر موعد الامتحان</button>
               </form>
               <div id="admin-exams-list" class="pt-2 space-y-2"></div>
             </div>
@@ -3755,6 +3794,9 @@
       renderSchedule();
       renderPolls();
       renderAdminPanel();
+      if (typeof renderStudyExamDates === 'function') renderStudyExamDates();
+      const anonWrap = document.getElementById('fb-anon-wrap');
+      if (anonWrap) anonWrap.classList.toggle('hidden', !!(isAdminUnlocked || window.__isOwner || window.__currentUserRole === 'admin' || window.__currentUserRole === 'rep'));
       if (window.lucide) lucide.createIcons();
     }
 
@@ -4621,17 +4663,21 @@
     // Feedback Form
     document.getElementById('feedback-form').addEventListener('submit', (e) => {
       e.preventDefault();
-      const anon = document.getElementById('fb-anon').checked;
+      const isStaffUser = isAdminUnlocked || !!window.__isOwner || window.__currentUserRole === 'admin' || window.__currentUserRole === 'rep';
+      const anon = !isStaffUser && !!document.getElementById('fb-anon')?.checked;
       const rawName = document.getElementById('fb-name').value.trim();
       const category = document.getElementById('fb-category').value;
       const message = document.getElementById('fb-message').value.trim();
       if (!message) return;
 
       const prof = getCurrentStudentProfile();
+      const finalName = isStaffUser
+        ? (rawName || prof.name || window.__currentUserName || (window.__isOwner ? 'الإدارة' : 'ممثل الدفعة'))
+        : (anon || !rawName ? 'طالب مجهول' : rawName);
       state.feedback.unshift({
         id: 'fb-' + Date.now(),
         ownerId: prof.id,
-        name: anon || !rawName ? 'طالب مجهول' : rawName,
+        name: finalName,
         category,
         message,
         date: todayStr()
@@ -4994,19 +5040,234 @@
       showToast('تم نشر المحاضرة الجديدة بنجاح');
     });
 
+    var examSelectedSections = new Set();
+    var examSelectedLectureIds = new Set();
+    function getMatchingLecturesForExamForm() {
+      const sub = (document.getElementById('adm-exam-subject')?.value || '').trim().toLowerCase();
+      const type = document.getElementById('adm-exam-type')?.value || 'نظري';
+      if (!sub) return [];
+      return (state.lectures || []).filter(l => {
+        const lSub = (l.subject || '').trim().toLowerCase();
+        const matchSub = lSub === sub || lSub.includes(sub) || sub.includes(lSub);
+        if (!matchSub) return false;
+        return type === 'عملي' ? l.type === 'عملي' : l.type !== 'عملي';
+      });
+    }
+    function renderAdmExamLecturesPicker() {
+      const box = document.getElementById('adm-exam-lectures-box');
+      const wrap = document.getElementById('adm-exam-lectures-chips');
+      const toggleBtn = document.getElementById('adm-exam-lecs-toggle-all');
+      if (!box || !wrap) return;
+      const matched = getMatchingLecturesForExamForm();
+      if (!matched.length) {
+        box.classList.add('hidden');
+        wrap.innerHTML = '';
+        return;
+      }
+      box.classList.remove('hidden');
+      const allSelected = matched.every(l => examSelectedLectureIds.has(l.id));
+      if (toggleBtn) toggleBtn.textContent = allSelected ? 'إلغاء الكل' : 'تحديد الكل';
+      wrap.innerHTML = matched.map(l => {
+        const act = examSelectedLectureIds.has(l.id);
+        return `<button type="button" data-exam-lec-chip="${escH(l.id)}" class="px-2.5 py-1 rounded-xl text-[11px] font-extrabold border transition inline-flex items-center gap-1 ${act ? 'bg-teal-600 text-white border-teal-600 shadow-sm' : 'bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-200 border-teal-200 dark:border-teal-800'}"><span>${act ? '✓' : '+'}</span><span>${escH(l.title || 'محاضرة')}</span></button>`;
+      }).join('');
+      wrap.querySelectorAll('[data-exam-lec-chip]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const id = btn.dataset.examLecChip;
+          if (examSelectedLectureIds.has(id)) examSelectedLectureIds.delete(id);
+          else examSelectedLectureIds.add(id);
+          renderAdmExamLecturesPicker();
+        });
+      });
+      if (window.lucide) lucide.createIcons();
+    }
+    document.getElementById('adm-exam-subject')?.addEventListener('input', renderAdmExamLecturesPicker);
+    document.getElementById('adm-exam-subject')?.addEventListener('change', renderAdmExamLecturesPicker);
+    document.getElementById('adm-exam-type')?.addEventListener('change', renderAdmExamLecturesPicker);
+    document.getElementById('adm-exam-lecs-toggle-all')?.addEventListener('click', () => {
+      const matched = getMatchingLecturesForExamForm();
+      if (!matched.length) return;
+      const allSel = matched.every(l => examSelectedLectureIds.has(l.id));
+      if (allSel) matched.forEach(l => examSelectedLectureIds.delete(l.id));
+      else matched.forEach(l => examSelectedLectureIds.add(l.id));
+      renderAdmExamLecturesPicker();
+    });
+    function getExamPublisherSections() {
+      const pub = typeof getAvailableAnnSectionsForPublisher === 'function'
+        ? getAvailableAnnSectionsForPublisher()
+        : { isAdm: !!(window.__isOwner || window.__currentUserRole === 'admin'), sections: window.__currentUserSections || [] };
+      const allKnown = typeof getAllKnownStageSections === 'function' ? getAllKnownStageSections() : ['شعبة A', 'شعبة B'];
+      return { isAdm: pub.isAdm, mySecs: pub.sections, available: (pub.isAdm ? allKnown : (pub.sections.length ? pub.sections : allKnown)) };
+    }
+    function renderAdmExamSectionChips() {
+      const wrap = document.getElementById('adm-exam-sec-chips');
+      if (!wrap) return;
+      const { isAdm, mySecs, available } = getExamPublisherSections();
+      if (!isAdm && mySecs.length === 1) {
+        examSelectedSections = new Set([mySecs[0]]);
+        wrap.innerHTML = `<span class="px-3 py-1.5 rounded-xl text-[11px] font-extrabold bg-brand-600 text-white border border-brand-600">${escH(mySecs[0])}</span>`;
+        return;
+      }
+      if (examSelectedSections.size === 0) examSelectedSections = new Set(['ALL']);
+      const opts = [{ v: 'ALL', l: 'كل الشعب' }, ...available.map(s => ({ v: s, l: s }))];
+      wrap.innerHTML = opts.map(o => {
+        const act = examSelectedSections.has(o.v);
+        return `<button type="button" data-exam-sec-chip="${escH(o.v)}" class="px-3 py-1.5 rounded-xl text-[11px] font-extrabold border transition ${act ? 'bg-brand-600 text-white border-brand-600 shadow-sm' : 'bg-white dark:bg-slate-900 text-slate-600 dark:text-slate-300 border-slate-200 dark:border-slate-700'}">${escH(o.l)}</button>`;
+      }).join('');
+      wrap.querySelectorAll('[data-exam-sec-chip]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const val = btn.dataset.examSecChip;
+          if (val === 'ALL') {
+            examSelectedSections = new Set(['ALL']);
+          } else {
+            examSelectedSections.delete('ALL');
+            if (examSelectedSections.has(val)) examSelectedSections.delete(val);
+            else examSelectedSections.add(val);
+            if (examSelectedSections.size === 0) examSelectedSections.add('ALL');
+          }
+          renderAdmExamSectionChips();
+      if (typeof renderAdmExamLecturesPicker === 'function') renderAdmExamLecturesPicker();
+        });
+      });
+    }
+    function formatExamSectionsBadge(ex) {
+      const secs = Array.isArray(ex?.sections) ? ex.sections.filter(Boolean) : [];
+      if (!secs.length || secs.includes('ALL')) return 'كل الشعب';
+      return secs.join(' + ');
+    }
+    function canCurrentUserSeeExam(ex) {
+      const role = window.__currentUserRole || (window.__isOwner ? 'admin' : (isAdminUnlocked ? 'rep' : 'student'));
+      if (window.__isOwner || role === 'admin') return true;
+      const secs = Array.isArray(ex?.sections) ? ex.sections.filter(Boolean) : [];
+      if (!secs.length || secs.includes('ALL')) return true;
+      const mySecs = isAdminUnlocked
+        ? (typeof getAvailableAnnSectionsForPublisher === 'function' ? getAvailableAnnSectionsForPublisher().sections : (window.__currentUserSections || []))
+        : [((typeof getCurrentStudentProfile === 'function' ? getCurrentStudentProfile()?.section : '') || window.__currentUserSection || '')].filter(Boolean);
+      if (!mySecs.length) return true;
+      const toks = typeof normalizeAnnSectionTokens === 'function'
+        ? mySecs.flatMap(s => normalizeAnnSectionTokens(s)).filter(t => t !== 'ALL')
+        : mySecs;
+      return typeof annMatchesSections === 'function'
+        ? annMatchesSections({ targetSections: secs }, toks)
+        : secs.some(s => mySecs.includes(s));
+    }
+    function renderStudyExamDates() {
+      const addBtn = document.getElementById('study-add-exam-btn');
+      if (addBtn) addBtn.classList.toggle('hidden', !isAdminUnlocked);
+      const list = document.getElementById('study-exam-dates-list');
+      if (!list) return;
+      renderAdmExamSectionChips();
+      const visible = (state.exams || []).filter(canCurrentUserSeeExam).slice().sort((a, b) => String(a.date || '').localeCompare(String(b.date || '')));
+      if (!visible.length) {
+        list.innerHTML = `<div class="bg-white dark:bg-slate-900 rounded-2xl border border-dashed border-slate-300 dark:border-slate-700 p-8 text-center text-sm text-slate-500">لا توجد مواعيد امتحانات مضافة لشعبتك حالياً.</div>`;
+        return;
+      }
+      list.innerHTML = visible.map(ex => {
+        const typeLbl = ex.type === 'عملي' ? 'عملي' : 'نظري';
+        const typeCls = typeLbl === 'عملي'
+          ? 'bg-indigo-100 text-indigo-800 dark:bg-indigo-900/50 dark:text-indigo-300'
+          : 'bg-teal-100 text-teal-800 dark:bg-teal-900/50 dark:text-teal-300';
+        const secBadge = formatExamSectionsBadge(ex);
+        const menuHtml = isAdminUnlocked ? `
+          <div class="relative shrink-0">
+            <button type="button" data-menu-toggle="study-exam-menu-${ex.id}" class="p-1.5 rounded-lg hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-600 dark:text-slate-300" title="خيارات">
+              <i data-lucide="more-vertical" class="w-4 h-4"></i>
+            </button>
+            <div id="study-exam-menu-${ex.id}" class="action-dropdown hidden absolute left-0 top-full mt-1 w-32 bg-white dark:bg-slate-900 rounded-xl border border-slate-200 dark:border-slate-700 shadow-xl py-1 z-30">
+              <button type="button" data-edit-exam="${ex.id}" class="w-full px-3 py-2 text-right text-xs font-bold hover:bg-slate-50 dark:hover:bg-slate-800 flex items-center gap-2 text-slate-700 dark:text-slate-200">
+                <i data-lucide="pencil" class="w-3.5 h-3.5 text-brand-600"></i>
+                تعديل
+              </button>
+              <button type="button" data-del-exam="${ex.id}" class="w-full px-3 py-2 text-right text-xs font-bold hover:bg-rose-50 dark:hover:bg-rose-900/30 flex items-center gap-2 text-rose-600">
+                <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+                حذف
+              </button>
+            </div>
+          </div>` : '';
+        return `
+          <div class="relative bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-4 shadow-sm flex items-start justify-between gap-3">
+            <div class="min-w-0 space-y-1.5">
+              <div class="flex flex-wrap items-center gap-1.5 text-[10px] font-extrabold">
+                <span class="px-2 py-0.5 rounded-full ${typeCls}">${escH(typeLbl)}</span>
+                <span class="px-2 py-0.5 rounded-full bg-sky-100 text-sky-800 dark:bg-sky-900/50 dark:text-sky-300">${escH(secBadge)}</span>
+                <span class="px-2 py-0.5 rounded-full bg-rose-100 text-rose-800 dark:bg-rose-900/50 dark:text-rose-300 en-text">${escH(ex.date || '')}</span>
+              </div>
+              <div class="text-sm font-black text-slate-900 dark:text-white">${escH(ex.subject || ex.title || 'امتحان')}</div>
+              ${ex.title && ex.title !== ex.subject ? `<div class="text-xs font-bold text-slate-600 dark:text-slate-300">${escH(ex.title)}</div>` : ''}
+              ${(() => {
+                const lIds = Array.isArray(ex.lectureIds) ? ex.lectureIds : [];
+                const lTitles = Array.isArray(ex.lectureTitles) ? ex.lectureTitles : [];
+                if (!lIds.length && !lTitles.length) return '';
+                const items = lIds.length
+                  ? lIds.map((id, i) => {
+                      const found = (state.lectures || []).find(x => x.id === id);
+                      const lbl = found?.title || lTitles[i] || 'محاضرة';
+                      return found
+                        ? `<button type="button" data-open-exam-lec="${escH(id)}" class="px-2 py-1 rounded-lg bg-teal-50 hover:bg-teal-100 dark:bg-teal-950/40 border border-teal-200 dark:border-teal-800 text-teal-800 dark:text-teal-300 text-[10px] font-extrabold inline-flex items-center gap-1 transition active:scale-95"><span>📖</span><span>${escH(lbl)}</span></button>`
+                        : `<span class="px-2 py-1 rounded-lg bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 text-[10px] font-bold">📖 ${escH(lbl)}</span>`;
+                    }).join('')
+                  : lTitles.map(t => `<span class="px-2 py-1 rounded-lg bg-teal-50 dark:bg-teal-950/40 text-teal-800 dark:text-teal-300 text-[10px] font-bold">📖 ${escH(t)}</span>`).join('');
+                return `<div class="pt-1 space-y-1"><div class="text-[10px] font-extrabold text-slate-500 dark:text-slate-400">المحاضرات الداخلة (اضغط للفتح):</div><div class="flex flex-wrap gap-1.5">${items}</div></div>`;
+              })()}
+              ${ex.note ? `<div class="text-[11px] font-bold text-slate-500 dark:text-slate-400">${escH(ex.note)}</div>` : ''}
+            </div>
+            ${menuHtml}
+          </div>`;
+      }).join('');
+      list.querySelectorAll('[data-edit-exam]').forEach(btn => {
+        btn.addEventListener('click', () => { closeAllDropdowns(); openEditExamModal(btn.dataset.editExam); });
+      });
+      list.querySelectorAll('[data-open-exam-lec]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          if (typeof openLectureStudio === 'function') openLectureStudio(btn.dataset.openExamLec);
+        });
+      });
+      list.querySelectorAll('[data-del-exam]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          closeAllDropdowns();
+          state.exams = (state.exams || []).filter(x => x.id !== btn.dataset.delExam);
+          saveState();
+          renderAll();
+          showToast('تم حذف موعد الامتحان');
+        });
+      });
+      if (window.lucide) lucide.createIcons();
+    }
+    document.getElementById('study-add-exam-btn')?.addEventListener('click', () => {
+      switchTab('admin');
+      if (typeof openAdminSection === 'function') openAdminSection('announcements');
+      renderAdmExamSectionChips();
+    });
+
     document.getElementById('admin-add-exam-form').addEventListener('submit', (e) => {
       e.preventDefault();
+      const subject = document.getElementById('adm-exam-subject').value.trim();
+      const type = document.getElementById('adm-exam-type')?.value || 'نظري';
+      const rawTitle = document.getElementById('adm-exam-title').value.trim();
+      const date = document.getElementById('adm-exam-date').value;
+      const note = document.getElementById('adm-exam-note').value.trim();
+      const sections = examSelectedSections.size ? [...examSelectedSections] : ['ALL'];
+      const lectureIds = [...examSelectedLectureIds];
+      const lectureTitles = lectureIds.map(id => (state.lectures || []).find(l => l.id === id)?.title || '').filter(Boolean);
       state.exams.push({
         id: 'ex-' + Date.now(),
-        title: document.getElementById('adm-exam-title').value.trim(),
-        subject: document.getElementById('adm-exam-subject').value.trim(),
-        date: document.getElementById('adm-exam-date').value,
-        note: document.getElementById('adm-exam-note').value.trim()
+        title: rawTitle || `${subject} (${type})`,
+        subject,
+        type,
+        date,
+        note,
+        sections,
+        lectureIds,
+        lectureTitles
       });
       saveState();
       e.target.reset();
+      examSelectedSections = new Set(['ALL']);
+      examSelectedLectureIds = new Set();
+      renderAdmExamSectionChips();
+      renderAdmExamLecturesPicker();
       renderAll();
-      showToast('تمت إضافة الامتحان إلى المواعيد القادمة');
+      showToast('تم نشر موعد الامتحان بنجاح ✓');
     });
 
     document.getElementById('admin-add-poll-form').addEventListener('submit', (e) => {
@@ -5377,7 +5638,7 @@
         <div class="relative flex items-center justify-between gap-2 text-xs p-2.5 rounded-xl bg-slate-50 dark:bg-slate-800/70 border border-slate-200/70 dark:border-slate-700">
           <div class="min-w-0">
             <div class="font-bold truncate">${escH(ex.title)}</div>
-            <div class="text-[11px] text-slate-400 mt-0.5">${escH(ex.subject || '')} • <span class="en-text">${escH(ex.date)}</span></div>
+            <div class="text-[11px] text-slate-400 mt-0.5">${escH(ex.subject || '')} • ${escH(ex.type || 'نظري')} • ${escH(typeof formatExamSectionsBadge === 'function' ? formatExamSectionsBadge(ex) : 'كل الشعب')} • <span class="en-text">${escH(ex.date)}</span></div>
           </div>
           <div class="relative shrink-0">
             <button type="button" data-menu-toggle="exam-menu-${ex.id}" class="p-1.5 rounded-lg hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-600 dark:text-slate-300" title="خيارات">
@@ -11034,7 +11295,7 @@ ${body}`;
     var qzIdx = 0, qzScore = 0, qzAnswered = 0, qzLocked = false;
 
     function switchStudyTab(name) {
-      ['quiz', 'past', 'cards'].forEach(t => {
+      ['dates', 'quiz', 'past', 'cards'].forEach(t => {
         document.getElementById(`study-panel-${t}`)?.classList.toggle('hidden', t !== name);
       });
       document.querySelectorAll('.study-tab-btn').forEach(b => {
@@ -11044,6 +11305,7 @@ ${body}`;
         b.classList.toggle('text-slate-600', !act);
         b.classList.toggle('dark:text-slate-300', !act);
       });
+      if (name === 'dates' && typeof renderStudyExamDates === 'function') renderStudyExamDates();
       if (name === 'quiz') renderQuizV2();
       if (name === 'past') renderPastExams();
       if (window.lucide) lucide.createIcons();
