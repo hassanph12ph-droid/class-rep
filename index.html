@@ -195,6 +195,9 @@
 
       <!-- Desktop Controls -->
       <div class="flex items-center gap-2 shrink-0">
+        <button type="button" id="net-status-btn" class="w-8 h-8 rounded-xl border border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800 flex items-center justify-center transition" title="حالة الاتصال بـ Firebase" aria-label="حالة الاتصال بـ Firebase">
+          <span id="net-status-dot" class="w-2.5 h-2.5 rounded-full bg-amber-400 animate-pulse shadow-sm"></span>
+        </button>
         <button id="dark-toggle-btn" class="p-2 rounded-xl border border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800 transition" title="تبديل الوضع الليلي" aria-label="تبديل الوضع الليلي">
           <i data-lucide="moon" class="w-4 h-4 dark:hidden"></i>
           <i data-lucide="sun" class="w-4 h-4 hidden dark:block text-amber-400"></i>
@@ -494,6 +497,7 @@
               <p class="text-sm text-slate-500 dark:text-slate-400">شارك برأيك بالقرارات المشتركة بدل ضياع الرسائل في الكروبات.</p>
             </div>
           </div>
+          <div id="polls-pending-requests" class="hidden space-y-3"></div>
           <div id="polls-list" class="space-y-4"></div>
         </div>
 
@@ -1609,8 +1613,18 @@
               </h3>
               <form id="admin-add-poll-form" class="space-y-3">
                 <input id="adm-poll-question" required type="text" placeholder="سؤال الاقتراح أو التصويت (مثلاً: موعد امتحان الكيمياء)" class="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm" />
+                <div id="adm-poll-section-box" class="rounded-xl bg-slate-50 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-700 p-2.5 space-y-1.5">
+                  <div class="flex items-center justify-between gap-2 flex-wrap">
+                    <span class="text-[11px] font-extrabold text-slate-600 dark:text-slate-300 inline-flex items-center gap-1.5">
+                      <i data-lucide="users" class="w-3.5 h-3.5 text-amber-600"></i>
+                      موجه إلى
+                    </span>
+                    <span id="adm-poll-sec-locked-badge" class="hidden text-[10px] font-extrabold px-2.5 py-0.5 rounded-full bg-amber-100 text-amber-800 dark:bg-amber-900/40 dark:text-amber-300"></span>
+                  </div>
+                  <div id="adm-poll-sec-chips" class="flex flex-wrap gap-1.5"></div>
+                </div>
                 <textarea id="adm-poll-options" required rows="3" placeholder="اكتب كل خيار في سطر مستقل" class="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm"></textarea>
-                <button type="submit" class="w-full py-2.5 rounded-xl bg-brand-600 hover:bg-brand-700 text-white font-bold text-sm transition">نشر الاقتراح / التصويت</button>
+                <button type="submit" class="w-full py-2.5 rounded-xl bg-brand-600 hover:bg-brand-700 text-white font-bold text-sm transition">نشر التصويت مباشرة</button>
               </form>
               <div id="admin-polls-manage-list" class="pt-2 space-y-2 max-h-60 overflow-y-auto"></div>
             </div>
@@ -1672,7 +1686,8 @@
         <i data-lucide="sparkles" class="w-5 h-5"></i>
         <span>ذكاء اصطناعي</span>
       </button>
-      <button data-tab="polls" class="nav-btn flex flex-col items-center justify-center gap-1 px-2.5 py-1 rounded-xl text-[11px] font-bold transition">
+      <button data-tab="polls" class="nav-btn relative flex flex-col items-center justify-center gap-1 px-2.5 py-1 rounded-xl text-[11px] font-bold transition">
+        <span id="nav-polls-badge" class="hidden absolute top-0.5 right-1 min-w-[16px] h-4 px-1 rounded-full bg-amber-400 text-slate-950 text-[9px] font-black flex items-center justify-center shadow-sm en-text">0</span>
         <i data-lucide="message-square" class="w-5 h-5"></i>
         <span>التصويت</span>
       </button>
@@ -1816,34 +1831,42 @@
       </div>
     </div>
 
-    <!-- Unified Sleek Fullscreen Top Bar (auto-hides when idle, appears on tap!) -->
-    <div id="studio-fs-topbar" class="hidden fixed top-0 inset-x-0 z-[58] bg-slate-950/90 backdrop-blur-md text-white border-b border-white/10 px-2 py-2 transition-opacity duration-300" dir="rtl">
+    <!-- Small Floating 3-Lines Menu Button (appears on touch in fullscreen, auto-hides after idle) -->
+    <button type="button" id="studio-fs-menu-btn" aria-label="إظهار الشريط العلوي" class="hidden fixed top-3 right-3 z-[59] w-10 h-10 rounded-full bg-slate-900/35 backdrop-blur-md border border-white/30 text-white shadow-lg flex items-center justify-center transition-opacity duration-300 opacity-0 pointer-events-none active:scale-95">
+      <i data-lucide="menu" class="w-5 h-5"></i>
+    </button>
+
+    <!-- Translucent Glass Fullscreen Top Bar (hidden by default, toggled via 3-lines icon) -->
+    <div id="studio-fs-topbar" class="hidden opacity-0 pointer-events-none fixed top-0 inset-x-0 z-[58] bg-slate-900/35 backdrop-blur-md text-white border-b border-white/20 px-2 py-2 transition-opacity duration-300 shadow-lg" dir="rtl">
       <div class="max-w-4xl mx-auto flex items-center justify-between gap-1.5 text-[11px] font-extrabold">
         <div class="flex items-center gap-1.5 shrink-0">
-          <button type="button" id="studio-exit-fs-btn" class="px-2.5 py-1.5 rounded-xl bg-rose-600/90 hover:bg-rose-600 text-white inline-flex items-center gap-1" title="خروج من ملء الشاشة">
+          <button type="button" id="studio-fs-hide-bar-btn" aria-label="إخفاء الشريط" class="p-1.5 rounded-xl bg-white/15 hover:bg-white/25 border border-white/15 text-white" title="إخفاء الشريط">
+            <i data-lucide="x" class="w-3.5 h-3.5"></i>
+          </button>
+          <button type="button" id="studio-exit-fs-btn" class="px-2.5 py-1.5 rounded-xl bg-rose-500/80 hover:bg-rose-500 text-white inline-flex items-center gap-1" title="خروج من ملء الشاشة">
             <i data-lucide="minimize-2" class="w-3.5 h-3.5"></i>
             <span>خروج</span>
           </button>
-          <button type="button" id="studio-fs-tools-btn" class="px-2.5 py-1.5 rounded-xl bg-white/15 hover:bg-white/25 text-white inline-flex items-center gap-1" title="الأدوات">
+          <button type="button" id="studio-fs-tools-btn" class="px-2.5 py-1.5 rounded-xl bg-white/15 hover:bg-white/25 border border-white/15 text-white inline-flex items-center gap-1" title="الأدوات">
             <i data-lucide="sliders-horizontal" class="w-3.5 h-3.5"></i>
             <span>الأدوات</span>
           </button>
         </div>
 
-        <div class="flex items-center gap-1 bg-white/10 rounded-xl px-1 py-0.5 shrink-0">
-          <button type="button" id="studio-fs-prev-btn" aria-label="الصفحة السابقة" class="p-1.5 rounded-lg hover:bg-white/20 active:bg-white/30">
+        <div class="flex items-center gap-1 bg-white/15 border border-white/15 rounded-xl px-1 py-0.5 shrink-0">
+          <button type="button" id="studio-fs-prev-btn" aria-label="الصفحة السابقة" class="p-1.5 rounded-lg hover:bg-white/25 active:bg-white/35">
             <i data-lucide="chevron-right" class="w-4 h-4"></i>
           </button>
           <span id="studio-fs-page-ind" class="px-1.5 en-text text-[11px] min-w-[44px] text-center">1 / 1</span>
-          <button type="button" id="studio-fs-next-btn" aria-label="الصفحة التالية" class="p-1.5 rounded-lg hover:bg-white/20 active:bg-white/30">
+          <button type="button" id="studio-fs-next-btn" aria-label="الصفحة التالية" class="p-1.5 rounded-lg hover:bg-white/25 active:bg-white/35">
             <i data-lucide="chevron-left" class="w-4 h-4"></i>
           </button>
         </div>
 
-        <div class="flex items-center gap-1 bg-white/10 rounded-xl px-1 py-0.5 shrink-0">
-          <button type="button" id="studio-fs-zoom-out" class="px-2 py-1 rounded-lg hover:bg-white/20 text-sm leading-none" title="تصغير">−</button>
-          <button type="button" id="studio-fs-fit-btn" class="px-2 py-1 rounded-lg bg-brand-600/90 hover:bg-brand-600 text-[10px]" title="ملء عرض الشاشة">ملء</button>
-          <button type="button" id="studio-fs-zoom-in" class="px-2 py-1 rounded-lg hover:bg-white/20 text-sm leading-none" title="تكبير">+</button>
+        <div class="flex items-center gap-1 bg-white/15 border border-white/15 rounded-xl px-1 py-0.5 shrink-0">
+          <button type="button" id="studio-fs-zoom-out" class="px-2 py-1 rounded-lg hover:bg-white/25 text-sm leading-none" title="تصغير">−</button>
+          <button type="button" id="studio-fs-fit-btn" class="px-2 py-1 rounded-lg bg-brand-600/80 hover:bg-brand-600 text-[10px]" title="ملء عرض الشاشة">ملء</button>
+          <button type="button" id="studio-fs-zoom-in" class="px-2 py-1 rounded-lg hover:bg-white/25 text-sm leading-none" title="تكبير">+</button>
         </div>
       </div>
     </div>
@@ -1881,9 +1904,9 @@
               <i data-lucide="pen" class="w-4 h-4"></i>
               <span>قلم</span>
             </button>
-            <button data-tool="highlighter" class="tool-btn px-2 py-2 rounded-xl border border-slate-200 dark:border-slate-700 text-[11px] font-bold flex flex-col items-center justify-center gap-1 transition" title="قلم تحديد فسفوري">
+            <button data-tool="highlighter" class="tool-btn px-2 py-2 rounded-xl border border-slate-200 dark:border-slate-700 text-[11px] font-bold flex flex-col items-center justify-center gap-1 transition" title="قلم تأشير شفاف">
               <i data-lucide="highlighter" class="w-4 h-4"></i>
-              <span>تحديد</span>
+              <span>تأشير شفاف</span>
             </button>
             <button data-tool="rect" class="tool-btn px-2 py-2 rounded-xl border border-slate-200 dark:border-slate-700 text-[11px] font-bold flex flex-col items-center justify-center gap-1 transition" title="مستطيل / مربع">
               <i data-lucide="square" class="w-4 h-4"></i>
@@ -1920,22 +1943,39 @@
           </div>
         </div>
 
-        <!-- Colors & Brush Size -->
+        <!-- Colors, Brush Size & Highlighter Opacity -->
         <div class="space-y-2 border-t border-slate-100 dark:border-slate-800 pt-2.5">
           <div class="flex items-center justify-between gap-2">
             <span class="text-[11px] font-bold text-slate-400">اللون</span>
-            <div class="flex items-center gap-2" id="color-swatches">
+            <div class="flex items-center gap-1.5" id="color-swatches">
               <button data-color="#e11d48" class="swatch-btn w-6 h-6 rounded-full bg-rose-600 ring-2 ring-offset-2 ring-slate-900 dark:ring-white transition" title="أحمر"></button>
               <button data-color="#0d9488" class="swatch-btn w-6 h-6 rounded-full bg-teal-600 border border-slate-300 transition" title="فيروزي"></button>
               <button data-color="#2563eb" class="swatch-btn w-6 h-6 rounded-full bg-blue-600 border border-slate-300 transition" title="أزرق"></button>
               <button data-color="#facc15" class="swatch-btn w-6 h-6 rounded-full bg-yellow-400 border border-slate-300 transition" title="أصفر فسفوري"></button>
               <button data-color="#0f172a" class="swatch-btn w-6 h-6 rounded-full bg-slate-900 border border-slate-300 transition" title="أسود"></button>
+              <label class="relative w-6 h-6 rounded-full overflow-hidden border border-slate-300 dark:border-slate-600 cursor-pointer flex items-center justify-center bg-gradient-to-tr from-rose-500 via-amber-400 to-cyan-500 shrink-0" title="اختر أي لون">
+                <input id="studio-custom-color" type="color" value="#facc15" class="opacity-0 absolute inset-0 w-full h-full cursor-pointer" />
+              </label>
             </div>
           </div>
           <div class="flex items-center gap-2 text-xs font-bold">
             <span class="text-[11px] text-slate-400 shrink-0">سمك الخط</span>
             <input id="brush-size-slider" type="range" min="2" max="26" value="4" class="flex-1 accent-brand-600" />
             <span id="brush-size-val" class="w-5 text-center en-text text-[11px]">4</span>
+          </div>
+          <div id="highlighter-controls-box" class="rounded-xl bg-slate-50 dark:bg-slate-800/70 border border-slate-200/80 dark:border-slate-700 p-2 space-y-1.5">
+            <div class="flex items-center justify-between text-[10px] font-bold">
+              <span class="text-slate-600 dark:text-slate-300 inline-flex items-center gap-1">
+                <i data-lucide="highlighter" class="w-3 h-3 text-amber-500"></i>
+                شفافية قلم التأشير
+              </span>
+              <span id="highlighter-opacity-val" class="en-text text-brand-700 dark:text-brand-300">30%</span>
+            </div>
+            <input id="highlighter-opacity-slider" type="range" min="10" max="90" step="5" value="30" class="w-full accent-brand-600" />
+            <div class="relative h-6 rounded-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 flex items-center justify-center overflow-hidden">
+              <span class="text-[10px] font-bold text-slate-700 dark:text-slate-200 select-none z-0">معاينة التأشير • Sample</span>
+              <div id="highlighter-preview-bar" class="absolute inset-x-4 h-3.5 rounded-full pointer-events-none z-10" style="background:#e11d48; opacity:0.30;"></div>
+            </div>
           </div>
         </div>
 
@@ -3891,7 +3931,10 @@
       return `
         <div class="${compact ? '' : 'bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-5 shadow-sm'} space-y-3">
           <div class="flex items-start justify-between gap-2">
-            <h4 class="font-extrabold text-sm leading-relaxed">${escH(poll.question)}</h4>
+            <div class="min-w-0 space-y-1">
+              <span class="inline-block text-[10px] font-extrabold px-2 py-0.5 rounded-full bg-sky-100 text-sky-800 dark:bg-sky-900/50 dark:text-sky-300">${escH(formatPollSectionBadge(poll))}</span>
+              <h4 class="font-extrabold text-sm leading-relaxed">${escH(poll.question)}</h4>
+            </div>
             ${(!compact && isAdminUnlocked) ? `<button data-delete-poll="${poll.id}" class="p-1.5 rounded-lg text-rose-500 hover:bg-rose-50 dark:hover:bg-rose-900/30" title="حذف التصويت"><i data-lucide="trash-2" class="w-4 h-4"></i></button>` : ''}
           </div>
           <div class="space-y-2">
@@ -3944,14 +3987,212 @@
       });
     }
 
+    var pollSelectedTargetSection = 'ALL';
+    var pollNeedsApprovalMode = false;
+
+    function getAllKnownStageSections() {
+      const list = [];
+      (state.sections || []).forEach(sec => {
+        if (typeof normalizeAnnSectionTokens === 'function') {
+          normalizeAnnSectionTokens(sec?.name).forEach(t => { if (t !== 'ALL') list.push(t); });
+        } else if (sec?.name) list.push(sec.name);
+      });
+      if (!list.length) list.push('شعبة A', 'شعبة B');
+      return [...new Set(list)];
+    }
+
+    function canUserApprovePoll(poll) {
+      if (!isAdminUnlocked || poll?.approvalStatus !== 'pending') return false;
+      const role = window.__currentUserRole || (window.__isOwner ? 'admin' : 'rep');
+      if (window.__isOwner || role === 'admin') return true;
+      const mySecs = Array.isArray(window.__currentUserSections) && window.__currentUserSections.length
+        ? window.__currentUserSections
+        : (window.__currentUserSection ? [window.__currentUserSection] : []);
+      if (mySecs.length >= 2) return true;
+      // Single-section rep can approve if the request targets their section (and wasn't sent by themselves)
+      const fromSec = (poll.requestedFromSection || '').trim();
+      if (fromSec && mySecs.includes(fromSec)) return false;
+      const tSecs = Array.isArray(poll.targetSections) ? poll.targetSections : [];
+      if (tSecs.includes('ALL')) return true;
+      return mySecs.some(s => tSecs.includes(s));
+    }
+
+    function canCurrentUserSeePoll(poll) {
+      if (poll?.approvalStatus === 'pending') {
+        if (!isAdminUnlocked) return false;
+        const role = window.__currentUserRole || (window.__isOwner ? 'admin' : 'rep');
+        if (window.__isOwner || role === 'admin') return true;
+        const mySecs = window.__currentUserSections || [];
+        return canUserApprovePoll(poll) || (poll.requestedFromSection && mySecs.includes(poll.requestedFromSection));
+      }
+      const role = window.__currentUserRole || (window.__isOwner ? 'admin' : (isAdminUnlocked ? 'rep' : 'student'));
+      if (window.__isOwner || role === 'admin') return true;
+      const tSecs = Array.isArray(poll?.targetSections) ? poll.targetSections.filter(Boolean) : [];
+      if (!tSecs.length || tSecs.includes('ALL')) return true;
+      if (isAdminUnlocked) {
+        const secs = typeof getAvailableAnnSectionsForPublisher === 'function'
+          ? getAvailableAnnSectionsForPublisher().sections
+          : (window.__currentUserSections || []);
+        if (!secs.length) return true;
+        return typeof annMatchesSections === 'function' ? annMatchesSections(poll, secs) : true;
+      }
+      const prof = typeof getCurrentStudentProfile === 'function' ? getCurrentStudentProfile() : null;
+      const stuSec = prof?.section || window.__currentUserSection || '';
+      const toks = typeof normalizeAnnSectionTokens === 'function'
+        ? normalizeAnnSectionTokens(stuSec).filter(t => t !== 'ALL')
+        : (stuSec ? [stuSec] : []);
+      if (!toks.length) return true;
+      return typeof annMatchesSections === 'function' ? annMatchesSections(poll, toks) : true;
+    }
+
+    function formatPollSectionBadge(poll) {
+      const tSecs = Array.isArray(poll?.targetSections) ? poll.targetSections.filter(Boolean) : [];
+      if (!tSecs.length || tSecs.includes('ALL')) return 'كل الشعب';
+      return tSecs.join(' + ');
+    }
+
+    function renderPollSectionPicker() {
+      const chipsEl = document.getElementById('adm-poll-sec-chips');
+      const lockedBadge = document.getElementById('adm-poll-sec-locked-badge');
+      const submitBtn = document.querySelector('#admin-add-poll-form button[type="submit"]');
+      if (!chipsEl) return;
+      const pub = typeof getAvailableAnnSectionsForPublisher === 'function'
+        ? getAvailableAnnSectionsForPublisher()
+        : { isAdm: !!(window.__isOwner || window.__currentUserRole === 'admin'), sections: window.__currentUserSections || [] };
+      const { isAdm, sections } = pub;
+      const allKnown = getAllKnownStageSections();
+
+      let opts = [];
+      if (!isAdm && sections.length === 1) {
+        const own = sections[0];
+        const others = allKnown.filter(s => s !== own);
+        opts = [
+          { value: own, label: `${own} (مباشر)`, needsApproval: false },
+          ...others.map(s => ({ value: s, label: `${s} (طلب موافقة)`, needsApproval: true })),
+          { value: 'ALL', label: 'كل الشعب (طلب موافقة)', needsApproval: true }
+        ];
+        if (!opts.some(o => o.value === pollSelectedTargetSection)) {
+          pollSelectedTargetSection = own;
+        }
+        if (lockedBadge) {
+          const picked = opts.find(o => o.value === pollSelectedTargetSection);
+          pollNeedsApprovalMode = !!picked?.needsApproval;
+          lockedBadge.textContent = pollNeedsApprovalMode ? 'يحتاج موافقة' : 'نشر مباشر';
+          lockedBadge.className = pollNeedsApprovalMode
+            ? 'text-[10px] font-extrabold px-2.5 py-0.5 rounded-full bg-amber-100 text-amber-800 dark:bg-amber-900/40 dark:text-amber-300'
+            : 'text-[10px] font-extrabold px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-800 dark:bg-emerald-900/40 dark:text-emerald-300';
+          lockedBadge.classList.remove('hidden');
+        }
+      } else {
+        pollNeedsApprovalMode = false;
+        if (lockedBadge) lockedBadge.classList.add('hidden');
+        const allLabel = sections.length ? `الكل (${sections.map(s => s.replace(/^شعبة\s*/, '')).join(' + ')})` : 'الكل';
+        opts = [{ value: 'ALL', label: allLabel, needsApproval: false }, ...sections.map(s => ({ value: s, label: `${s} فقط`, needsApproval: false }))];
+        if (!opts.some(o => o.value === pollSelectedTargetSection)) {
+          pollSelectedTargetSection = 'ALL';
+        }
+      }
+
+      chipsEl.classList.remove('hidden');
+      chipsEl.innerHTML = opts.map(o => {
+        const act = pollSelectedTargetSection === o.value;
+        const activeCls = o.needsApproval
+          ? 'bg-amber-500 text-white border-amber-500 shadow-sm'
+          : 'bg-brand-600 text-white border-brand-600 shadow-sm';
+        return `<button type="button" data-poll-sec="${escH(o.value)}" class="px-3 py-1.5 rounded-xl text-[11px] font-extrabold border transition ${act ? activeCls : 'bg-white dark:bg-slate-900 text-slate-600 dark:text-slate-300 border-slate-200 dark:border-slate-700 hover:border-amber-400'}">${escH(o.label)}</button>`;
+      }).join('');
+      if (submitBtn) {
+        submitBtn.textContent = pollNeedsApprovalMode ? 'إرسال طلب موافقة للتصويت' : 'نشر التصويت مباشرة';
+        submitBtn.className = pollNeedsApprovalMode
+          ? 'w-full py-2.5 rounded-xl bg-amber-500 hover:bg-amber-600 text-white font-bold text-sm transition'
+          : 'w-full py-2.5 rounded-xl bg-brand-600 hover:bg-brand-700 text-white font-bold text-sm transition';
+      }
+      chipsEl.querySelectorAll('[data-poll-sec]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          pollSelectedTargetSection = btn.dataset.pollSec || 'ALL';
+          renderPollSectionPicker();
+        });
+      });
+    }
+
     function renderPolls() {
       const list = document.getElementById('polls-list');
-      if (state.polls.length === 0) {
+      const pendWrap = document.getElementById('polls-pending-requests');
+      const navBadge = document.getElementById('nav-polls-badge');
+      const allPolls = Array.isArray(state.polls) ? state.polls : [];
+
+      const approvable = allPolls.filter(canUserApprovePoll);
+      if (navBadge) {
+        navBadge.textContent = String(approvable.length);
+        navBadge.classList.toggle('hidden', approvable.length === 0);
+      }
+
+      if (pendWrap) {
+        if (approvable.length > 0) {
+          pendWrap.classList.remove('hidden');
+          pendWrap.innerHTML = `
+            <div class="rounded-2xl bg-amber-50/80 dark:bg-amber-950/30 border-2 border-amber-300 dark:border-amber-700 p-4 space-y-3">
+              <div class="flex items-center justify-between gap-2">
+                <div class="text-xs sm:text-sm font-black text-amber-900 dark:text-amber-200 inline-flex items-center gap-1.5">
+                  <i data-lucide="bell-ring" class="w-4 h-4 text-amber-600"></i>
+                  <span>طلبات تصويت بانتظار موافقتك</span>
+                </div>
+                <span class="px-2 py-0.5 rounded-full bg-amber-400 text-slate-950 text-[10px] font-black en-text">${approvable.length}</span>
+              </div>
+              <div class="space-y-2.5">
+                ${approvable.map(p => `
+                  <div class="bg-white dark:bg-slate-900 rounded-xl border border-amber-200 dark:border-amber-800 p-3 space-y-2 shadow-sm">
+                    <div class="flex flex-wrap items-center gap-1.5 text-[10px] font-extrabold">
+                      <span class="px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 dark:bg-amber-900/50 dark:text-amber-300">⏳ طلب موافقة</span>
+                      ${p.requestedFromSection ? `<span class="px-2 py-0.5 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300">من: ${escH(p.requestedFromSection)}</span>` : ''}
+                      <span class="px-2 py-0.5 rounded-full bg-sky-100 text-sky-800 dark:bg-sky-900/50 dark:text-sky-300">إلى: ${escH(formatPollSectionBadge(p))}</span>
+                    </div>
+                    <div class="text-xs sm:text-sm font-black text-slate-900 dark:text-white">${escH(p.question)}</div>
+                    <div class="flex flex-wrap gap-1">
+                      ${(p.options || []).map(o => `<span class="px-2 py-0.5 rounded-lg bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-[10px] font-bold text-slate-600 dark:text-slate-300">${escH(o.text)}</span>`).join('')}
+                    </div>
+                    <div class="flex items-center gap-2 pt-1">
+                      <button type="button" data-approve-poll="${escH(p.id)}" class="flex-1 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-black transition active:scale-95">✓ موافقة ونشر</button>
+                      <button type="button" data-reject-poll="${escH(p.id)}" class="px-4 py-2 rounded-xl bg-rose-100 hover:bg-rose-200 dark:bg-rose-950/50 text-rose-700 dark:text-rose-300 text-xs font-black transition active:scale-95">✕ رفض</button>
+                    </div>
+                  </div>
+                `).join('')}
+              </div>
+            </div>`;
+          pendWrap.querySelectorAll('[data-approve-poll]').forEach(btn => {
+            btn.addEventListener('click', () => {
+              const target = (state.polls || []).find(x => x.id === btn.dataset.approvePoll);
+              if (!target) return;
+              target.approvalStatus = 'approved';
+              target.approvedAt = Date.now();
+              saveState();
+              renderAll();
+              showToast('تمت الموافقة ونشر التصويت للطلبة ✓');
+            });
+          });
+          pendWrap.querySelectorAll('[data-reject-poll]').forEach(btn => {
+            btn.addEventListener('click', () => {
+              state.polls = (state.polls || []).filter(x => x.id !== btn.dataset.rejectPoll);
+              saveState();
+              renderAll();
+              showToast('تم رفض طلب التصويت');
+            });
+          });
+        } else {
+          pendWrap.classList.add('hidden');
+          pendWrap.innerHTML = '';
+        }
+      }
+
+      const visiblePolls = allPolls.filter(p => p.approvalStatus !== 'pending' && canCurrentUserSeePoll(p));
+      if (visiblePolls.length === 0) {
         list.innerHTML = `<div class="bg-white dark:bg-slate-900 rounded-2xl border border-dashed border-slate-300 dark:border-slate-700 p-8 text-center text-sm text-slate-500">لا توجد تصويتات حالياً.</div>`;
       } else {
-        list.innerHTML = state.polls.map(p => renderPollCardHtml(p, false)).join('');
+        list.innerHTML = visiblePolls.map(p => renderPollCardHtml(p, false)).join('');
         bindPollButtons(list);
       }
+      renderPollSectionPicker();
+      if (window.lucide) lucide.createIcons();
     }
 
     // Feedback Form
@@ -4347,16 +4588,39 @@
         showToast('أدخل خيارين على الأقل للتصويت', 'error');
         return;
       }
+      const pub = typeof getAvailableAnnSectionsForPublisher === 'function'
+        ? getAvailableAnnSectionsForPublisher()
+        : { isAdm: !!(window.__isOwner || window.__currentUserRole === 'admin'), sections: window.__currentUserSections || [] };
+      let targetSections = [];
+      let isRequest = false;
+      const fromSec = (!pub.isAdm && pub.sections.length === 1) ? pub.sections[0] : '';
+      if (!pub.isAdm && pub.sections.length === 1) {
+        if (pollSelectedTargetSection === pub.sections[0]) {
+          targetSections = [pub.sections[0]];
+          isRequest = false;
+        } else {
+          targetSections = [pollSelectedTargetSection || 'ALL'];
+          isRequest = true;
+        }
+      } else if (pollSelectedTargetSection === 'ALL') {
+        targetSections = pub.isAdm ? ['ALL'] : (pub.sections.length ? pub.sections.slice() : ['ALL']);
+      } else {
+        targetSections = [pollSelectedTargetSection];
+      }
       state.polls.unshift({
         id: 'poll-' + Date.now(),
         question,
         options: lines.map((txt, idx) => ({ id: 'o' + idx, text: txt, votes: 0 })),
-        userVoted: null
+        userVoted: null,
+        targetSections,
+        approvalStatus: isRequest ? 'pending' : 'approved',
+        requestedFromSection: fromSec
       });
       saveState();
       e.target.reset();
+      pollSelectedTargetSection = 'ALL';
       renderAll();
-      showToast('تم نشر التصويت الجديد للدفعة');
+      showToast(isRequest ? 'تم إرسال طلب موافقة لممثلي الشعب الأخرى داخل قسم التصويت ✓' : 'تم نشر التصويت بنجاح ✓');
     });
 
     document.getElementById('admin-export-btn').addEventListener('click', () => {
@@ -4625,12 +4889,12 @@
         if (state.polls.length === 0) {
           pollsManageList.innerHTML = `<p class="text-xs text-slate-500 text-center py-3">لا توجد اقتراحات أو تصويتات حالياً.</p>`;
         } else {
-          pollsManageList.innerHTML = state.polls.map(poll => {
+          pollsManageList.innerHTML = state.polls.filter(canCurrentUserSeePoll).map(poll => {
             const total = poll.options.reduce((s, o) => s + o.votes, 0);
             return `
             <div class="relative flex items-center justify-between gap-2 p-2.5 rounded-xl bg-slate-50 dark:bg-slate-800/70 border border-slate-200/70 dark:border-slate-700 text-xs">
               <div class="min-w-0">
-                <div class="font-bold truncate">${escH(poll.question)}</div>
+                <div class="font-bold truncate">${escH(poll.question)} <span class="text-[9px] font-extrabold px-1.5 py-0.5 rounded-full bg-sky-100 text-sky-800 dark:bg-sky-900/50 dark:text-sky-300 mr-1">${escH(formatPollSectionBadge(poll))}</span>${poll.approvalStatus === 'pending' ? '<span class="text-[9px] font-extrabold px-1.5 py-0.5 rounded-full bg-amber-100 text-amber-800 dark:bg-amber-900/50 dark:text-amber-300 mr-1">⏳ بانتظار الموافقة</span>' : ''}</div>
                 <div class="text-[11px] text-slate-400 mt-0.5">${poll.options.length} خيارات • <strong class="text-brand-600 dark:text-brand-400">${total} صوت</strong></div>
                 <div class="mt-1.5 flex flex-wrap gap-1">
                   ${poll.options.map(opt => {
@@ -5088,32 +5352,55 @@
       const pctEl = document.getElementById('lec-zip-pct');
       const barEl = document.getElementById('lec-zip-bar');
       const counterEl = document.getElementById('lec-zip-counter');
-      if (startBtn) startBtn.disabled = true;
+      const metaEl = document.getElementById('lec-zip-file-meta');
+      const okBadge = document.getElementById('lec-zip-ok-badge');
+      const failBadge = document.getElementById('lec-zip-fail-badge');
+      if (startBtn) {
+        startBtn.disabled = true;
+        startBtn.classList.add('opacity-70');
+      }
       if (progWrap) progWrap.classList.remove('hidden');
-      const setZipUI = (msg, done, total, pct) => {
+      let totalBytesDone = 0;
+      const fmtMB = b => `${(b / (1024 * 1024)).toFixed(1)} MB`;
+      const setZipUI = (msg, done, total, pct, okCnt = 0, failCnt = 0, curFileTxt = '') => {
         if (statusEl) statusEl.textContent = msg;
-        if (counterEl) counterEl.textContent = `${done} / ${total}`;
+        if (counterEl) counterEl.textContent = `محاضرة ${done} من ${total}`;
         const p = Math.max(0, Math.min(100, Math.round(pct)));
         if (pctEl) pctEl.textContent = `${p}%`;
         if (barEl) barEl.style.width = `${p}%`;
+        if (metaEl) metaEl.textContent = curFileTxt || fmtMB(totalBytesDone);
+        if (okBadge) okBadge.textContent = `✓ ${okCnt}`;
+        if (failBadge) {
+          failBadge.textContent = `✕ ${failCnt}`;
+          failBadge.classList.toggle('hidden', failCnt === 0);
+        }
       };
 
       try {
-        setZipUI('جاري تجهيز أداة الضغط...', 0, pdfs.length, 2);
+        setZipUI('جاري تجهيز أداة الضغط...', 0, pdfs.length, 2, 0, 0, '0.0 MB');
         const JSZip = await loadJsZipLib();
         const zip = new JSZip();
         let added = 0;
         let failed = 0;
         for (let i = 0; i < pdfs.length; i++) {
           const lec = pdfs[i];
-          setZipUI(`جاري تحميل: ${lec.title || 'محاضرة'}`, i, pdfs.length, (i / pdfs.length) * 85);
+          const basePct = (i / pdfs.length) * 85;
+          const slicePct = 85 / pdfs.length;
+          setZipUI(`جاري تنزيل: ${lec.title || 'محاضرة'}`, i + 1, pdfs.length, basePct, added, failed, fmtMB(totalBytesDone));
           let blob = null;
           try {
             const saved = await pdfDbRequest('readonly', st => st.get(lec.id)).catch(() => null);
             if (saved?.blob) {
               blob = saved.blob;
+              totalBytesDone += blob.size || 0;
+              setZipUI(`من الحفظ المحلي: ${lec.title || 'محاضرة'}`, i + 1, pdfs.length, basePct + slicePct * 0.9, added, failed, fmtMB(totalBytesDone));
             } else if (lec.pdfUrl) {
-              blob = await fetchBlobWithProgress(lec.pdfUrl);
+              blob = await fetchBlobWithProgress(lec.pdfUrl, (loaded, total) => {
+                const frac = total > 0 ? Math.min(1, loaded / total) : 0.5;
+                const sizeTxt = total > 0 ? `${fmtMB(loaded)} / ${fmtMB(total)}` : fmtMB(loaded);
+                setZipUI(`جاري تنزيل: ${lec.title || 'محاضرة'}`, i + 1, pdfs.length, basePct + slicePct * frac, added, failed, sizeTxt);
+              });
+              if (blob) totalBytesDone += blob.size || 0;
             }
           } catch (_) {}
           if (blob) {
@@ -5126,17 +5413,17 @@
           } else {
             failed++;
           }
-          setZipUI(`تم تجهيز: ${lec.title || 'محاضرة'}`, i + 1, pdfs.length, ((i + 1) / pdfs.length) * 85);
+          setZipUI(`اكتملت: ${lec.title || 'محاضرة'}`, i + 1, pdfs.length, ((i + 1) / pdfs.length) * 85, added, failed, fmtMB(totalBytesDone));
         }
         if (!added) {
           showToast('تعذّر تحميل أي ملف PDF حالياً، تأكد من الإنترنت', 'error');
           return;
         }
-        setZipUI('جاري ضغط ملف ZIP...', pdfs.length, pdfs.length, 92);
+        setZipUI('جاري تجميع وضغط ملف ZIP...', pdfs.length, pdfs.length, 88, added, failed, fmtMB(totalBytesDone));
         const zipBlob = await zip.generateAsync({ type: 'blob' }, (meta) => {
-          setZipUI('جاري ضغط ملف ZIP...', pdfs.length, pdfs.length, 85 + (meta.percent * 0.15));
+          setZipUI('جاري ضغط ملف ZIP...', pdfs.length, pdfs.length, 85 + (meta.percent * 0.15), added, failed, fmtMB(totalBytesDone));
         });
-        setZipUI('اكتمل التجهيز ✓ جاري التنزيل', pdfs.length, pdfs.length, 100);
+        setZipUI('اكتمل التجهيز ✓ جاري حفظ الملف', pdfs.length, pdfs.length, 100, added, failed, fmtMB(zipBlob.size || totalBytesDone));
         const a = document.createElement('a');
         a.href = URL.createObjectURL(zipBlob);
         a.download = sanitizeZipName(val === '__all__' ? 'محاضرات_الدفعة' : `محاضرات_${val}`) + '.zip';
@@ -5149,7 +5436,7 @@
         showToast('تعذّر إنشاء ملف ZIP، حاول تنزيل مادة واحدة فقط', 'error');
       } finally {
         __lecZipRunning = false;
-        if (startBtn) startBtn.disabled = false;
+        if (startBtn) { startBtn.disabled = false; startBtn.classList.remove('opacity-70'); }
       }
     });
 
@@ -5403,6 +5690,13 @@
     let currentTool = 'pen';
     let currentColor = '#e11d48';
     let brushSize = 4;
+    let highlighterOpacity = (() => {
+      try {
+        const saved = parseFloat(localStorage.getItem('ph_hl_opacity_v1'));
+        if (!Number.isNaN(saved) && saved >= 0.1 && saved <= 0.9) return saved;
+      } catch (_) {}
+      return 0.30;
+    })();
     let studioZoom = 1;
     let isDrawing = false;
     let startX = 0, startY = 0;
@@ -5973,30 +6267,47 @@
     document.getElementById('studio-toggle-notes-btn').addEventListener('click', () => toggleNotesDrawer());
     document.getElementById('close-notes-drawer-btn').addEventListener('click', () => toggleNotesDrawer(false));
 
-    // True Distraction-Free Fullscreen Mode (shows ONLY the lecture + compact closed tools button)
+    // True Distraction-Free Fullscreen Mode (translucent topbar hidden by default; 3-lines icon appears on touch!)
     let isStudioFocusFs = false;
+    let isFsBarOpen = false;
     let fsAutoHideTimer = null;
+    let fsMenuHideTimer = null;
     function syncFsPageInd() {
       const ind = document.getElementById('studio-fs-page-ind');
       const srcInd = document.getElementById('studio-page-indicator');
       if (ind && srcInd) ind.textContent = srcInd.textContent;
     }
+    function setFsMenuBtnVisible(showBtn, autoHideAfter = false) {
+      const menuBtn = document.getElementById('studio-fs-menu-btn');
+      if (!menuBtn || !isStudioFocusFs) return;
+      clearTimeout(fsMenuHideTimer);
+      if (showBtn && !isFsBarOpen) {
+        menuBtn.classList.remove('hidden', 'opacity-0', 'pointer-events-none');
+        if (autoHideAfter) {
+          fsMenuHideTimer = setTimeout(() => {
+            const pop = document.getElementById('studio-tools-popover');
+            const popOpen = pop && !pop.classList.contains('hidden');
+            if (isStudioFocusFs && !isFsBarOpen && !popOpen) {
+              menuBtn.classList.add('opacity-0', 'pointer-events-none');
+            }
+          }, 2600);
+        }
+      } else {
+        menuBtn.classList.add('opacity-0', 'pointer-events-none');
+      }
+    }
     function setFsBarVisible(showBar) {
       const bar = document.getElementById('studio-fs-topbar');
       if (!bar || !isStudioFocusFs) return;
-      if (showBar) {
-        bar.classList.remove('opacity-0', 'pointer-events-none');
+      isFsBarOpen = !!showBar;
+      clearTimeout(fsAutoHideTimer);
+      if (isFsBarOpen) {
+        bar.classList.remove('hidden', 'opacity-0', 'pointer-events-none');
         syncFsPageInd();
-        clearTimeout(fsAutoHideTimer);
-        fsAutoHideTimer = setTimeout(() => {
-          const pop = document.getElementById('studio-tools-popover');
-          const popOpen = pop && !pop.classList.contains('hidden');
-          if (isStudioFocusFs && !popOpen) {
-            bar.classList.add('opacity-0', 'pointer-events-none');
-          }
-        }, 2800);
+        setFsMenuBtnVisible(false);
       } else {
         bar.classList.add('opacity-0', 'pointer-events-none');
+        setFsMenuBtnVisible(true, true);
       }
     }
     function fitSlideFullWidth() {
@@ -6027,7 +6338,9 @@
       if (strip) strip.classList.toggle('hidden', active);
       if (mobNav) mobNav.classList.toggle('hidden', active);
       if (hintLine) hintLine.classList.toggle('hidden', active);
+      const fsMenuBtn = document.getElementById('studio-fs-menu-btn');
       if (fsBar) fsBar.classList.toggle('hidden', !active);
+      if (fsMenuBtn) fsMenuBtn.classList.toggle('hidden', !active);
       // Keep bottom floating bar tucked away in fullscreen (accessible from top bar "الأدوات")
       if (toolsLauncher) toolsLauncher.classList.toggle('hidden', active);
       const scrollAreaEl = document.getElementById('studio-scroll-area');
@@ -6043,11 +6356,16 @@
         toggleNotesDrawer(false);
         if (textDrawer) { textDrawer.classList.add('hidden'); textDrawer.classList.remove('flex'); }
         toggleToolsPopover(false);
-        setFsBarVisible(true);
+        isFsBarOpen = false;
+        if (fsBar) fsBar.classList.add('opacity-0', 'pointer-events-none');
+        if (fsMenuBtn) fsMenuBtn.classList.add('opacity-0', 'pointer-events-none');
         setTimeout(() => { fitSlideFullWidth(); syncFsPageInd(); }, 150);
       } else {
         clearTimeout(fsAutoHideTimer);
-        if (fsBar) fsBar.classList.remove('opacity-0', 'pointer-events-none');
+        clearTimeout(fsMenuHideTimer);
+        isFsBarOpen = false;
+        if (fsBar) fsBar.classList.add('opacity-0', 'pointer-events-none');
+        if (fsMenuBtn) fsMenuBtn.classList.add('opacity-0', 'pointer-events-none');
         if (typeof resetZoomToFit === 'function') resetZoomToFit();
         setTimeout(fitSlideToScreen, 140);
       }
@@ -6055,34 +6373,54 @@
       if (window.lucide) lucide.createIcons();
     }
 
-    // Show/reset auto-hide bar on any tap in fullscreen
+    // Show small 3-lines icon ONLY when touching screen; hide seconds after lifting finger
     document.getElementById('studio-scroll-area')?.addEventListener('pointerdown', () => {
-      if (isStudioFocusFs) {
-        const pop = document.getElementById('studio-tools-popover');
-        if (pop && !pop.classList.contains('hidden')) toggleToolsPopover(false);
-        setFsBarVisible(true);
+      if (!isStudioFocusFs) return;
+      const pop = document.getElementById('studio-tools-popover');
+      if (pop && !pop.classList.contains('hidden')) toggleToolsPopover(false);
+      if (isFsBarOpen) {
+        setFsBarVisible(false);
+      } else {
+        setFsMenuBtnVisible(true, false);
       }
     });
+    document.getElementById('studio-scroll-area')?.addEventListener('pointerup', () => {
+      if (isStudioFocusFs && !isFsBarOpen) setFsMenuBtnVisible(true, true);
+    });
+    document.getElementById('studio-scroll-area')?.addEventListener('pointercancel', () => {
+      if (isStudioFocusFs && !isFsBarOpen) setFsMenuBtnVisible(true, true);
+    });
+    document.getElementById('studio-fs-menu-btn')?.addEventListener('click', (e) => {
+      e.stopPropagation();
+      if (!isStudioFocusFs) return;
+      setFsBarVisible(!isFsBarOpen);
+    });
+    document.getElementById('studio-fs-hide-bar-btn')?.addEventListener('click', (e) => {
+      e.stopPropagation();
+      if (!isStudioFocusFs) return;
+      setFsBarVisible(false);
+    });
     document.getElementById('studio-fs-topbar')?.addEventListener('pointerdown', () => {
-      if (isStudioFocusFs) setFsBarVisible(true);
+      if (isStudioFocusFs && isFsBarOpen) clearTimeout(fsAutoHideTimer);
     });
     document.getElementById('studio-fs-zoom-in')?.addEventListener('click', () => {
       if (typeof zoomAroundCenter === 'function') zoomAroundCenter(zoomFactor + 0.25);
-      setFsBarVisible(true);
+      syncFsPageInd();
     });
     document.getElementById('studio-fs-zoom-out')?.addEventListener('click', () => {
       if (typeof zoomAroundCenter === 'function') zoomAroundCenter(zoomFactor - 0.25);
-      setFsBarVisible(true);
+      syncFsPageInd();
     });
     document.getElementById('studio-fs-fit-btn')?.addEventListener('click', () => {
       fitSlideFullWidth();
-      setFsBarVisible(true);
+      syncFsPageInd();
     });
     document.getElementById('studio-fs-tools-btn')?.addEventListener('click', () => {
       const toolsLauncher = document.getElementById('studio-tools-launcher');
       if (toolsLauncher) toolsLauncher.classList.remove('hidden');
       toggleToolsPopover(true);
       clearTimeout(fsAutoHideTimer);
+      clearTimeout(fsMenuHideTimer);
     });
 
     function enterStudioFullscreen() {
@@ -6402,7 +6740,7 @@
     const TOOL_LABELS = {
       'pan': 'قراءة',
       'pen': 'قلم',
-      'highlighter': 'تحديد',
+      'highlighter': 'تأشير شفاف',
       'rect': 'مربع',
       'arrow': 'سهم',
       'text': 'ملاحظة',
@@ -6421,7 +6759,7 @@
       if (typeof isStudioFocusFs !== 'undefined' && isStudioFocusFs) {
         const launcher = document.getElementById('studio-tools-launcher');
         if (launcher) launcher.classList.toggle('hidden', !shouldOpen);
-        if (!shouldOpen && typeof setFsBarVisible === 'function') setFsBarVisible(true);
+        if (!shouldOpen && typeof setFsMenuBtnVisible === 'function' && !isFsBarOpen) setFsMenuBtnVisible(true, true);
       }
       if (shouldOpen && window.lucide) lucide.createIcons();
     }
@@ -6468,18 +6806,54 @@
       btn.addEventListener('click', () => {
         setTool(btn.dataset.tool);
         toggleToolsPopover(false);
-        if (isStudioFocusFs && typeof setFsBarVisible === 'function') setFsBarVisible(true);
+        if (isStudioFocusFs && typeof setFsBarVisible === 'function') setFsBarVisible(false);
       });
     });
     setTool('pan', true);
+
+    function updateHighlighterPreview() {
+      const bar = document.getElementById('highlighter-preview-bar');
+      const valEl = document.getElementById('highlighter-opacity-val');
+      const sliderEl = document.getElementById('highlighter-opacity-slider');
+      const pct = Math.round(highlighterOpacity * 100);
+      if (bar) {
+        bar.style.background = currentColor;
+        bar.style.opacity = String(highlighterOpacity);
+      }
+      if (valEl) valEl.textContent = pct + '%';
+      if (sliderEl && String(sliderEl.value) !== String(pct)) sliderEl.value = String(pct);
+    }
 
     document.querySelectorAll('.swatch-btn').forEach(btn => {
       btn.addEventListener('click', () => {
         currentColor = btn.dataset.color;
         document.querySelectorAll('.swatch-btn').forEach(b => b.classList.remove('ring-2', 'ring-offset-2', 'ring-slate-900', 'dark:ring-white'));
         btn.classList.add('ring-2', 'ring-offset-2', 'ring-slate-900', 'dark:ring-white');
+        const customColorEl = document.getElementById('studio-custom-color');
+        if (customColorEl) customColorEl.value = currentColor;
+        updateHighlighterPreview();
       });
     });
+
+    const customColorInput = document.getElementById('studio-custom-color');
+    if (customColorInput) {
+      customColorInput.addEventListener('input', () => {
+        currentColor = customColorInput.value;
+        document.querySelectorAll('.swatch-btn').forEach(b => b.classList.remove('ring-2', 'ring-offset-2', 'ring-slate-900', 'dark:ring-white'));
+        updateHighlighterPreview();
+      });
+    }
+
+    const hlOpacitySlider = document.getElementById('highlighter-opacity-slider');
+    if (hlOpacitySlider) {
+      hlOpacitySlider.addEventListener('input', () => {
+        const pct = Math.max(10, Math.min(90, parseInt(hlOpacitySlider.value, 10) || 30));
+        highlighterOpacity = pct / 100;
+        try { localStorage.setItem('ph_hl_opacity_v1', String(highlighterOpacity)); } catch (_) {}
+        updateHighlighterPreview();
+      });
+    }
+    updateHighlighterPreview();
 
     const sizeSlider = document.getElementById('brush-size-slider');
     sizeSlider.addEventListener('input', () => {
@@ -7129,7 +7503,7 @@
       } else if (currentTool === 'highlighter') {
         drawCtx.globalCompositeOperation = 'source-over';
         drawCtx.strokeStyle = currentColor;
-        drawCtx.globalAlpha = 0.28;
+        drawCtx.globalAlpha = highlighterOpacity;
         drawCtx.lineWidth = Math.max(14, brushSize * 3.5);
         drawCtx.beginPath();
         drawCtx.moveTo(pos.x, pos.y);
@@ -7151,7 +7525,17 @@
       }
       if (!isDrawing) return;
       const pos = getCanvasPos(e);
-      if (currentTool === 'pen' || currentTool === 'highlighter' || currentTool === 'eraser') {
+      if (currentTool === 'highlighter' && strokeCancelSnapshot) {
+        drawCtx.putImageData(strokeCancelSnapshot, 0, 0);
+        drawCtx.globalCompositeOperation = 'source-over';
+        drawCtx.strokeStyle = currentColor;
+        drawCtx.globalAlpha = highlighterOpacity;
+        drawCtx.lineWidth = Math.max(14, brushSize * 3.5);
+        drawCtx.lineCap = 'round';
+        drawCtx.lineJoin = 'round';
+        drawCtx.lineTo(pos.x, pos.y);
+        drawCtx.stroke();
+      } else if (currentTool === 'pen' || currentTool === 'highlighter' || currentTool === 'eraser') {
         drawCtx.lineTo(pos.x, pos.y);
         drawCtx.stroke();
       } else if (currentTool === 'rect' && snapshotBeforeShape) {
@@ -10644,7 +11028,8 @@ ${body}`;
       const tbl = getActiveSchTable();
       const hasMedia = !!(tbl && tbl.mediaUrl);
       const activeSecLabel = /^[A-Za-z]$/.test(activeSchGroup) ? `شعبة ${activeSchGroup}` : activeSchGroup;
-      document.getElementById('sch-add-group-btn')?.classList.toggle('hidden', !isAdm);
+      const _canAddSchGrp = isAdm || (Array.isArray(window.__currentUserSections) && window.__currentUserSections.length >= 2);
+      document.getElementById('sch-add-group-btn')?.classList.toggle('hidden', !_canAddSchGrp);
       const uploadBtn = document.getElementById('sch-upload-media-btn');
       if (uploadBtn) {
         uploadBtn.classList.toggle('hidden', !isAdminUnlocked);
@@ -12720,7 +13105,10 @@ ${body}`;
     $('uni-gate-screen')?.classList.add('hidden');
     window.__currentUniId = profile.uniId;
     const sub = $('header-uni-subtitle');
-    if (sub) sub.textContent = `${profile.uniName} • ${profile.collegeName}`;
+    if (sub) {
+      const _sd = (window.__currentUserSections || []).length === 1 ? ` • ${window.__currentUserSections[0]}` : '';
+      sub.textContent = `${profile.uniName} • ${profile.collegeName}${_sd}`;
+    }
     updateOwnerBanner();
     $('student-reps-pill')?.classList.toggle('hidden', staff || !!window.__isOwner);
     state.studentProfile = {
@@ -12799,11 +13187,16 @@ ${body}`;
         <button type="button" id="rep-sec-menu-btn" aria-label="خيارات الشعبة" class="w-8 h-8 rounded-lg hover:bg-slate-200/70 dark:hover:bg-slate-700 flex items-center justify-center text-slate-600 dark:text-slate-300 transition">
           <i data-lucide="more-vertical" class="w-4 h-4"></i>
         </button>
-        <div id="rep-sec-menu-pop" class="hidden absolute left-2 top-11 z-40 w-44 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 shadow-xl p-1">
+        <div id="rep-sec-menu-pop" class="hidden absolute left-2 top-11 z-40 w-48 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 shadow-xl p-1 space-y-0.5">
           <button type="button" id="rep-sec-open-rename" class="w-full text-right px-3 py-2 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 text-xs font-extrabold text-slate-700 dark:text-slate-200 flex items-center gap-2">
             <i data-lucide="pencil" class="w-3.5 h-3.5 text-brand-600"></i>
             <span>تعديل اسم الشعبة</span>
           </button>
+          ${(profile.role === 'admin' || window.__isOwner || (window.__currentUserSections || []).length >= 2) ? `
+          <button type="button" id="rep-sec-open-add" class="w-full text-right px-3 py-2 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 text-xs font-extrabold text-sky-700 dark:text-sky-300 flex items-center gap-2">
+            <i data-lucide="plus-circle" class="w-3.5 h-3.5"></i>
+            <span>إضافة شعبة جديدة</span>
+          </button>` : ''}
         </div>`;
       box.appendChild(menuRow);
       if (window.lucide) lucide.createIcons();
@@ -12855,6 +13248,50 @@ ${body}`;
         const inp = modal.querySelector('#rep-sec-rename-inp');
         if (inp) { inp.value = window.__customSectionName || profile.section || 'شعبة A'; setTimeout(() => inp.focus(), 60); }
         modal.classList.remove('hidden');
+      });
+
+      menuRow.querySelector('#rep-sec-open-add')?.addEventListener('click', () => {
+        pop?.classList.add('hidden');
+        const canAdd = profile.role === 'admin' || window.__isOwner || (window.__currentUserSections || []).length >= 2;
+        if (!canAdd) return showToast('إضافة شعبة جديدة متاحة فقط لممثل أكثر من شعبة أو المدير', 'error');
+        let modal = document.getElementById('rep-sec-add-modal');
+        if (!modal) {
+          modal = document.createElement('div');
+          modal.id = 'rep-sec-add-modal';
+          modal.className = 'fixed inset-0 z-[220] bg-slate-950/60 backdrop-blur-sm flex items-center justify-center p-4';
+          modal.dir = 'rtl';
+          modal.innerHTML = `<form id="rep-sec-add-form" class="w-full max-w-xs bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-700 p-5 space-y-3 shadow-2xl">
+            <div class="text-sm font-black text-slate-900 dark:text-white">إضافة شعبة جديدة</div>
+            <input id="rep-sec-add-inp" type="text" required maxlength="30" placeholder="مثال: شعبة C" class="w-full px-3 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm font-bold" />
+            <div class="flex gap-2">
+              <button type="submit" class="flex-1 py-2 rounded-xl bg-sky-600 hover:bg-sky-700 text-white text-xs font-extrabold">إضافة</button>
+              <button type="button" id="rep-sec-add-cancel" class="px-4 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 text-xs font-bold">إلغاء</button>
+            </div>
+          </form>`;
+          document.body.appendChild(modal);
+          modal.querySelector('#rep-sec-add-cancel').onclick = () => modal.classList.add('hidden');
+          modal.onclick = (ev) => { if (ev.target === modal) modal.classList.add('hidden'); };
+          modal.querySelector('#rep-sec-add-form').onsubmit = (ev) => {
+            ev.preventDefault();
+            let sName = (modal.querySelector('#rep-sec-add-inp')?.value || '').trim();
+            if (!sName) return;
+            if (/^[A-Za-z]$/.test(sName)) sName = 'شعبة ' + sName.toUpperCase();
+            if (!Array.isArray(state.sections)) state.sections = [];
+            if (!state.sections.some(s => s.name === sName)) {
+              state.sections.push({ id: 'sec-' + Date.now(), name: sName, count: 0 });
+              saveState();
+            }
+            if (!Array.isArray(window.__currentUserSections)) window.__currentUserSections = [];
+            if (!window.__currentUserSections.includes(sName)) window.__currentUserSections.push(sName);
+            modal.classList.add('hidden');
+            modal.querySelector('#rep-sec-add-inp').value = '';
+            addAccountButtons(staff);
+            renderAll();
+            showToast(`تمت إضافة «${sName}» ✓`);
+          };
+        }
+        modal.classList.remove('hidden');
+        setTimeout(() => modal.querySelector('#rep-sec-add-inp')?.focus(), 60);
       });
     }
   }
@@ -12967,10 +13404,17 @@ ${body}`;
     }).catch(fail);
 
     cloudSubs.push(batch.collection('data').doc('sectionName').onSnapshot(s => {
-      const lbl = s.exists ? (s.data()?.label || '') : '';
-      window.__customSectionName = lbl;
+      const lbl = s.exists ? String(s.data()?.label || '').trim() : '';
+      const isMergedFake = /[,،]/.test(lbl);
+      window.__customSectionName = isMergedFake ? '' : lbl;
       const sub = $('header-uni-subtitle');
-      if (sub && profile) sub.textContent = lbl ? `${profile.uniName} • ${profile.collegeName} • ${lbl}` : `${profile.uniName} • ${profile.collegeName}`;
+      if (sub && profile) {
+        const secs = Array.isArray(window.__currentUserSections) && window.__currentUserSections.length
+          ? window.__currentUserSections
+          : (profile.section ? [profile.section] : []);
+        const secDisplay = secs.length === 1 ? ` • ${secs[0]}` : '';
+        sub.textContent = `${profile.uniName} • ${profile.collegeName}${secDisplay}`;
+      }
     }, () => {}));
 
     cloudSubs.push(db.collection('config').doc('cloudinary_stats').onSnapshot(s => {
@@ -14492,15 +14936,35 @@ ${body}`;
         ? reps.map(r => renderPersonRow(r, true)).join('')
         : '<div class="text-xs text-slate-400 text-center py-3">لا يوجد ممثلون مسجّلون في هذه المرحلة بعد.</div>';
 
+      const mySecsDir = Array.isArray(window.__currentUserSections) && window.__currentUserSections.length
+        ? window.__currentUserSections
+        : (profile.section ? [profile.section] : []);
+      const isMultiOrAdmin = isAdminRole || mySecsDir.length >= 2;
+      const allowedStudents = isMultiOrAdmin
+        ? students
+        : students.filter(st => (st.section || '').trim() === (mySecsDir[0] || '').trim());
+
+      if (stuCnt) stuCnt.textContent = String(allowedStudents.length);
+
       const groups = new Map();
-      students.forEach(st => {
+      allowedStudents.forEach(st => {
         const key = (st.section || 'غير محدد').trim();
         if (!groups.has(key)) groups.set(key, []);
         groups.get(key).push(st);
       });
       const sortedKeys = [...groups.keys()].sort((a, b) => a.localeCompare(b, 'ar'));
+      if (!window.__dirActiveStuSec || (window.__dirActiveStuSec !== 'ALL' && !sortedKeys.includes(window.__dirActiveStuSec))) {
+        window.__dirActiveStuSec = 'ALL';
+      }
+      const filterBar = (isMultiOrAdmin && sortedKeys.length > 1)
+        ? `<div class="flex flex-wrap gap-1.5 mb-2">
+            <button type="button" data-dir-stu-sec="ALL" class="px-3 py-1 rounded-full text-[11px] font-extrabold border transition ${window.__dirActiveStuSec === 'ALL' ? 'bg-sky-600 text-white border-sky-600' : 'bg-white dark:bg-slate-900 text-slate-600 dark:text-slate-300 border-slate-200 dark:border-slate-700'}">الكل (${allowedStudents.length})</button>
+            ${sortedKeys.map(k => `<button type="button" data-dir-stu-sec="${escH(k)}" class="px-3 py-1 rounded-full text-[11px] font-extrabold border transition ${window.__dirActiveStuSec === k ? 'bg-sky-600 text-white border-sky-600' : 'bg-white dark:bg-slate-900 text-slate-600 dark:text-slate-300 border-slate-200 dark:border-slate-700'}">${escH(k)} (${groups.get(k).length})</button>`).join('')}
+          </div>`
+        : '';
+      const keysToShow = window.__dirActiveStuSec === 'ALL' ? sortedKeys : sortedKeys.filter(k => k === window.__dirActiveStuSec);
       stuEl.innerHTML = sortedKeys.length
-        ? sortedKeys.map(secName => {
+        ? filterBar + keysToShow.map(secName => {
             const list = groups.get(secName).sort((a, b) => (a.name || '').localeCompare(b.name || '', 'ar'));
             return `
               <div class="rounded-2xl border border-slate-200 dark:border-slate-700/80 overflow-hidden">
@@ -14513,7 +14977,11 @@ ${body}`;
                 </div>
               </div>`;
           }).join('')
-        : '<div class="text-xs text-slate-400 text-center py-3">لا يوجد طلبة معتمدون في هذه المرحلة بعد.</div>';
+        : '<div class="text-xs text-slate-400 text-center py-3">لا يوجد طلبة معتمدون في هذه الشعبة بعد.</div>';
+      stuEl.querySelectorAll('[data-dir-stu-sec]').forEach(b => b.addEventListener('click', () => {
+        window.__dirActiveStuSec = b.dataset.dirStuSec || 'ALL';
+        window.__renderBatchDirectory();
+      }));
 
       if (window.lucide) lucide.createIcons();
     } catch (e) {
@@ -15223,8 +15691,95 @@ ${body}`;
     }
   };
 
+  // مؤشر حالة الاتصال في الشريط العلوي (أخضر = متصل | أصفر = جاري الاتصال | أحمر = غير متصل)
+  let __netState = 'connecting';
+  const setNetStatus = (mode, silent = true) => {
+    __netState = mode;
+    const dot = document.getElementById('net-status-dot');
+    const btn = document.getElementById('net-status-btn');
+    if (dot) {
+      if (mode === 'online') {
+        dot.className = 'w-2.5 h-2.5 rounded-full bg-emerald-500 shadow-[0_0_6px_rgba(16,185,129,0.75)]';
+      } else if (mode === 'offline') {
+        dot.className = 'w-2.5 h-2.5 rounded-full bg-rose-500 shadow-[0_0_6px_rgba(244,63,94,0.7)]';
+      } else {
+        dot.className = 'w-2.5 h-2.5 rounded-full bg-amber-400 animate-pulse shadow-[0_0_6px_rgba(251,191,36,0.75)]';
+      }
+    }
+    if (btn) {
+      btn.title = mode === 'online' ? 'متصل بـ Firebase' : (mode === 'offline' ? 'غير متصل بالإنترنت (يعمل محلياً)' : 'جاري الاتصال والمزامنة...');
+    }
+    if (!silent) {
+      if (mode === 'online') showToast('متصل بـ Firebase — تم التزامن ✓');
+      else if (mode === 'offline') showToast('غير متصل — يمكنك العمل محلياً وستُرفع تعديلاتك عند عودة النت', 'info');
+      else showToast('جاري الاتصال والمزامنة مع Firebase...', 'info');
+    }
+  };
+  window.__setNetStatus = setNetStatus;
+
+  const getAnyCachedProfile = () => {
+    try {
+      const keys = Object.keys(localStorage).filter(k => k.startsWith('ph_cached_profile_v1_'));
+      for (const k of keys) {
+        const parsed = JSON.parse(localStorage.getItem(k) || 'null');
+        if (parsed && parsed.email) {
+          const uid = k.replace('ph_cached_profile_v1_', '');
+          return { uid, profile: parsed };
+        }
+      }
+    } catch (_) {}
+    return null;
+  };
+
+  let __offlineOpened = false;
+  const openFromCachedOffline = () => {
+    if (__offlineOpened) return true;
+    const cached = getAnyCachedProfile();
+    if (!cached) return false;
+    __offlineOpened = true;
+    profile = cached.profile;
+    try { overlay?.classList.add('hidden'); } catch (_) {}
+    try { $('uni-gate-screen')?.classList.add('hidden'); } catch (_) {}
+    try { applyRole({ uid: cached.uid, email: cached.profile.email }); } catch (_) {}
+    setNetStatus(navigator.onLine ? 'connecting' : 'offline', true);
+    return true;
+  };
+
+  document.getElementById('net-status-btn')?.addEventListener('click', () => {
+    if (!navigator.onLine) {
+      setNetStatus('offline', false);
+      return;
+    }
+    setNetStatus('connecting', false);
+    try { window.__cloudPush?.(); window.__pushExtras?.(); } catch (_) {}
+    setTimeout(() => {
+      if (navigator.onLine && (auth?.currentUser || __offlineOpened)) setNetStatus('online', true);
+    }, 1500);
+  });
+
+  window.addEventListener('offline', () => {
+    setNetStatus('offline', false);
+  });
+  window.addEventListener('online', () => {
+    setNetStatus('connecting', false);
+    try {
+      if (typeof loadPlatformMetaFromCloud === 'function') loadPlatformMetaFromCloud();
+      window.__cloudPush?.();
+      window.__pushExtras?.();
+      if (auth?.currentUser && !profile) enter(auth.currentUser);
+    } catch (_) {}
+    setTimeout(() => {
+      if (navigator.onLine) setNetStatus('online', true);
+    }, 2000);
+  });
+
+  setNetStatus(navigator.onLine ? 'connecting' : 'offline', true);
+
   if (!window.firebase?.auth || !window.firebase?.firestore) {
-    show('<p class="text-center text-sm font-bold">تعذّر تحميل Firebase. تأكد من الإنترنت ثم أعد فتح الصفحة.</p>');
+    if (!openFromCachedOffline()) {
+      setNetStatus('offline', true);
+      show('<p class="text-center text-sm font-bold">تعذّر تحميل Firebase. تأكد من الإنترنت ثم أعد فتح الصفحة.</p>');
+    }
     return;
   }
   try {
@@ -15233,19 +15788,51 @@ ${body}`;
     db = firebase.firestore();
     loadPlatformMetaFromCloud();
     db.enablePersistence?.({ synchronizeTabs: true })?.catch(() => {});
-    loadingScreen();
+
+    // فتح فوري بدون انتظار إذا كان المستخدم مسجّل سابقاً وغير متصل بالإنترنت
+    if (!navigator.onLine && openFromCachedOffline()) {
+      setNetStatus('offline', true);
+    } else {
+      loadingScreen();
+    }
+
     let signedIn = false;
+    const offlineFallback = setTimeout(() => {
+      if (signedIn) return;
+      if (openFromCachedOffline()) {
+        setNetStatus(navigator.onLine ? 'connecting' : 'offline', true);
+      }
+    }, 3500);
+
     const stuck = setTimeout(() => {
-      show('<h2 class="text-lg font-black text-center">تعذّر تشغيل تسجيل الدخول</h2><p class="text-sm text-center leading-relaxed">فتح البرنامج كملف من الموبايل لا يدعم تسجيل الدخول. افتحه من رابط موقع (https).</p>');
+      if (signedIn || __offlineOpened) return;
+      if (!openFromCachedOffline()) {
+        setNetStatus('offline', true);
+        show('<h2 class="text-lg font-black text-center">تعذّر الاتصال بخادم تسجيل الدخول</h2><p class="text-sm text-center leading-relaxed">تأكد من اتصالك بالإنترنت ثم أعد المحاولة.</p><button onclick="location.reload()" class="w-full py-2.5 rounded-xl bg-brand-600 text-white text-sm font-extrabold">إعادة المحاولة</button>');
+      }
     }, 12000);
+
     auth.onAuthStateChanged(user => {
+      clearTimeout(offlineFallback);
       clearTimeout(stuck);
-      if (user) { signedIn = true; if (!registering) enter(user); }
-      else if (signedIn) location.reload(); // يمسح ما تبقى من صلاحيات على الشاشة
-      else loginScreen();
+      if (user) {
+        signedIn = true;
+        setNetStatus(navigator.onLine ? 'online' : 'offline', true);
+        if (!registering) enter(user);
+      } else if (signedIn) {
+        location.reload(); // يمسح ما تبقى من صلاحيات على الشاشة
+      } else if (!navigator.onLine && openFromCachedOffline()) {
+        setNetStatus('offline', true);
+      } else {
+        setNetStatus(navigator.onLine ? 'online' : 'offline', true);
+        loginScreen();
+      }
     });
   } catch (e) {
-    show(`<p class="text-center text-sm font-bold">${errorText(e)}</p>`);
+    if (!openFromCachedOffline()) {
+      setNetStatus('offline', true);
+      show(`<p class="text-center text-sm font-bold">${errorText(e)}</p>`);
+    }
   }
 })();
 </script>
@@ -15285,15 +15872,24 @@ ${body}`;
         <select id="lec-zip-subject-select" class="w-full px-3 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs font-bold"></select>
         <p id="lec-zip-count-info" class="text-[11px] font-bold text-slate-500"></p>
       </div>
-      <div id="lec-zip-progress-wrap" class="hidden space-y-2 p-3 rounded-2xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700">
-        <div class="flex items-center justify-between gap-2 text-xs font-extrabold">
-          <span id="lec-zip-status" class="text-slate-700 dark:text-slate-200 truncate">جاري التحضير...</span>
-          <span id="lec-zip-pct" class="en-text text-emerald-600 dark:text-emerald-400 shrink-0">0%</span>
+      <div id="lec-zip-progress-wrap" class="hidden space-y-3 p-3.5 rounded-2xl bg-emerald-50/70 dark:bg-emerald-950/25 border border-emerald-200 dark:border-emerald-800/70">
+        <div class="flex items-center justify-between gap-2">
+          <div class="min-w-0">
+            <div id="lec-zip-counter" class="text-sm font-black text-slate-900 dark:text-white">0 من 0 محاضرة</div>
+            <div id="lec-zip-status" class="text-[11px] font-bold text-slate-600 dark:text-slate-300 truncate mt-0.5">جاري التحضير...</div>
+          </div>
+          <div id="lec-zip-pct" class="text-xl font-black en-text text-emerald-600 dark:text-emerald-400 shrink-0">0%</div>
         </div>
-        <div class="w-full h-2.5 rounded-full bg-slate-200 dark:bg-slate-700 overflow-hidden">
-          <div id="lec-zip-bar" class="h-full bg-emerald-600 transition-all duration-150" style="width: 0%;"></div>
+        <div class="w-full h-3 rounded-full bg-white dark:bg-slate-800 border border-emerald-200/70 dark:border-emerald-900/60 overflow-hidden">
+          <div id="lec-zip-bar" class="h-full bg-emerald-600 rounded-full transition-all duration-150" style="width: 0%;"></div>
         </div>
-        <div id="lec-zip-counter" class="text-[11px] font-bold text-slate-500 en-text text-left">0 / 0</div>
+        <div class="flex items-center justify-between gap-2 text-[11px] font-extrabold">
+          <span id="lec-zip-file-meta" class="text-slate-500 dark:text-slate-400 en-text">0.0 MB</span>
+          <div class="flex items-center gap-1.5">
+            <span id="lec-zip-ok-badge" class="px-2 py-0.5 rounded-full bg-emerald-100 dark:bg-emerald-900/50 text-emerald-800 dark:text-emerald-300 en-text">✓ 0</span>
+            <span id="lec-zip-fail-badge" class="hidden px-2 py-0.5 rounded-full bg-rose-100 dark:bg-rose-900/50 text-rose-700 dark:text-rose-300 en-text">✕ 0</span>
+          </div>
+        </div>
       </div>
       <div class="flex items-center gap-2">
         <button type="button" id="lec-zip-start-btn" class="flex-1 py-2.5 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-black inline-flex items-center justify-center gap-1.5 transition active:scale-95">
