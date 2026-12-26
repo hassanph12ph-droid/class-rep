@@ -8311,10 +8311,10 @@
     // =========================================================
     if (!Array.isArray(state.announcements)) state.announcements = [];
 
-    let annSelectedStudentIds = new Set();
-    let annWaQueueSentIds = new Set();
-    let annWaCurrentMessage = '';
-    let annWaCurrentRecipients = [];
+    var annSelectedStudentIds = new Set();
+    var annWaQueueSentIds = new Set();
+    var annWaCurrentMessage = '';
+    var annWaCurrentRecipients = [];
 
     function getAnnouncementRecipients(ann) {
       const students = Array.isArray(state.students) ? state.students : [];
@@ -8332,7 +8332,7 @@
       return students;
     }
 
-    let annSelectedTargetSection = 'ALL';
+    var annSelectedTargetSection = 'ALL';
 
     function normalizeAnnSectionTokens(raw) {
       if (!raw) return [];
