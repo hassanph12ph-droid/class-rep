@@ -12520,20 +12520,24 @@ ${body}`;
 
   function registerScreen(existing, asRep = false) {
     const regUnis = getAllUnis().filter(u => u.active !== false);
-    const opts = (regUnis.length ? regUnis : DEFAULT_UNIS).map(u => `<option value="${u.id}">${u.name}</option>`).join('');
+    const baseUnis = regUnis.length ? regUnis : DEFAULT_UNIS;
+    const opts = baseUnis.map(u => `<option value="${u.id}">${u.name}</option>`).join('')
+      + '<option value="__other__">+ جامعة أخرى (غير موجودة — طلب إضافة)</option>';
     show(`<h2 class="text-lg font-black text-center">${asRep ? 'طلب حساب ممثل شعبة ⭐' : 'حساب طالب جديد'}</h2>
       ${asRep ? '<p class="text-[11px] font-bold text-indigo-700 dark:text-indigo-300 text-center bg-indigo-50 dark:bg-indigo-950/40 rounded-xl p-2">بعد إرسال الطلب سيظهر لك زر مراسلة المدير على واتساب للموافقة على حسابك.</p>' : ''}
       <form id="fb-register" class="space-y-2">
         <input id="fb-name" required maxlength="80" placeholder="الاسم الثلاثي" class="${field}">
-        <input id="fb-phone" required maxlength="20" inputmode="tel" placeholder="رقم الهاتف (واتساب)" class="${field}">
         <select id="fb-uni" class="${field}">${opts}</select>
+        <input id="fb-custom-uni" maxlength="100" placeholder="اكتب اسم الجامعة الجديدة" class="${field} hidden">
         <select id="fb-college" class="${field}"></select>
+        <input id="fb-custom-college" maxlength="100" placeholder="اكتب اسم الكلية الجديدة (مثال: كلية الصيدلة)" class="${field} hidden">
         <select id="fb-stage" class="${field}">${['الأولى', 'الثانية', 'الثالثة', 'الرابعة', 'الخامسة', 'السادسة'].map(s => `<option>المرحلة ${s}</option>`).join('')}</select>
         ${asRep
           ? '<div class="p-2.5 rounded-xl bg-slate-50 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-700 space-y-1.5"><div class="flex items-center justify-between gap-2"><span class="text-[11px] font-extrabold text-slate-600 dark:text-slate-300">الشعب المسؤولة عنها (اختر شعبة أو أكثر):</span><button type="button" id="fb-rep-select-all-sec" class="text-[10px] font-extrabold text-indigo-600 hover:underline">تحديد الكل</button></div><div id="fb-rep-secs-wrap" class="grid grid-cols-2 gap-1.5"></div></div><select id="fb-section" class="hidden"></select>'
           : `<select id="fb-section" required class="${field}"><option value="">اختر الشعبة</option>${['A', 'B', 'C', 'D', 'E', 'F'].map(x => `<option>شعبة ${x}</option>`).join('')}</select>`}
+        <input id="fb-phone" required maxlength="20" inputmode="tel" placeholder="رقم الهاتف (واتساب)" class="${field}">
         <input id="fb-email" type="email" required placeholder="الإيميل" class="${field}" dir="ltr">
-        <input id="fb-pass" type="password" required minlength="6" placeholder="كلمة السر (6 أحرف على الأقل)" class="${field}" dir="ltr">
+        <input id="fb-pass" type="password" required minlength="6" placeholder="رمز الحساب / كلمة السر (6 أحرف على الأقل)" class="${field}" dir="ltr">
         <button id="fb-submit" class="${primary}">${asRep ? 'إرسال طلب الممثل' : 'إنشاء الحساب'}</button>
       </form>
       <button id="fb-to-login" class="${ghost}">${existing?.uid ? 'تسجيل الخروج' : 'لدي حساب / رجوع'}</button>`);
@@ -12544,12 +12548,17 @@ ${body}`;
       $('fb-pass').classList.add('hidden');
       $('fb-submit').textContent = 'حفظ المعلومات';
     }
+    const defaultSecs = ['شعبة A', 'شعبة B', 'شعبة C', 'شعبة D', 'شعبة E', 'شعبة F'];
     const fillSections = () => {
-      const uObj = (regUnis.length ? regUnis : DEFAULT_UNIS).find(u => u.id === $('fb-uni').value) || DEFAULT_UNIS[0];
-      const cObj = (uObj.colleges || []).find(c => c.id === $('fb-college').value);
-      const secList = (cObj && Array.isArray(cObj.sections) && cObj.sections.length)
-        ? cObj.sections
-        : (window.__getCollegeSections ? window.__getCollegeSections(uObj.id, $('fb-college').value) : ['شعبة A', 'شعبة B', 'شعبة C', 'شعبة D', 'شعبة E', 'شعبة F']);
+      const isOther = $('fb-uni').value === '__other__';
+      let secList = defaultSecs;
+      if (!isOther) {
+        const uObj = baseUnis.find(u => u.id === $('fb-uni').value) || DEFAULT_UNIS[0];
+        const cObj = (uObj.colleges || []).find(c => c.id === $('fb-college').value);
+        secList = (cObj && Array.isArray(cObj.sections) && cObj.sections.length)
+          ? cObj.sections
+          : (window.__getCollegeSections ? window.__getCollegeSections(uObj.id, $('fb-college').value) : defaultSecs);
+      }
       if (asRep) {
         const wrap = $('fb-rep-secs-wrap');
         if (wrap) {
@@ -12560,8 +12569,16 @@ ${body}`;
       }
     };
     const fill = () => {
-      const uObj = (regUnis.length ? regUnis : DEFAULT_UNIS).find(u => u.id === $('fb-uni').value) || DEFAULT_UNIS[0];
-      $('fb-college').innerHTML = (uObj.colleges || [{ id: 'col-main', name: 'كلية الصيدلة' }]).map(c => `<option value="${c.id}">${c.name}</option>`).join('');
+      const isOther = $('fb-uni').value === '__other__';
+      $('fb-custom-uni')?.classList.toggle('hidden', !isOther);
+      $('fb-custom-college')?.classList.toggle('hidden', !isOther);
+      $('fb-college')?.classList.toggle('hidden', isOther);
+      if ($('fb-custom-uni')) $('fb-custom-uni').required = isOther;
+      if ($('fb-custom-college')) $('fb-custom-college').required = isOther;
+      if (!isOther) {
+        const uObj = baseUnis.find(u => u.id === $('fb-uni').value) || DEFAULT_UNIS[0];
+        $('fb-college').innerHTML = (uObj.colleges || [{ id: 'col-main', name: 'كلية الصيدلة' }]).map(c => `<option value="${c.id}">${c.name}</option>`).join('');
+      }
       fillSections();
     };
     $('fb-rep-select-all-sec')?.addEventListener('click', () => {
@@ -12575,19 +12592,34 @@ ${body}`;
     $('fb-to-login').onclick = existing?.uid ? () => auth.signOut() : loginScreen;
     $('fb-register').onsubmit = async ev => {
       ev.preventDefault();
-      const v = id => $(id).value.trim();
-      const uni = (regUnis.length ? regUnis : DEFAULT_UNIS).find(u => u.id === v('fb-uni')) || DEFAULT_UNIS[0];
+      const v = id => $(id)?.value?.trim() || '';
+      const isOther = v('fb-uni') === '__other__';
+      let uniId, uniName, collegeId, collegeName;
+      if (isOther) {
+        uniName = v('fb-custom-uni');
+        collegeName = v('fb-custom-college');
+        if (!uniName || !collegeName) return showToast('اكتب اسم الجامعة والكلية الجديدة', 'error');
+        uniId = 'uni-req-' + Date.now();
+        collegeId = 'col-main';
+      } else {
+        const uni = baseUnis.find(u => u.id === v('fb-uni')) || DEFAULT_UNIS[0];
+        uniId = uni.id;
+        uniName = uni.name;
+        collegeId = v('fb-college');
+        collegeName = (uni.colleges.find(c => c.id === collegeId) || {}).name || 'كلية الصيدلة';
+      }
       const chosenSecs = asRep
         ? Array.from(document.querySelectorAll('input[name="fb-rep-sec"]:checked')).map(cb => cb.value)
         : [v('fb-section')];
       if (asRep && !chosenSecs.length) return showToast('اختر شعبة واحدة على الأقل', 'error');
       const data = {
         name: v('fb-name'), phone: v('fb-phone'), email: v('fb-email').toLowerCase(),
-        uniId: uni.id, uniName: uni.name,
-        collegeId: v('fb-college'), collegeName: (uni.colleges.find(c => c.id === v('fb-college')) || {}).name || 'كلية الصيدلة',
+        uniId, uniName,
+        collegeId, collegeName,
         stage: v('fb-stage'),
         section: chosenSecs[0] || 'شعبة A',
         sections: chosenSecs,
+        requestedNewUni: isOther,
         role: 'student',
         requestedRole: asRep ? 'rep' : 'student',
         status: 'pending'
@@ -12743,34 +12775,71 @@ ${body}`;
         box.appendChild(stCard);
       }
 
-      // زر تغيير اسم الشعبة للممثل/المدير (يحفظ التسمية المخصصة بدل حرف A فقط)
-      const renCard = document.createElement('div');
-      renCard.className = 'mt-3 p-3 rounded-2xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700 space-y-2';
+      // قائمة ثلاث نقاط أنيقة لتغيير اسم الشعبة (بدون إظهار مربع إدخال يأخذ مساحة الشاشة)
       const curLabel = window.__customSectionName || profile.section || 'شعبة A';
-      renCard.innerHTML = `
-        <div class="flex items-center justify-between gap-2 text-xs">
-          <span class="font-extrabold text-slate-700 dark:text-slate-200">اسم الشعبة الظاهر:</span>
-          <span class="px-2 py-0.5 rounded-full bg-brand-100 dark:bg-brand-900/40 text-brand-700 dark:text-brand-300 font-black">${escH(curLabel)}</span>
-        </div>
-        <div class="flex items-center gap-2">
-          <input type="text" id="rep-sec-rename-inp" value="${escH(curLabel)}" maxlength="40" placeholder="مثال: شعبة الصباحي 1" class="flex-1 px-3 py-1.5 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-xs font-bold" />
-          <button type="button" id="rep-sec-rename-save" class="px-3 py-1.5 rounded-xl bg-brand-600 hover:bg-brand-700 text-white text-xs font-extrabold shrink-0">حفظ الاسم</button>
+      const menuRow = document.createElement('div');
+      menuRow.className = 'relative flex items-center justify-between gap-2 px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700';
+      menuRow.innerHTML = `
+        <span class="text-xs font-extrabold text-slate-700 dark:text-slate-200 truncate">الشعبة: <span id="rep-sec-label-txt" class="text-brand-700 dark:text-brand-300 font-black">${escH(curLabel)}</span></span>
+        <button type="button" id="rep-sec-menu-btn" aria-label="خيارات الشعبة" class="w-8 h-8 rounded-lg hover:bg-slate-200/70 dark:hover:bg-slate-700 flex items-center justify-center text-slate-600 dark:text-slate-300 transition">
+          <i data-lucide="more-vertical" class="w-4 h-4"></i>
+        </button>
+        <div id="rep-sec-menu-pop" class="hidden absolute left-2 top-11 z-40 w-44 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 shadow-xl p-1">
+          <button type="button" id="rep-sec-open-rename" class="w-full text-right px-3 py-2 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 text-xs font-extrabold text-slate-700 dark:text-slate-200 flex items-center gap-2">
+            <i data-lucide="pencil" class="w-3.5 h-3.5 text-brand-600"></i>
+            <span>تعديل اسم الشعبة</span>
+          </button>
         </div>`;
-      box.appendChild(renCard);
-      renCard.querySelector('#rep-sec-rename-save')?.addEventListener('click', async () => {
-        const newName = (renCard.querySelector('#rep-sec-rename-inp')?.value || '').trim();
-        if (!newName) return showToast('اكتب اسم الشعبة أولاً', 'error');
-        try {
-          // Save inside the batch's shared data so students in this section see it live without changing the batch key
-          await db.collection('batches').doc(myBatch()).collection('data').doc('sectionName').set({ label: newName, updatedAt: Date.now() });
-          window.__customSectionName = newName;
-          const sub = $('header-uni-subtitle');
-          if (sub) sub.textContent = `${profile.uniName} • ${profile.collegeName} • ${newName}`;
-          addAccountButtons(staff);
-          showToast(`تم تغيير اسم الشعبة إلى «${newName}» ✓`);
-        } catch (err) {
-          showToast(errorText(err), 'error');
+      box.appendChild(menuRow);
+      if (window.lucide) lucide.createIcons();
+
+      const pop = menuRow.querySelector('#rep-sec-menu-pop');
+      menuRow.querySelector('#rep-sec-menu-btn')?.addEventListener('click', (ev) => {
+        ev.stopPropagation();
+        pop?.classList.toggle('hidden');
+      });
+      document.addEventListener('click', () => pop?.classList.add('hidden'), { once: false });
+
+      menuRow.querySelector('#rep-sec-open-rename')?.addEventListener('click', () => {
+        pop?.classList.add('hidden');
+        let modal = document.getElementById('rep-sec-rename-modal');
+        if (!modal) {
+          modal = document.createElement('div');
+          modal.id = 'rep-sec-rename-modal';
+          modal.className = 'fixed inset-0 z-[220] bg-slate-950/60 backdrop-blur-sm flex items-center justify-center p-4';
+          modal.dir = 'rtl';
+          modal.innerHTML = `<form id="rep-sec-rename-form" class="w-full max-w-xs bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-700 p-5 space-y-3 shadow-2xl">
+            <div class="text-sm font-black text-slate-900 dark:text-white">تعديل اسم الشعبة</div>
+            <input id="rep-sec-rename-inp" type="text" required maxlength="40" placeholder="مثال: شعبة الصباحي 1" class="w-full px-3 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm font-bold" />
+            <div class="flex gap-2">
+              <button type="submit" class="flex-1 py-2 rounded-xl bg-brand-600 hover:bg-brand-700 text-white text-xs font-extrabold">حفظ الاسم</button>
+              <button type="button" id="rep-sec-rename-cancel" class="px-4 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 text-xs font-bold">إلغاء</button>
+            </div>
+          </form>`;
+          document.body.appendChild(modal);
+          modal.querySelector('#rep-sec-rename-cancel').onclick = () => modal.classList.add('hidden');
+          modal.onclick = (ev) => { if (ev.target === modal) modal.classList.add('hidden'); };
+          modal.querySelector('#rep-sec-rename-form').onsubmit = async (ev) => {
+            ev.preventDefault();
+            const newName = (modal.querySelector('#rep-sec-rename-inp')?.value || '').trim();
+            if (!newName) return showToast('اكتب اسم الشعبة أولاً', 'error');
+            try {
+              await db.collection('batches').doc(myBatch()).collection('data').doc('sectionName').set({ label: newName, updatedAt: Date.now() });
+              window.__customSectionName = newName;
+              const sub = $('header-uni-subtitle');
+              if (sub) sub.textContent = `${profile.uniName} • ${profile.collegeName} • ${newName}`;
+              const lbl = $('rep-sec-label-txt');
+              if (lbl) lbl.textContent = newName;
+              modal.classList.add('hidden');
+              showToast(`تم تغيير اسم الشعبة إلى «${newName}» ✓`);
+            } catch (err) {
+              showToast(errorText(err), 'error');
+            }
+          };
         }
+        const inp = modal.querySelector('#rep-sec-rename-inp');
+        if (inp) { inp.value = window.__customSectionName || profile.section || 'شعبة A'; setTimeout(() => inp.focus(), 60); }
+        modal.classList.remove('hidden');
       });
     }
   }
@@ -14611,7 +14680,10 @@ ${body}`;
   function startSync(staff) {
     stopSync.forEach(f => f());
     const synced = {}, ready = {};
-    const col = db.collection('batches').doc(`${profile.uniId}__${profile.collegeId}__${profile.stage}__${profile.section || ''}`).collection('data');
+    const stagePrefix = `${profile.uniId}__${profile.collegeId}__${profile.stage}`;
+    const col = db.collection('batches').doc(`${stagePrefix}__${profile.section || ''}`).collection('data');
+    const sharedLecCol = db.collection('batches').doc(`${stagePrefix}__ALL`).collection('data');
+    const docColFor = key => (key === 'lectures' ? sharedLecCol : col);
     const fail = e => { console.error(e); showToast(errorText(e), 'error'); };
     const unpublished = l => l.isPdfSession && !l.pdfUrl;
     const outgoing = key => {
@@ -14631,7 +14703,7 @@ ${body}`;
         if (json === synced[key]) return;
         const before = synced[key];
         synced[key] = json;
-        col.doc(key).set({ json }).catch(e => { synced[key] = before; fail(e); });
+        docColFor(key).doc(key).set({ json }).catch(e => { synced[key] = before; fail(e); });
       });
     };
     // Coalesce rapid back-to-back snapshot updates into 1 smooth animation frame render
@@ -14660,15 +14732,38 @@ ${body}`;
     };
     stopSync = [];
     SHARED.forEach(key => {
+      const targetCol = docColFor(key);
+      if (key === 'lectures') {
+        let triedLegacy = false;
+        stopSync.push(targetCol.doc('lectures').onSnapshot(async snap => {
+          if (!snap.exists && !snap.metadata?.fromCache && !triedLegacy) {
+            triedLegacy = true;
+            // تلقائي: جلب المحاضرات القديمة المحفوظة تحت أي شعبة بنفس المرحلة ودمجها للجميع
+            const legacySecs = [...new Set([profile.section || '', 'شعبة A', 'شعبة B', 'شعبة A,B', 'A', 'B', ''])];
+            for (const ls of legacySecs) {
+              try {
+                const lSnap = await db.collection('batches').doc(`${stagePrefix}__${ls}`).collection('data').doc('lectures').get();
+                if (lSnap.exists && lSnap.data()?.json && lSnap.data().json !== '[]') {
+                  applySnap('lectures', lSnap);
+                  if (staff) targetCol.doc('lectures').set({ json: lSnap.data().json }).catch(() => {});
+                  return;
+                }
+              } catch (_) {}
+            }
+          }
+          applySnap('lectures', snap);
+        }, fail));
+        return;
+      }
       if (SHARED_REALTIME.has(key)) {
-        stopSync.push(col.doc(key).onSnapshot(snap => applySnap(key, snap), fail));
+        stopSync.push(targetCol.doc(key).onSnapshot(snap => applySnap(key, snap), fail));
       } else {
         // Static/rarely-changed collections: fetch once with 15-min cache to cut Firestore reads
         const cacheKey = `ph_static_ts_${myBatch()}_${key}`;
         let fresh = false;
         try { fresh = (Date.now() - Number(sessionStorage.getItem(cacheKey) || 0)) < 15 * 60 * 1000; } catch (_) {}
         if (fresh && state[key] !== undefined) { ready[key] = true; return; }
-        col.doc(key).get().then(snap => {
+        targetCol.doc(key).get().then(snap => {
           applySnap(key, snap);
           try { sessionStorage.setItem(cacheKey, String(Date.now())); } catch (_) {}
         }).catch(fail);
