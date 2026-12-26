@@ -12695,10 +12695,22 @@ ${body}`;
     // لوحة الإدارة العليا لحساب صاحب الموقع فقط
     window.__isOwner = profile.role === 'admin' && user.email === 'hassanph12ph@gmail.com';
     window.__currentUserRole = profile.role || 'student';
-    window.__currentUserSection = profile.section || '';
-    window.__currentUserSections = (Array.isArray(profile.sections) && profile.sections.length)
-      ? profile.sections.slice()
+    const _splitSecs = (raw) => {
+      const s = String(raw || '').trim();
+      if (!s) return [];
+      const cleaned = s.replace(/^شعبة\s*/i, '').trim();
+      if (/^[A-Za-z](\s*[,،&+/]\s*[A-Za-z])+$/.test(cleaned)) {
+        return cleaned.split(/\s*[,،&+/]\s*/).map(t => 'شعبة ' + t.trim().toUpperCase());
+      }
+      if (/^[A-Za-z]$/.test(cleaned)) return ['شعبة ' + cleaned.toUpperCase()];
+      return [s];
+    };
+    const _rawSecList = (Array.isArray(profile.sections) && profile.sections.length)
+      ? profile.sections
       : (profile.section ? [profile.section] : []);
+    const _normSecs = [...new Set(_rawSecList.flatMap(_splitSecs))];
+    window.__currentUserSections = _normSecs.length ? _normSecs : ['شعبة A'];
+    window.__currentUserSection = window.__currentUserSections[0];
     isAdminUnlocked = staff;
     $('admin-lock')?.classList.toggle('hidden', staff);
     $('admin-panel-content')?.classList.toggle('hidden', !staff);
@@ -12780,7 +12792,10 @@ ${body}`;
       const menuRow = document.createElement('div');
       menuRow.className = 'relative flex items-center justify-between gap-2 px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700';
       menuRow.innerHTML = `
-        <span class="text-xs font-extrabold text-slate-700 dark:text-slate-200 truncate">الشعبة: <span id="rep-sec-label-txt" class="text-brand-700 dark:text-brand-300 font-black">${escH(curLabel)}</span></span>
+        <div class="flex items-center gap-1.5 min-w-0 flex-wrap">
+          <span class="text-[11px] font-extrabold text-slate-600 dark:text-slate-300">الشعب:</span>
+          <span id="rep-sec-label-txt" class="inline-flex items-center gap-1 flex-wrap">${(Array.isArray(window.__currentUserSections) && window.__currentUserSections.length ? window.__currentUserSections : [curLabel]).map(s => `<span class="px-2 py-0.5 rounded-full bg-brand-100 dark:bg-brand-900/40 text-brand-700 dark:text-brand-300 text-[10px] font-black">${escH(s)}</span>`).join('')}</span>
+        </div>
         <button type="button" id="rep-sec-menu-btn" aria-label="خيارات الشعبة" class="w-8 h-8 rounded-lg hover:bg-slate-200/70 dark:hover:bg-slate-700 flex items-center justify-center text-slate-600 dark:text-slate-300 transition">
           <i data-lucide="more-vertical" class="w-4 h-4"></i>
         </button>
@@ -14703,7 +14718,15 @@ ${body}`;
         if (json === synced[key]) return;
         const before = synced[key];
         synced[key] = json;
-        docColFor(key).doc(key).set({ json }).catch(e => { synced[key] = before; fail(e); });
+        if (key === 'lectures') {
+          sharedLecCol.doc('lectures').set({ json }).catch(e => console.warn('shared lectures write:', e?.code || e?.message));
+          const mirrorSecs = [...new Set([...(window.__currentUserSections || []), profile.section || ''].filter(Boolean))];
+          mirrorSecs.forEach(ms => {
+            db.collection('batches').doc(`${stagePrefix}__${ms}`).collection('data').doc('lectures').set({ json }).catch(() => {});
+          });
+        } else {
+          docColFor(key).doc(key).set({ json }).catch(e => { synced[key] = before; fail(e); });
+        }
       });
     };
     // Coalesce rapid back-to-back snapshot updates into 1 smooth animation frame render
@@ -14739,7 +14762,12 @@ ${body}`;
           if (!snap.exists && !snap.metadata?.fromCache && !triedLegacy) {
             triedLegacy = true;
             // تلقائي: جلب المحاضرات القديمة المحفوظة تحت أي شعبة بنفس المرحلة ودمجها للجميع
-            const legacySecs = [...new Set([profile.section || '', 'شعبة A', 'شعبة B', 'شعبة A,B', 'A', 'B', ''])];
+            const legacySecs = [...new Set([
+              profile.section || '',
+              ...(window.__currentUserSections || []),
+              window.__customSectionName || '',
+              'شعبة A', 'شعبة B', 'شعبة A,B', 'شعبة A,b', 'A,B', 'A,b', 'A', 'B', ''
+            ])];
             for (const ls of legacySecs) {
               try {
                 const lSnap = await db.collection('batches').doc(`${stagePrefix}__${ls}`).collection('data').doc('lectures').get();
