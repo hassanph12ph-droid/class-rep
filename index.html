@@ -3926,6 +3926,41 @@
       ];
     }
     let annotations = safeLoad(ANNOTATIONS_KEY, {});
+    // الرسومات تنخزن بـ IndexedDB لأن مساحة localStorage صغيرة
+    const kvDb = () => new Promise((res, rej) => {
+      const open = indexedDB.open('ph_kv_v1', 1);
+      open.onupgradeneeded = () => open.result.createObjectStore('kv');
+      open.onsuccess = () => res(open.result);
+      open.onerror = () => rej(open.error);
+    });
+    const kvRun = async (mode, run) => {
+      const dbi = await kvDb();
+      return new Promise((res, rej) => {
+        const tx = dbi.transaction('kv', mode);
+        const req = run(tx.objectStore('kv'));
+        tx.oncomplete = () => { dbi.close(); res(req.result); };
+        tx.onerror = tx.onabort = () => { dbi.close(); rej(tx.error); };
+      });
+    };
+    window.__kv = { get: k => kvRun('readonly', s => s.get(k)), set: (k, v) => kvRun('readwrite', s => s.put(v, k)) };
+    const newer = (into, from) => Object.keys(from || {}).forEach(id => {
+      if (!into[id] || Number(from[id]?.updatedAt || 0) > Number(into[id]?.updatedAt || 0)) into[id] = from[id];
+    });
+    // نقل القديم مرة وحدة: ما ينمسح من localStorage إلا بعد ما ينحفظ بالمكان الجديد
+    window.__annReady = (async () => {
+      newer(annotations, await window.__kv.get(ANNOTATIONS_KEY));
+      if (localStorage.getItem(ANNOTATIONS_KEY) !== null) {
+        await window.__kv.set(ANNOTATIONS_KEY, annotations);
+        localStorage.removeItem(ANNOTATIONS_KEY);
+      }
+      for (const k of Object.keys(localStorage).filter(x => x.startsWith('ph_user_ann_v1_'))) {
+        const old = JSON.parse(localStorage.getItem(k) || '{}');
+        newer(old, await window.__kv.get(k));
+        await window.__kv.set(k, old);
+        localStorage.removeItem(k);
+      }
+    })().catch(e => console.warn('annotation move', e));
+    navigator.storage?.persist?.().catch(() => {});
     let isAdminUnlocked = false;
     let activeGroupFilter = 'ALL';
 
@@ -4033,6 +4068,7 @@
     // RENDER: DASHBOARD, LECTURES, SCHEDULE, POLLS, ADMIN
     // =========================================================
     function renderAll() {
+      if (window.__liveSections && Array.isArray(state.sections)) state.sections = window.__liveSections(state.sections);
       const bannerEl = document.getElementById('urgent-banner');
       const urgentTextEl = document.getElementById('urgent-text');
       const cleanUrgent = (state.urgentText || '').trim();
@@ -4096,7 +4132,8 @@
         return entry && ((entry.sideNotes && entry.sideNotes.trim().length > 0) || Object.keys(entry.pages || {}).length > 0);
       });
 
-      const secsArr = Array.isArray(state.sections) ? state.sections : [];
+      if (window.__liveSections && Array.isArray(state.sections)) state.sections = window.__liveSections(state.sections);
+      const secsArr = window.__stageCounts ? window.__mergeSections(state.sections) : (Array.isArray(state.sections) ? state.sections : []);
       const totalStageStudents = secsArr.reduce((sum, s) => sum + (Math.max(0, parseInt(s.count, 10) || 0)), 0);
 
       document.getElementById('dashboard-stats').innerHTML = `
@@ -4126,7 +4163,7 @@
         const bodyEl = document.getElementById('stage-students-body');
         const subEl = document.getElementById('stage-students-subtitle');
         if (!modal || !bodyEl) return;
-        const list = Array.isArray(state.sections) ? state.sections : [];
+        const list = window.__stageCounts ? window.__mergeSections(state.sections) : (Array.isArray(state.sections) ? state.sections : []);
         const grand = list.reduce((sum, s) => sum + (Math.max(0, parseInt(s.count, 10) || 0)), 0);
         if (subEl) subEl.textContent = `المجموع الكلي: ${grand} طالب في ${list.length} شعب`;
         bodyEl.innerHTML = list.length ? list.map(s => {
@@ -5390,6 +5427,7 @@
       if (!name) return;
       if (!Array.isArray(state.sections)) state.sections = [];
       state.sections.push({ id: 'sec-' + Date.now(), name, count });
+      window.__restoreSection?.(name);
       saveState();
       e.target.reset();
       renderAdminPanel();
@@ -6148,6 +6186,7 @@
     }
 
     function renderAdminPanel() {
+      if (window.__liveSections && Array.isArray(state.sections)) state.sections = window.__liveSections(state.sections);
       document.getElementById('admin-urgent-input').value = state.urgentText;
 
       // Lectures Manage List (with Search, Subject, Doctor, Type, Date, Sort + 3-dots menu)
@@ -6402,10 +6441,7 @@
             x.onclick = e => {
               e.stopPropagation();
               if ((prompt(`للتأكيد اكتب اسم الشعبة بالضبط: ${sec.name}`) || '').trim() !== sec.name) return showToast('لم يتم الحذف', 'error');
-              state.sections = state.sections.filter(v => v.id !== sec.id);
-              saveState();
-              renderAdminPanel();
-              showToast('تم حذف الشعبة من القائمة');
+              window.__deleteMySection(sec.name);
             };
             pill.appendChild(x);
           });
@@ -6434,10 +6470,8 @@
         });
         secList.querySelectorAll('[data-del-sec]').forEach(btn => {
           btn.addEventListener('click', () => {
-            state.sections = state.sections.filter(x => x.id !== btn.dataset.delSec);
-            saveState();
-            renderAdminPanel();
-            showToast('تم حذف الشعبة');
+            const sec = state.sections.find(x => x.id === btn.dataset.delSec);
+            if (sec && confirm(`حذف ${sec.name} من كل مراحل هاي الكلية؟`)) window.__deleteMySection(sec.name);
           });
         });
       }
@@ -7132,15 +7166,19 @@
     function saveAnnotationsToStorage(targetLecId) {
       const lid = targetLecId || ((typeof currentLecture !== 'undefined' && currentLecture) ? currentLecture.id : null);
       if (lid && annotations[lid]) annotations[lid].updatedAt = Date.now();
-      const ok = saveStateSafe(ANNOTATIONS_KEY, annotations);
-      if (window.__userUid) {
-        try { localStorage.setItem('ph_user_ann_v1_' + window.__userUid, JSON.stringify(annotations)); } catch (_) {}
-      }
+      const saved = window.__annReady
+        .then(() => window.__kv.set(ANNOTATIONS_KEY, annotations))
+        .then(async () => {
+          localStorage.removeItem(ANNOTATIONS_KEY);
+          if (window.__userUid) await window.__kv.set('ph_user_ann_v1_' + window.__userUid, annotations);
+          return true;
+        })
+        .catch(() => saveStateSafe(ANNOTATIONS_KEY, annotations));
       if (lid && annotations[lid] && typeof window.__scheduleUserAnnotationSync === 'function') {
         window.__scheduleUserAnnotationSync(lid);
       }
       const status = document.getElementById('studio-save-status');
-      if (status) {
+      if (status) saved.then(ok => {
         if (ok) {
           status.innerHTML = window.__userUid
             ? `<i data-lucide="cloud-check" class="w-3 h-3 text-emerald-600"></i> محفوظ بحسابك`
@@ -7148,9 +7186,9 @@
         } else {
           status.innerHTML = `<i data-lucide="alert-circle" class="w-3 h-3 text-amber-500"></i> غير محفوظ`;
         }
-      }
-      if (window.lucide) lucide.createIcons();
-      return ok;
+        if (window.lucide) lucide.createIcons();
+      });
+      return true;
     }
 
     function setStageDimensions(w, h) {
@@ -14164,7 +14202,28 @@ ${body}`;
       const saLockCard = document.getElementById('sa-lock-card');
       const saContent = document.getElementById('sa-content');
 
-      function openSuperAdmin() {
+      window.__repKey = r => [r.uniName || r.uniId, r.college || r.collegeName,
+String(['الأولى','الثانية','الثالثة','الرابعة','الخامسة','السادسة'].findIndex(x => String(r.stage || '').includes(x)) + 1),
+[].concat(r.sections?.length ? r.sections : r.section || '').slice().sort().join('، ')].map(x => String(x || '')).join('|');
+async function syncReps() {
+const fdb = window.__fbDb;
+if (!fdb) return;
+const snap = await fdb.collection('users').where('role', '==', 'rep').get();
+const live = snap.docs.map(d => ({ uid: d.id, ...d.data() })).filter(u => u.status !== 'rejected');
+const ids = new Set(live.map(u => u.uid));
+const old = meta.reps || [];
+const merged = live.map(u => {
+const prev = old.find(r => r.firebaseUid === u.uid || (u.email && r.email === u.email)) || {};
+return { ...prev, id: prev.id || u.uid, firebaseUid: u.uid, name: u.name || prev.name, email: u.email || '', phone: u.phone || prev.phone || '',
+uniId: u.uniId, college: u.collegeName || prev.college, collegeId: u.collegeId, stage: u.stage,
+sections: u.sections?.length ? u.sections : [u.section].filter(Boolean), section: u.section };
+});
+const keep = old.filter(r => !ids.has(r.firebaseUid) && (!r.firebaseUid || snap.metadata.fromCache));
+meta.reps = [...merged, ...keep];
+saveMeta();
+renderSuperAdmin();
+}
+function openSuperAdmin() {
         if (!saScreen || !window.__isOwner) return;
         saUnlocked = true;
         saScreen.classList.remove('hidden');
@@ -14177,6 +14236,7 @@ ${body}`;
           if (saContent) saContent.style.display = 'block';
           window.__refreshCloudStats?.().finally(() => renderSuperAdmin());
           window.__loadSaRequests?.(true);
+        syncReps().catch(e => showToast('تعذّر تحميل الممثلين: ' + (e.code || e.message), 'error'));
           renderSuperAdmin();
         } else {
           saLockCard?.classList.remove('hidden');
@@ -14413,10 +14473,16 @@ ${u.name}`);
         // Reps list (shows assigned sections as badges)
         const repsList = document.getElementById('sa-reps-list');
         if (repsList) {
-          repsList.innerHTML = meta.reps.length ? meta.reps.map(r => {
+          let lastGroup = '';
+const uniName = id => meta.universities.find(x => x.id === id)?.name || id || '';
+const sortedReps = meta.reps.map(r => ({ r, k: window.__repKey({ ...r, uniName: uniName(r.uniId) }) })).sort((a, b) => a.k.localeCompare(b.k, 'ar')).map(x => x.r);
+repsList.innerHTML = sortedReps.length ? sortedReps.map(r => {
+const group = `${uniName(r.uniId)} • ${r.college || ''} • ${r.stage || ''}`;
+const head = group === lastGroup ? '' : `<div class="pt-2 text-xs font-black text-indigo-600">${esc(group)}</div>`;
+lastGroup = group;
             const u = meta.universities.find(x => x.id === r.uniId);
             const secs = Array.isArray(r.sections) && r.sections.length ? r.sections : (r.section ? [r.section] : ['شعبة A']);
-            return `
+            return `${head}
               <div class="bg-white dark:bg-slate-900 p-3.5 rounded-2xl border border-slate-200 dark:border-slate-800 space-y-2">
                 <div class="flex items-start justify-between gap-2">
                   <div class="min-w-0">
@@ -15121,10 +15187,98 @@ ${u.name}`);
     loadSeen();
     startSync(staff);
     startExtras(staff, user.uid);
+    loadStageCounts(staff).catch(e => console.warn('stage counts', e));
     if (staff) { loadSaRequests(true); startMeetingListener(); }
   }
 
-  // وضع الطالب: يخفي كل صلاحيات الممثل مؤقتاً
+  // عدد طلاب المرحلة: الممثل/المدير يحسبه من الحسابات المقبولة ويحفظه، والطالب يقرأ المحفوظ
+const secName = s => String(s || 'بدون شعبة').trim().replace(/[a-z]$/, c => c.toUpperCase());
+// يعرض كل الشعب (حتى الفارغة) ويدمج المكرر مثل b و B
+window.__mergeSections = base => {
+const m = new Map((Array.isArray(base) ? base : []).map(s => [secName(s.name), 0]));
+(window.__stageCounts || []).forEach(s => m.set(secName(s.name), (m.get(secName(s.name)) || 0) + s.count));
+return window.__liveSections([...m.keys()].sort().map(name => ({ name, count: m.get(name) })));
+};
+// الشعب المحذوفة تخص الكلية كلها (كل مراحلها) ولا تأثر على باقي الكليات
+const myCollegeMeta = () => {
+try { return JSON.parse(localStorage.getItem(META_KEY)).universities.find(u => u.id === profile.uniId).colleges.find(c => c.id === profile.collegeId); } catch (_) { return null; }
+};
+window.__liveSections = list => {
+const gone = new Set((profile && myCollegeMeta()?.removedSections) || []);
+const seen = new Map();
+list.forEach(s => {
+if (gone.has(s.name)) return;
+const name = secName(s.name);
+if (gone.has(name)) return;
+if (!seen.has(name) || s.name === name) seen.set(name, { ...s, name });
+});
+return [...seen.values()];
+};
+window.__deleteCollegeSection = async (uniId, colId, name) => {
+const ref = db.collection('config').doc('platform_meta');
+const data = (await ref.get({ source: 'server' })).data();
+const c = data?.universities?.find(u => u.id === uniId)?.colleges?.find(x => x.id === colId);
+if (!c) throw new Error('ما لكيت الكلية');
+const users = (await db.collection('users').where('uniId', '==', uniId).where('collegeId', '==', colId).get({ source: 'server' })).docs;
+const used = users.filter(d => { const u = d.data(); return u.status !== 'rejected' && [u.section].concat(u.sections || []).includes(name); }).length;
+if (used) throw new Error(`لا يمكن الحذف: بيها ${used} حساب بهاي الكلية. انقلهم أولاً.`);
+const drop = a => a.filter(x => x !== name);
+if (c.sections) {
+if (!drop(c.sections).length) throw new Error('لازم تبقى شعبة وحدة على الأقل');
+c.sections = drop(c.sections);
+c.sectionsCount = c.sections.length;
+}
+Object.keys(c.stageSections || {}).forEach(k => { c.stageSections[k] = drop(c.stageSections[k]); });
+c.removedSections = [...new Set([...(c.removedSections || []), name])];
+await ref.set(data);
+const local = JSON.parse(localStorage.getItem(META_KEY) || '{}');
+local.universities = data.universities;
+localStorage.setItem(META_KEY, JSON.stringify(local));
+alert('تم حذف ' + name + ' من كل مراحل الكلية');
+location.reload();
+};
+window.__deleteMySection = name => window.__deleteCollegeSection(profile.uniId, profile.collegeId, name).catch(e => alert(e.message || e.code));
+window.__restoreSection = async name => {
+if (profile.role !== 'admin') return;
+const ref = db.collection('config').doc('platform_meta');
+const data = (await ref.get({ source: 'server' })).data();
+const c = data?.universities?.find(u => u.id === profile.uniId)?.colleges?.find(x => x.id === profile.collegeId);
+if (!c?.removedSections?.includes(name)) return;
+c.removedSections = c.removedSections.filter(x => x !== name);
+c.sections = [...new Set([...(c.sections || []), name])];
+c.sectionsCount = c.sections.length;
+await ref.set(data);
+const local = JSON.parse(localStorage.getItem(META_KEY) || '{}');
+local.universities = data.universities;
+localStorage.setItem(META_KEY, JSON.stringify(local));
+location.reload();
+};
+async function loadStageCounts(staff) {
+const { uniId, collegeId, stage } = profile;
+const key = `${uniId}__${collegeId}__${stage}`;
+const cacheKey = 'ph_stage_counts_' + key;
+const show = list => { window.__stageCounts = list; renderAll(); };
+window.__stageCounts = null;
+try { const c = JSON.parse(localStorage.getItem(cacheKey)); if (c) show(c); } catch (_) {}
+const stats = db.collection('stage_stats').doc(key);
+let list;
+if (staff) {
+const snap = await db.collection('users').where('uniId', '==', uniId).where('collegeId', '==', collegeId).where('stage', '==', stage).get();
+if (snap.metadata.fromCache) return;
+const counts = {};
+snap.docs.map(d => d.data()).filter(u => u.status === 'approved' && (u.role || 'student') === 'student')
+.forEach(u => { const s = secName(u.section); counts[s] = (counts[s] || 0) + 1; });
+list = Object.keys(counts).sort().map(name => ({ name, count: counts[name] }));
+stats.set({ sections: list, updatedAt: Date.now() }).catch(e => console.warn(e));
+} else {
+list = (await stats.get()).data()?.sections;
+}
+if (!list) return;
+try { localStorage.setItem(cacheKey, JSON.stringify(list)); } catch (_) {}
+show(list);
+}
+
+// وضع الطالب: يخفي كل صلاحيات الممثل مؤقتاً
   window.__setPreview = on => {
     if (!profile) return;
     const staff = !on && (profile.role === 'rep' || profile.role === 'admin');
@@ -15394,7 +15548,7 @@ ${u.name}`);
     box.id = 'fb-account-box';
     box.className = 'space-y-2 my-3';
     box.innerHTML = `${staff ? `<button id="fb-members" class="${primary}">طلبات التسجيل والأعضاء</button>` : ''}
-      <button id="fb-logout" class="w-full py-2.5 rounded-xl bg-rose-600 text-white text-sm font-extrabold">تسجيل الخروج من الحساب</button><p class="text-center text-[11px] text-slate-500">الإصدار 40</p>`;
+      <button id="fb-logout" class="w-full py-2.5 rounded-xl bg-rose-600 text-white text-sm font-extrabold">تسجيل الخروج من الحساب</button><p class="text-center text-[11px] text-slate-500">الإصدار 47</p>`;
     // الممثل يرى لوحة التحكم بدل صفحة الحساب
     $(staff ? 'view-admin' : 'view-account')?.prepend(box);
     if (window.__isOwner) {
@@ -17261,10 +17415,12 @@ function enterUniversityAsAdmin(uniId, uniName, collegeId, collegeName, stage, s
           return !curStg || !u.stage || normStage(u.stage) === curStg;
         });
 
-      const pending = scopeUsers.filter(u => u.status === 'pending' && u.role === 'student');
+      // المدير يشوف كل الطلبات من كل الكليات، والممثل طلبات شعبه
+const pending = snap.docs.map(d => ({ uid: d.id, ...d.data() })).filter(window.__isJoinRequest);
       const approvedUsers = scopeUsers.filter(u => u.status === 'approved');
-      const reps = approvedUsers.filter(u => u.role === 'rep');
-      const students = approvedUsers.filter(u => u.role === 'student');
+      const reps = (isAdminRole ? snap.docs.map(d => ({ uid: d.id, ...d.data() })).filter(u => u.status === 'approved') : approvedUsers)
+.filter(u => u.role === 'rep').sort((a, b) => window.__repKey(a).localeCompare(window.__repKey(b), 'ar'));
+      const students = approvedUsers.filter(u => (u.role || 'student') === 'student');
 
       const tileBadge = document.getElementById('adm-batch-pending-badge');
       if (tileBadge) {
@@ -17280,18 +17436,19 @@ function enterUniversityAsAdmin(uniId, uniName, collegeId, collegeName, stage, s
             <div class="flex items-center justify-between gap-2 p-2.5 rounded-xl bg-white dark:bg-slate-900 border border-amber-200 dark:border-amber-800">
               <div class="min-w-0">
                 <div class="font-extrabold text-xs text-slate-900 dark:text-white truncate">${escH(u.name || 'طالب جديد')}</div>
-                <div class="text-[10px] font-bold text-slate-500 mt-0.5">${escH([u.stage, u.section].filter(Boolean).join(' • '))}</div>
+                <div class="text-[10px] font-bold text-slate-500 mt-0.5">${escH([isAdminRole ? u.uniName : '', isAdminRole ? u.collegeName : '', u.stage, u.section, u.requestedRole === 'rep' ? 'طلب ممثل' : ''].filter(Boolean).join(' • '))}</div>
               </div>
               <div class="flex items-center gap-1.5 shrink-0">
                 ${waUrl ? `<a href="${waUrl}" target="_blank" rel="noopener" class="w-8 h-8 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white flex items-center justify-center" title="واتساب"><i data-lucide="message-circle" class="w-4 h-4"></i></a>` : ''}
-                <button type="button" data-dir-approve="${escH(u.uid)}" class="px-2.5 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-[11px] font-black">قبول</button>
+                <button type="button" data-dir-approve="${escH(u.uid)}" data-as-rep="${u.requestedRole === 'rep' ? '1' : ''}" class="px-2.5 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-[11px] font-black">قبول</button>
                 <button type="button" data-dir-reject="${escH(u.uid)}" class="px-2.5 py-1.5 rounded-lg bg-rose-100 hover:bg-rose-200 dark:bg-rose-950/60 text-rose-700 dark:text-rose-300 text-[11px] font-black">رفض</button>
               </div>
             </div>`;
         }).join('') : '<div class="text-xs text-slate-500 text-center py-4">لا توجد طلبات انضمام معلّقة حالياً.</div>';
         pendList.querySelectorAll('[data-dir-approve]').forEach(b => b.addEventListener('click', async () => {
           try {
-            await db.collection('users').doc(b.dataset.dirApprove).update({ status: 'approved' });
+            await db.collection('users').doc(b.dataset.dirApprove).update(b.dataset.asRep ? { role: 'rep', status: 'approved' } : { status: 'approved' });
+window.__loadSaRequests?.(true);
             showToast('تم قبول الطالب ✓');
             window.__renderBatchDirectory();
           } catch (e) { showToast(errorText(e), 'error'); }
@@ -17299,13 +17456,15 @@ function enterUniversityAsAdmin(uniId, uniName, collegeId, collegeName, stage, s
         pendList.querySelectorAll('[data-dir-reject]').forEach(b => b.addEventListener('click', async () => {
           try {
             await db.collection('users').doc(b.dataset.dirReject).update({ status: 'rejected' });
+window.__loadSaRequests?.(true);
             showToast('تم رفض الطلب');
             window.__renderBatchDirectory();
           } catch (e) { showToast(errorText(e), 'error'); }
         }));
       }
 
-      if (repsCnt) repsCnt.textContent = String(reps.length);
+      renderTransfers(pending.length).catch(e => showToast(errorText(e), 'error'));
+if (repsCnt) repsCnt.textContent = String(reps.length);
       if (stuCnt) stuCnt.textContent = String(students.length);
 
       const renderPersonRow = (u, isRep) => {
@@ -17331,7 +17490,10 @@ function enterUniversityAsAdmin(uniId, uniName, collegeId, collegeName, stage, s
       };
 
       repsEl.innerHTML = reps.length
-        ? reps.map(r => renderPersonRow(r, true)).join('')
+        ? reps.map((r, i) => {
+const g = x => [x.uniName, x.collegeName, x.stage].filter(Boolean).join(' • ');
+return (i && g(reps[i - 1]) === g(r) ? '' : `<div class="pt-2 text-[11px] font-black text-emerald-700 dark:text-emerald-300">${escH(g(r))}</div>`) + renderPersonRow(r, true);
+}).join('')
         : '<div class="text-xs text-slate-400 text-center py-3">لا يوجد ممثلون مسجّلون في هذه المرحلة بعد.</div>';
 
       const mySecsDir = Array.isArray(window.__currentUserSections) && window.__currentUserSections.length
@@ -17920,7 +18082,54 @@ function enterUniversityAsAdmin(uniId, uniName, collegeId, collegeName, stage, s
   let saAllUsersCache = [];
   const USER_LABELS = { pending: 'بانتظار الموافقة', approved: 'مقبول', rejected: 'مرفوض', student: 'طالب', rep: 'ممثل', admin: 'إدارة' };
 
-  function updatePendingBadges() {
+  const loadTransfers = async () => {
+const T = db.collection('transfers');
+let docs = [];
+if (profile.role === 'admin' || window.__isOwner) docs = (await T.where('status', '==', 'pending').get()).docs;
+else for (const s of window.__currentUserSections || []) docs.push(...(await T.where('uniId', '==', profile.uniId).where('collegeId', '==', profile.collegeId).where('stage', '==', profile.stage).where('to', '==', s).get()).docs);
+const isAdm = profile.role === 'admin' || window.__isOwner;
+return docs.map(d => ({ id: d.id, ...d.data() })).filter(r => r.status === 'pending' && (isAdm || r.role === 'student'));
+};
+async function renderTransfers(joinCount) {
+const list = await loadTransfers();
+const box = $('dir-pending-list');
+if (!box) return;
+$('dir-pending-count').textContent = String(joinCount + list.length);
+$('dir-transfer-box')?.remove();
+if (!list.length) return;
+const wrap = document.createElement('div');
+wrap.id = 'dir-transfer-box';
+wrap.className = 'space-y-2';
+wrap.innerHTML = '<div class="text-xs font-black pt-2">طلبات نقل الشعبة</div>' + list.map(r => `<div class="p-2.5 rounded-xl bg-white dark:bg-slate-900 border border-amber-200 dark:border-amber-800 text-xs space-y-1">
+<div class="font-extrabold">${escH(r.name)}</div><div>${escH(r.stage)} • من ${escH(r.from)} إلى ${escH(r.to)}</div><div>${escH(r.reason || '')}</div>
+<div class="flex gap-2"><button type="button" data-tr="${escH(r.id)}" data-ok="1" class="px-3 py-1.5 rounded-lg bg-emerald-600 text-white font-black">موافقة</button>
+<button type="button" data-tr="${escH(r.id)}" class="px-3 py-1.5 rounded-lg bg-rose-600 text-white font-black">رفض</button></div></div>`).join('');
+box.after(wrap);
+wrap.querySelectorAll('[data-tr]').forEach(b => b.onclick = async () => {
+const r = list.find(x => x.id === b.dataset.tr);
+const ok = !!b.dataset.ok;
+if (!confirm(ok ? 'تأكيد الموافقة على النقل؟' : 'تأكيد الرفض؟')) return;
+b.disabled = true;
+try {
+const uid = auth.currentUser.uid, status = ok ? 'approved' : 'rejected', w = db.batch();
+w.update(db.collection('transfers').doc(r.id), { status, decidedBy: uid, decidedAt: Date.now() });
+if (ok) w.update(db.collection('users').doc(r.id), { section: r.to, sections: [r.to], ...(r.role === 'rep' ? { role: 'student' } : {}) });
+w.set(db.collection('transfer_log').doc(), { student: r.id, from: r.from, to: r.to, status, by: uid, at: Date.now() });
+await w.commit();
+showToast(ok ? 'تمت الموافقة على النقل ✓' : 'تم رفض الطلب');
+window.__renderBatchDirectory();
+window.__loadSaRequests?.(true);
+} catch (e) { b.disabled = false; showToast(errorText(e), 'error'); }
+});
+}
+window.__isJoinRequest = u => {
+if (!u || (u.status || 'pending') !== 'pending' || (u.role || 'student') !== 'student') return false;
+if (profile?.role === 'admin' || window.__isOwner) return true;
+if (u.requestedRole === 'rep') return false;
+const mine = window.__currentUserSections || [];
+return mine.includes(String(u.section || '').trim());
+};
+function updatePendingBadges() {
     const pendingCount = saAllUsersCache.filter(d => d.data.status === 'pending').length;
     const badge = $('sa-pending-badge');
     if (badge) {
@@ -17934,21 +18143,11 @@ function enterUniversityAsAdmin(uniId, uniName, collegeId, collegeName, stage, s
         : 'طلبات التسجيل والأعضاء';
     }
     const tileBadge = $('adm-batch-pending-badge');
-    if (tileBadge) {
-      const isAdm = !!(profile?.role === 'admin' || window.__isOwner);
-      const norm = v => String(v || '').trim().toLowerCase();
-      const curUni = norm(window.__currentUniId || profile?.uniId);
-      const curCol = norm(profile?.collegeId);
-      const stuPending = saAllUsersCache.filter(d => {
-        const u = d.data || {};
-        if (u.status !== 'pending' || u.role !== 'student') return false;
-        if (curUni && norm(u.uniId) !== curUni) return false;
-        if (curCol && u.collegeId && norm(u.collegeId) !== curCol) return false;
-        if (!isAdm && profile?.stage && u.stage && norm(u.stage) !== norm(profile.stage)) return false;
-        return true;
-      }).length;
-      tileBadge.textContent = String(stuPending);
-      tileBadge.classList.toggle('hidden', stuPending === 0);
+if (tileBadge) {
+const n = saAllUsersCache.filter(d => window.__isJoinRequest(d.data)).length;
+tileBadge.textContent = String(n);
+tileBadge.classList.toggle('hidden', n === 0);
+loadTransfers().then(l => { tileBadge.textContent = String(n + l.length); tileBadge.classList.toggle('hidden', n + l.length === 0); }).catch(() => {});
     }
   }
 
@@ -18196,7 +18395,7 @@ function enterUniversityAsAdmin(uniId, uniName, collegeId, collegeName, stage, s
     if (!uid || !db || typeof window.__getAnnotationsObj !== 'function' || typeof window.__setAnnotationsObj !== 'function') return;
     const localKey = 'ph_user_ann_v1_' + uid;
     let userLocal = {};
-    try { userLocal = JSON.parse(localStorage.getItem(localKey) || '{}') || {}; } catch (_) {}
+    try { await window.__annReady; userLocal = (await window.__kv.get(localKey)) || JSON.parse(localStorage.getItem(localKey) || '{}') || {}; } catch (_) {}
     // If switching to a user with no cached annotations yet, keep current local ones only if none existed for this account
     const currentLocal = window.__getAnnotationsObj() || {};
     const merged = Object.keys(userLocal).length ? { ...userLocal } : { ...currentLocal };
@@ -18228,7 +18427,7 @@ function enterUniversityAsAdmin(uniId, uniName, collegeId, collegeName, stage, s
         }
       });
       window.__setAnnotationsObj(merged);
-      try { localStorage.setItem(localKey, JSON.stringify(merged)); } catch (_) {}
+      try { await window.__kv.set(localKey, merged); } catch (_) {}
       if (changed) {
         const activeId = typeof window.__getActiveLectureId === 'function' ? window.__getActiveLectureId() : null;
         if (activeId && merged[activeId]) {
@@ -18655,6 +18854,10 @@ function enterUniversityAsAdmin(uniId, uniName, collegeId, collegeName, stage, s
       const mine = (await T.doc(uid).get()).data();
       html += `<h3><b>طلب نقل شعبة</b></h3><p>شعبتك الحالية: ${h(me.section)}</p>`;
       if (mine) html += `<div style="${card}">طلبك إلى ${h(mine.to)}: <b>${({ pending: 'بانتظار الموافقة', approved: 'تمت الموافقة', rejected: 'مرفوض' })[mine.status]}</b></div>`;
+if (mine?.status === 'pending') {
+const reps = (await fs().collection('users').where('uniId', '==', me.uniId).where('collegeId', '==', me.collegeId).where('stage', '==', me.stage).where('role', '==', 'rep').get().catch(() => null))?.docs.map(d => d.data()).filter(r => secsOf(r).includes(mine.to));
+if (reps) html += `<p>المسؤول عن الموافقة: <b>${h(reps.map(r => r.name).join('، ') || 'المدير')}</b></p>`;
+}
       if (mine?.status !== 'pending') html += `<select id="tr-to" style="${sel}">${opts(list(me.uniId, me.collegeId, me.stage).filter(s => s !== me.section))}</select><input id="tr-why" maxlength="150" placeholder="سبب النقل (اختياري)" style="${sel}">${b('send', '', 'إرسال الطلب')}`;
     }
     if (me.role !== 'student') {
@@ -18680,6 +18883,7 @@ function enterUniversityAsAdmin(uniId, uniName, collegeId, collegeName, stage, s
     await loadMeta();
     const c = college(t.u, t.c);
     c.stageSections = { ...c.stageSections, [t.st]: secs };
+    c.removedSections = (c.removedSections || []).filter(x => !secs.includes(x));
     await fs().doc('config/platform_meta').set(meta);
   }
   function showList() {
@@ -18716,12 +18920,8 @@ function enterUniversityAsAdmin(uniId, uniName, collegeId, collegeName, stage, s
     }
     if (a === 'del') {
       const t = target();
-      const users = (await fs().collection('users').where('uniId', '==', t.u).where('collegeId', '==', t.c).where('stage', '==', t.st).get()).docs;
-      const used = users.filter(d => secsOf(d.data()).includes(id)).length;
-      if (used) return alert(`لا يمكن الحذف: بيها ${used} حساب. انقلهم أولاً.`);
-      if ((prompt(`للتأكيد اكتب اسم الشعبة: ${id}`) || '').trim() !== id) return alert('لم يتم الحذف');
-      await saveList(t, list(t.u, t.c, t.st).filter(s => s !== id));
-      return showList();
+      if ((prompt(`راح تنحذف من كل مراحل هاي الكلية فقط. للتأكيد اكتب اسم الشعبة: ${id}`) || '').trim() !== id) return alert('لم يتم الحذف');
+    return window.__deleteCollegeSection(t.u, t.c, id).catch(e => alert(e.message || e.code));
     }
     if (a === 'reps') {
       const secs = [...box.querySelectorAll('input[data-rep]')].filter(x => x.dataset.rep === id && x.checked).map(x => x.value);
