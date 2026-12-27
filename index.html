@@ -1068,7 +1068,8 @@
 
             <div class="grid grid-cols-3 gap-3">
               <!-- Tile 4: الشعب والممثلين -->
-              <button type="button" data-admin-section="batch_info" class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 hover:border-sky-400 p-3.5 shadow-sm transition flex flex-col items-center justify-center text-center gap-2 active:scale-95">
+              <button type="button" data-admin-section="batch_info" class="relative bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 hover:border-sky-400 p-3.5 shadow-sm transition flex flex-col items-center justify-center text-center gap-2 active:scale-95">
+                <span id="adm-batch-pending-badge" class="hidden absolute top-2 left-2 min-w-[20px] h-5 px-1.5 rounded-full bg-amber-400 text-slate-950 text-[10px] font-black inline-flex items-center justify-center shadow en-text">0</span>
                 <div class="w-12 h-12 rounded-2xl bg-sky-50 dark:bg-sky-950/50 text-sky-600 dark:text-sky-400 flex items-center justify-center">
                   <i data-lucide="users-round" class="w-6 h-6"></i>
                 </div>
@@ -4116,11 +4117,15 @@
       });
       container.querySelectorAll('[data-delete-lecture]').forEach(btn => {
         btn.addEventListener('click', () => {
-          openConfirm('حذف المحاضرة', 'هل أنت متأكد من حذف هذه المحاضرة من أرشيف الدفعة؟', () => {
-            state.lectures = state.lectures.filter(l => l.id !== btn.dataset.deleteLecture);
+          openConfirm('حذف المحاضرة', 'هل أنت متأكد من حذف هذه المحاضرة نهائياً مع ملفها من التخزين؟', async () => {
+            const targetId = btn.dataset.deleteLecture;
+            const lec = state.lectures.find(l => l.id === targetId);
+            state.lectures = state.lectures.filter(l => l.id !== targetId);
             saveState();
             renderAll();
-            showToast('تم حذف المحاضرة');
+            const res = await window.__deleteCloudMediaIfR2?.(lec);
+            if (res && res.deleted > 0) showToast(`تم حذف المحاضرة وملفها من R2 نهائياً (${res.deleted}) ✓`);
+            else showToast('تم حذف المحاضرة من المنصة');
           });
         });
       });
@@ -4754,7 +4759,7 @@
                 </button>`;
             }).join('')}
           </div>
-          <div class="text-[11px] text-slate-400 font-semibold">إجمالي الأصوات: ${total} ${poll.userVoted ? '• تم تسجيل صوتك ✓' : '• اضغط على خيار للتصويت'}</div>
+          <div class="text-[11px] text-slate-400 font-semibold">إجمالي الأصوات: ${total} ${poll.closed ? '• 🔒 التصويت مغلق — النتيجة النهائية' : (poll.userVoted ? '• تم تسجيل صوتك ✓' : '• اضغط على خيار للتصويت')}</div>
         </div>`;
     }
 
@@ -4763,10 +4768,12 @@
         btn.addEventListener('click', () => {
           const poll = state.polls.find(p => p.id === btn.dataset.votePoll);
           if (!poll) return;
+          if (poll.closed) { showToast('هذا التصويت مغلق حالياً', 'info'); return; }
           const optId = btn.dataset.voteOpt;
           if (poll.userVoted === optId) return;
-          if (poll.userVoted) {
-            const prev = poll.options.find(o => o.id === poll.userVoted);
+          const prevVoted = poll.userVoted || null;
+          if (prevVoted) {
+            const prev = poll.options.find(o => o.id === prevVoted);
             if (prev && prev.votes > 0) prev.votes--;
           }
           const next = poll.options.find(o => o.id === optId);
@@ -4774,7 +4781,9 @@
           poll.userVoted = optId;
           saveState();
           renderAll();
-          showToast('تم تسجيل صوتك في استطلاع الدفعة');
+          if (!window.__cloudPush) {
+            showToast('تم تسجيل صوتك في استطلاع الدفعة');
+          }
         });
       });
       container.querySelectorAll('[data-delete-poll]').forEach(btn => {
@@ -6014,11 +6023,15 @@
           lecManageList.querySelectorAll('[data-del-lec-adm]').forEach(btn => {
             btn.addEventListener('click', () => {
               closeAllDropdowns();
-              openConfirm('حذف المحاضرة', 'هل أنت متأكد من حذف هذه المحاضرة نهائياً؟', () => {
-                state.lectures = state.lectures.filter(l => l.id !== btn.dataset.delLecAdm);
+              openConfirm('حذف المحاضرة', 'هل أنت متأكد من حذف هذه المحاضرة نهائياً مع ملفها من التخزين؟', async () => {
+                const targetId = btn.dataset.delLecAdm;
+                const lec = state.lectures.find(l => l.id === targetId);
+                state.lectures = state.lectures.filter(l => l.id !== targetId);
                 saveState();
                 renderAll();
-                showToast('تم حذف المحاضرة');
+                const res = await window.__deleteCloudMediaIfR2?.(lec);
+                if (res && res.deleted > 0) showToast(`تم حذف المحاضرة وملفها من R2 نهائياً (${res.deleted}) ✓`);
+                else showToast('تم حذف المحاضرة من المنصة');
               });
             });
           });
@@ -6036,7 +6049,7 @@
             return `
             <div class="relative flex items-center justify-between gap-2 p-2.5 rounded-xl bg-slate-50 dark:bg-slate-800/70 border border-slate-200/70 dark:border-slate-700 text-xs">
               <div class="min-w-0">
-                <div class="font-bold truncate">${escH(poll.question)} <span class="text-[9px] font-extrabold px-1.5 py-0.5 rounded-full bg-sky-100 text-sky-800 dark:bg-sky-900/50 dark:text-sky-300 mr-1">${escH(formatPollSectionBadge(poll))}</span>${poll.approvalStatus === 'pending' ? '<span class="text-[9px] font-extrabold px-1.5 py-0.5 rounded-full bg-amber-100 text-amber-800 dark:bg-amber-900/50 dark:text-amber-300 mr-1">⏳ بانتظار الموافقة</span>' : ''}</div>
+                <div class="font-bold truncate">${escH(poll.question)} <span class="text-[9px] font-extrabold px-1.5 py-0.5 rounded-full bg-sky-100 text-sky-800 dark:bg-sky-900/50 dark:text-sky-300 mr-1">${escH(formatPollSectionBadge(poll))}</span>${poll.approvalStatus === 'pending' ? '<span class="text-[9px] font-extrabold px-1.5 py-0.5 rounded-full bg-amber-100 text-amber-800 dark:bg-amber-900/50 dark:text-amber-300 mr-1">⏳ بانتظار الموافقة</span>' : ''}${poll.closed ? '<span class="text-[9px] font-extrabold px-1.5 py-0.5 rounded-full bg-rose-100 text-rose-700 dark:bg-rose-950/60 dark:text-rose-300 mr-1">🔒 مغلق</span>' : ''}</div>
                 <div class="text-[11px] text-slate-400 mt-0.5">${poll.options.length} خيارات • <strong class="text-brand-600 dark:text-brand-400">${total} صوت</strong></div>
                 <div class="mt-1.5 flex flex-wrap gap-1">
                   ${poll.options.map(opt => {
@@ -6046,24 +6059,30 @@
                   }).join('')}
                 </div>
               </div>
-              <div class="relative shrink-0">
-                <button type="button" data-menu-toggle="poll-menu-${poll.id}" class="p-1.5 rounded-lg hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-600 dark:text-slate-300" title="خيارات">
-                  <i data-lucide="more-vertical" class="w-4 h-4"></i>
+              <div class="flex items-center gap-1 shrink-0">
+                <button type="button" data-toggle-poll-close="${poll.id}" class="p-1.5 rounded-lg ${poll.closed ? 'bg-amber-100 dark:bg-amber-950/60 text-amber-700 dark:text-amber-300' : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-amber-50 hover:text-amber-700'}" title="${poll.closed ? 'إعادة فتح التصويت' : 'إغلاق التصويت'}">
+                  <i data-lucide="${poll.closed ? 'unlock' : 'lock'}" class="w-3.5 h-3.5"></i>
                 </button>
-                <div id="poll-menu-${poll.id}" class="action-dropdown hidden absolute left-0 top-full mt-1 w-32 bg-white dark:bg-slate-900 rounded-xl border border-slate-200 dark:border-slate-700 shadow-xl py-1 z-30">
-                  <button type="button" data-edit-poll="${poll.id}" class="w-full px-3 py-2 text-right text-xs font-bold hover:bg-slate-50 dark:hover:bg-slate-800 flex items-center gap-2 text-slate-700 dark:text-slate-200">
-                    <i data-lucide="pencil" class="w-3.5 h-3.5 text-brand-600"></i>
-                    تعديل
-                  </button>
-                  <button type="button" data-del-poll-adm="${poll.id}" class="w-full px-3 py-2 text-right text-xs font-bold hover:bg-rose-50 dark:hover:bg-rose-900/30 flex items-center gap-2 text-rose-600">
-                    <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
-                    حذف
-                  </button>
-                </div>
+                <button type="button" data-edit-poll="${poll.id}" class="p-1.5 rounded-lg bg-slate-100 dark:bg-slate-800 hover:bg-brand-50 text-brand-700 dark:text-brand-300" title="تعديل">
+                  <i data-lucide="pencil" class="w-3.5 h-3.5"></i>
+                </button>
+                <button type="button" data-del-poll-adm="${poll.id}" class="p-1.5 rounded-lg bg-rose-50 dark:bg-rose-950/40 hover:bg-rose-100 text-rose-600 dark:text-rose-400" title="حذف">
+                  <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+                </button>
               </div>
             </div>`;
           }).join('');
 
+          pollsManageList.querySelectorAll('[data-toggle-poll-close]').forEach(btn => {
+            btn.addEventListener('click', () => {
+              const p = state.polls.find(x => x.id === btn.dataset.togglePollClose);
+              if (!p) return;
+              p.closed = !p.closed;
+              saveState();
+              renderAll();
+              showToast(p.closed ? 'تم إغلاق التصويت — النتيجة النهائية ظاهرة للطلبة' : 'تمت إعادة فتح التصويت ✓');
+            });
+          });
           pollsManageList.querySelectorAll('[data-edit-poll]').forEach(btn => {
             btn.addEventListener('click', () => {
               closeAllDropdowns();
@@ -12370,7 +12389,9 @@ ${body}`;
       requestAnimationFrame(() => document.getElementById('adm-past-form')?.scrollIntoView({ behavior: 'smooth', block: 'start' }));
     }
     function deletePast(id) {
-      if (!confirm('حذف هذه الأسئلة؟')) return;
+      if (!confirm('حذف هذه الأسئلة نهائياً مع ملفاتها؟')) return;
+      const peTarget = (state.pastExams || []).find(x => x.id === id);
+      if (peTarget) window.__deleteCloudMediaIfR2?.(peTarget).catch(() => {});
       pastIDBDel(pastFileKey(id, 'q')).catch(() => {});
       pastIDBDel(pastFileKey(id, 'a')).catch(() => {});
       _pastOfflineKeys.delete(pastFileKey(id, 'q'));
@@ -15043,6 +15064,50 @@ ${u.name}`);
     return null;
   }
 
+  function extractLectureMediaUrls(lec) {
+    if (!lec) return [];
+    const urls = new Set();
+    ['pdfUrl', 'fileUrl', 'url', 'audioUrl', 'qUrl', 'aUrl'].forEach(k => {
+      if (typeof lec[k] === 'string' && lec[k].trim()) urls.add(lec[k].trim());
+    });
+    if (Array.isArray(lec.files)) lec.files.forEach(f => {
+      if (typeof f === 'string' && f.trim()) urls.add(f.trim());
+      else if (f && typeof f.url === 'string' && f.url.trim()) urls.add(f.url.trim());
+    });
+    if (Array.isArray(lec.pages)) lec.pages.forEach(p => {
+      if (typeof p === 'string' && /^https?:\/\//i.test(p)) urls.add(p.trim());
+      else if (p && typeof p.url === 'string' && p.url.trim()) urls.add(p.url.trim());
+      else if (p && typeof p.src === 'string' && /^https?:\/\//i.test(p.src)) urls.add(p.src.trim());
+    });
+    if (Array.isArray(lec.slides)) lec.slides.forEach(s => {
+      if (typeof s === 'string' && /^https?:\/\//i.test(s)) urls.add(s.trim());
+      else if (s && typeof s.url === 'string' && s.url.trim()) urls.add(s.url.trim());
+    });
+    return [...urls];
+  }
+  window.__deleteCloudMediaIfR2 = async (lecOrUrls) => {
+    const rawBase = String(cloudinary?.r2WorkerUrl || '').replace(/\/+$/, '');
+    if (!rawBase) return { deleted: 0, skipped: 1, reason: 'no_r2' };
+    const urls = Array.isArray(lecOrUrls) ? lecOrUrls : extractLectureMediaUrls(lecOrUrls);
+    const headers = {};
+    if (cloudinary?.r2Token) headers['X-Upload-Token'] = cloudinary.r2Token;
+    let deleted = 0, skipped = 0;
+    for (const u of urls) {
+      const m = String(u || '').match(/\/files\/([^?#]+)/i);
+      if (!m || !m[1]) { skipped++; continue; }
+      try {
+        const key = decodeURIComponent(m[1]);
+        const delUrl = `${rawBase}/files/${key.split('/').map(encodeURIComponent).join('/')}`;
+        const res = await fetch(delUrl, { method: 'DELETE', headers });
+        if (res.ok) deleted++;
+        else skipped++;
+      } catch (_) {
+        skipped++;
+      }
+    }
+    return { deleted, skipped };
+  };
+
   async function uploadToCloudinary(blob, name) {
     const provider = getActiveStorageProvider();
     if (!provider) throw new Error('لم تُضبط إعدادات التخزين (Cloudflare R2 أو Cloudinary) بعد');
@@ -16628,6 +16693,11 @@ ${u.name}`);
       const reps = approvedUsers.filter(u => u.role === 'rep');
       const students = approvedUsers.filter(u => u.role === 'student');
 
+      const tileBadge = document.getElementById('adm-batch-pending-badge');
+      if (tileBadge) {
+        tileBadge.textContent = String(pending.length);
+        tileBadge.classList.toggle('hidden', pending.length === 0);
+      }
       if (pendCard && pendList && pendCnt) {
         pendCnt.textContent = String(pending.length);
         pendList.innerHTML = pending.length ? pending.map(u => {
@@ -17129,6 +17199,23 @@ ${u.name}`);
         ? `طلبات التسجيل والأعضاء (${pendingCount} بانتظار الموافقة)`
         : 'طلبات التسجيل والأعضاء';
     }
+    const tileBadge = $('adm-batch-pending-badge');
+    if (tileBadge) {
+      const isAdm = !!(profile?.role === 'admin' || window.__isOwner);
+      const norm = v => String(v || '').trim().toLowerCase();
+      const curUni = norm(window.__currentUniId || profile?.uniId);
+      const curCol = norm(profile?.collegeId);
+      const stuPending = saAllUsersCache.filter(d => {
+        const u = d.data || {};
+        if (u.status !== 'pending' || u.role !== 'student') return false;
+        if (curUni && norm(u.uniId) !== curUni) return false;
+        if (curCol && u.collegeId && norm(u.collegeId) !== curCol) return false;
+        if (!isAdm && profile?.stage && u.stage && norm(u.stage) !== norm(profile.stage)) return false;
+        return true;
+      }).length;
+      tileBadge.textContent = String(stuPending);
+      tileBadge.classList.toggle('hidden', stuPending === 0);
+    }
   }
 
   function renderSaRequestsList() {
@@ -17183,6 +17270,7 @@ ${u.name}`);
             : ''}
           ${st !== 'rejected' ? `<button type="button" data-sa-uid="${escH(id)}" data-key="status" data-val="rejected" class="px-3.5 py-1.5 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-extrabold">${st === 'approved' ? 'إيقاف' : 'رفض'}</button>` : ''}
           ${profile?.role === 'admin' && st === 'approved' && u.role !== 'admin' ? `<button type="button" data-sa-uid="${escH(id)}" data-key="role" data-val="${u.role === 'rep' ? 'student' : 'rep'}" class="px-3.5 py-1.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-extrabold">${u.role === 'rep' ? 'إلغاء التمثيل' : 'تعيين كممثل'}</button>` : ''}
+          ${(profile?.role === 'admin' || window.__isOwner) && st === 'rejected' && u.role !== 'admin' ? `<button type="button" data-sa-del-uid="${escH(id)}" data-sa-del-name="${escH(u.name || 'هذا الطلب')}" class="px-3.5 py-1.5 rounded-xl bg-rose-50 hover:bg-rose-100 dark:bg-rose-950/50 border border-rose-200 dark:border-rose-900 text-rose-700 dark:text-rose-300 text-xs font-extrabold">حذف نهائي</button>` : ''}
         </div>
       </div>`;
     }).join('');
@@ -17196,6 +17284,22 @@ ${u.name}`);
         updatePendingBadges();
         renderSaRequestsList();
         showToast(b.dataset.val === 'approved' ? 'تم قبول الطالب بنجاح ✓' : 'تم تحديث حالة الحساب');
+      } catch (e) {
+        showToast(errorText(e), 'error');
+        b.disabled = false;
+      }
+    });
+    listEl.querySelectorAll('[data-sa-del-uid]').forEach(b => b.onclick = async () => {
+      const uid = b.dataset.saDelUid;
+      const name = b.dataset.saDelName || 'هذا الطلب';
+      if (!confirm(`⚠️ حذف نهائي: هل أنت متأكد من حذف "${name}" نهائياً من قاعدة البيانات؟`)) return;
+      b.disabled = true;
+      try {
+        await db.collection('users').doc(uid).delete();
+        saAllUsersCache = saAllUsersCache.filter(x => x.id !== uid);
+        updatePendingBadges();
+        renderSaRequestsList();
+        showToast('تم الحذف النهائي ✓');
       } catch (e) {
         showToast(errorText(e), 'error');
         b.disabled = false;
