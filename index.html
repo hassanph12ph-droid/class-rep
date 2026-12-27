@@ -3758,7 +3758,19 @@
     // STATE & DEFAULT DATA
     // =========================================================
     // لكل (جامعة + كلية) بيانات منفصلة
+    function getOwnerUrlOverride() {
+      try {
+        const p = new URLSearchParams(location.search);
+        const ou = p.get('ou'), oc = p.get('oc'), os = p.get('os'), ox = p.get('ox');
+        if (ou && oc) return { uniId: ou, collegeId: oc, stage: os || '', section: ox !== null ? ox : '', uniName: p.get('oun') || '', collegeName: p.get('ocn') || '' };
+      } catch (_) {}
+      return null;
+    }
     function getDataScope() {
+      try {
+        const uov = getOwnerUrlOverride();
+        if (uov?.uniId && uov?.collegeId) return `::${uov.uniId}::${uov.collegeId}` + (uov.stage ? `::${uov.stage}::${uov.section || ''}` : '');
+      } catch (_) {}
       try {
         const ov = JSON.parse(localStorage.getItem('pharmacy_owner_override_scope_v1') || sessionStorage.getItem('pharmacy_owner_override_scope_v1') || 'null');
         if (ov?.uniId && ov?.collegeId) return `::${ov.uniId}::${ov.collegeId}` + (ov.stage ? `::${ov.stage}::${ov.section || ''}` : '');
@@ -14037,10 +14049,17 @@ ${body}`;
       function updateHeaderSubtitle() {
         if (!headerSub) return;
         try {
-          const ov = JSON.parse(localStorage.getItem('pharmacy_owner_override_scope_v1') || sessionStorage.getItem('pharmacy_owner_override_scope_v1') || 'null');
-          if (ov?.uniId && ov?.uniName) {
-            headerSub.textContent = ov.collegeName ? `${ov.uniName} • ${ov.collegeName}` : ov.uniName;
-            return;
+          const uov = typeof getOwnerUrlOverride === 'function' ? getOwnerUrlOverride() : null;
+          const ov = uov || JSON.parse(localStorage.getItem('pharmacy_owner_override_scope_v1') || sessionStorage.getItem('pharmacy_owner_override_scope_v1') || 'null');
+          if (ov?.uniId) {
+            const uObj = meta.universities.find(x => x.id === ov.uniId);
+            const cObj = uObj?.colleges?.find(x => x.id === ov.collegeId);
+            const uName = ov.uniName || uObj?.name || '';
+            const cName = ov.collegeName || cObj?.name || '';
+            if (uName) {
+              headerSub.textContent = cName ? `${uName} • ${cName}` : uName;
+              return;
+            }
           }
         } catch (_) {}
         const u = meta.universities.find(x => x.id === meta.selectedUniversityId);
@@ -15826,7 +15845,27 @@ ${u.name}`);
       try { localStorage.setItem(OWNER_SCOPE_KEY, JSON.stringify(override)); sessionStorage.setItem(OWNER_SCOPE_KEY, JSON.stringify(override)); } catch (_) {}
     }
     showToast(`جاري الدخول إلى ${uniName}...`);
-    setTimeout(() => { try { location.replace(location.pathname + '?_u=' + Date.now()); } catch (_) { location.reload(); } }, 200);
+    const isHome = homeProfile && uniId === homeProfile.uniId && collegeId === homeProfile.collegeId && stage === homeProfile.stage && secVal === (homeProfile.section || '');
+    setTimeout(() => {
+      try {
+        if (isHome) {
+          location.replace(location.pathname + '?_u=' + Date.now());
+        } else {
+          const qs = new URLSearchParams({
+            ou: uniId,
+            oc: collegeId,
+            os: stage || '',
+            ox: secVal,
+            oun: uniName || '',
+            ocn: collegeName || '',
+            _u: String(Date.now())
+          });
+          location.replace(location.pathname + '?' + qs.toString());
+        }
+      } catch (_) {
+        location.reload();
+      }
+    }, 150);
   }
 
   // ---- Cloudinary Data Upload & Per-University Storage Hub ----
@@ -17818,16 +17857,27 @@ ${u.name}`);
   const PROFILE_CACHE_PREFIX = 'ph_cached_profile_v1_';
   function applyOwnerScopeIfNeeded(user) {
     homeProfile = { ...profile };
-    if (profile.role === 'admin' && user.email === 'hassanph12ph@gmail.com') {
+    const mail = String(user?.email || '').trim().toLowerCase();
+    if (profile.role === 'admin' && mail === 'hassanph12ph@gmail.com') {
       try {
-        const ov = JSON.parse(localStorage.getItem(OWNER_SCOPE_KEY) || sessionStorage.getItem(OWNER_SCOPE_KEY) || 'null');
+        const uov = typeof getOwnerUrlOverride === 'function' ? getOwnerUrlOverride() : null;
+        const ov = uov || JSON.parse(localStorage.getItem(OWNER_SCOPE_KEY) || sessionStorage.getItem(OWNER_SCOPE_KEY) || 'null');
         if (ov && ov.uniId && ov.collegeId) {
+          let uName = ov.uniName || '';
+          let cName = ov.collegeName || '';
+          try {
+            const m = JSON.parse(localStorage.getItem(META_KEY) || 'null');
+            const uObj = (m?.universities || []).find(x => x.id === ov.uniId);
+            const cObj = (uObj?.colleges || []).find(x => x.id === ov.collegeId);
+            if (!uName) uName = uObj?.name || '';
+            if (!cName) cName = cObj?.name || '';
+          } catch (_) {}
           profile = {
             ...profile,
             uniId: ov.uniId,
-            uniName: ov.uniName || ov.uniId,
+            uniName: uName || ov.uniId,
             collegeId: ov.collegeId,
-            collegeName: ov.collegeName || ov.collegeId,
+            collegeName: cName || ov.collegeId,
             stage: ov.stage || profile.stage,
             section: ov.section !== undefined ? ov.section : profile.section,
             sections: ov.section ? [ov.section] : (Array.isArray(profile.sections) ? profile.sections : [])
