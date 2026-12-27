@@ -14983,6 +14983,8 @@ ${u.name}`);
         if (!uniName || !collegeName) return showToast('اكتب اسم الجامعة والكلية الجديدة', 'error');
         uniId = 'uni-req-' + Date.now();
         collegeId = 'col-main';
+        const same = matchUni(uniName, collegeName);
+        if (same) ({ uniId, uniName, collegeId, collegeName } = same);
       } else {
         const uni = baseUnis.find(u => u.id === v('fb-uni')) || DEFAULT_UNIS[0];
         uniId = uni.id;
@@ -15001,7 +15003,7 @@ ${u.name}`);
         stage: v('fb-stage'),
         section: chosenSecs[0] || 'شعبة A',
         sections: chosenSecs,
-        requestedNewUni: isOther,
+        requestedNewUni: uniId.startsWith('uni-req-'),
         role: 'student',
         requestedRole: asRep ? 'rep' : 'student',
         status: 'pending'
@@ -15317,11 +15319,36 @@ ${u.name}`);
       box.lastElementChild.onclick = openStagePage;
     }
   }
+  const normName = x => String(x || '').replace(/\(.*?\)|[\u064B-\u0652\u0640]/g, '').replace(/[أإآ]/g, 'ا').replace(/ة/g, 'ه').replace(/ى/g, 'ي').replace(/\s+/g, ' ').trim();
+  function matchUni(uniName, collegeName) {
+    const uni = getAllUnis().find(u => !u.id.startsWith('uni-req-') && normName(u.name) === normName(uniName));
+    const col = uni?.colleges?.find(c => normName(c.name) === normName(collegeName));
+    return col ? { uniId: uni.id, uniName: uni.name, collegeId: col.id, collegeName: col.name } : null;
+  }
+  async function mergeDuplicates() {
+    try {
+      const snap = await db.collection('users').get();
+      const fix = snap.docs.filter(d => String(d.data().uniId).startsWith('uni-req-'))
+        .map(d => ({ ref: d.ref, name: d.data().name, to: matchUni(d.data().uniName, d.data().collegeName) })).filter(x => x.to);
+      if (!fix.length) return showToast('ماكو حسابات تحتاج تصحيح');
+      if (!confirm('تصحيح جامعة هذني:\n' + fix.map(x => `${x.name} ← ${x.to.uniName}`).join('\n'))) return;
+      for (const x of fix) await x.ref.update({ ...x.to, requestedNewUni: false });
+      showToast(`تم تصحيح ${fix.length} ✓`);
+    } catch (e) { showToast(errorText(e), 'error'); }
+  }
   async function openStageAdmin() {
+    const fixBtn = () => {
+      const b = document.createElement('button');
+      b.className = primary;
+      b.textContent = 'تصحيح أسماء الجامعات المكررة';
+      b.onclick = mergeDuplicates;
+      return b;
+    };
     const box = stagePage('إدارة المراحل');
     try {
       const snap = await slowGet(db.collection('stage_requests').where('status', '==', 'pending'), box);
       box.innerHTML = snap.docs.map(d => { const r = d.data(); return `<div class="p-3 rounded-2xl border border-slate-300"><p>${escH(r.name)}<br>${escH(r.uniName)} • ${escH(r.collegeName)}<br>من ${escH(r.stage)} إلى ${escH(r.to)}</p><button data-k="${escH(d.id)}" data-s="approved" class="${primary}">موافقة</button><button data-k="${escH(d.id)}" data-s="rejected" class="${ghost}">رفض</button></div>`; }).join('') || 'ماكو طلبات.';
+      box.appendChild(fixBtn());
       box.querySelectorAll('[data-k]').forEach(b => b.onclick = async () => {
         const code = b.dataset.s === 'approved' ? String(100000 + crypto.getRandomValues(new Uint32Array(1))[0] % 900000) : '';
         try { await db.collection('stage_requests').doc(b.dataset.k).update({ status: b.dataset.s, code }); openStageAdmin(); }
@@ -15353,6 +15380,7 @@ ${u.name}`);
       sessionStorage.removeItem('pharmacy_owner_override_scope_v1');
     } catch (_) {}
     showToast('جاري تسجيل الخروج...');
+    window.__loggingOut = true;
     try {
       const out = auth.signOut().then(() => localStorage.removeItem('ph_logged_out'));
       await Promise.race([out, new Promise(r => setTimeout(r, 3000))]);
@@ -15366,7 +15394,7 @@ ${u.name}`);
     box.id = 'fb-account-box';
     box.className = 'space-y-2 my-3';
     box.innerHTML = `${staff ? `<button id="fb-members" class="${primary}">طلبات التسجيل والأعضاء</button>` : ''}
-      <button id="fb-logout" class="w-full py-2.5 rounded-xl bg-rose-600 text-white text-sm font-extrabold">تسجيل الخروج من الحساب</button><p class="text-center text-[11px] text-slate-500">الإصدار 39</p>`;
+      <button id="fb-logout" class="w-full py-2.5 rounded-xl bg-rose-600 text-white text-sm font-extrabold">تسجيل الخروج من الحساب</button><p class="text-center text-[11px] text-slate-500">الإصدار 40</p>`;
     // الممثل يرى لوحة التحكم بدل صفحة الحساب
     $(staff ? 'view-admin' : 'view-account')?.prepend(box);
     if (window.__isOwner) {
@@ -15522,7 +15550,7 @@ ${u.name}`);
   let cloudinary = null, uploading = false, cloudSubs = [];
   const myBatch = () => `${profile.uniId}__${profile.collegeId}__${profile.stage}__${profile.section || ''}`;
   const myStage = () => `${profile.uniId}__${profile.collegeId}__${profile.stage}`;
-  const fail = e => { console.error(e); if (e?.code === 'unavailable' || /unavailable/i.test(e?.message || '')) return; showToast(errorText(e), 'error'); };
+  const fail = e => { console.error(e); if (window.__loggingOut) return; if (e?.code === 'unavailable' || /unavailable/i.test(e?.message || '')) return; showToast(errorText(e), 'error'); };
 
   function getActiveStorageProvider() {
     if (cloudinary?.activeProvider === 'r2' && cloudinary?.r2WorkerUrl) return 'r2';
@@ -17576,7 +17604,7 @@ function enterUniversityAsAdmin(uniId, uniName, collegeId, collegeName, stage, s
         window.__renderCollegeCreditBanner(txt);
       }, () => {}));
     } catch (_) {}
-    const fail = e => { console.error(e); showToast(errorText(e), 'error'); };
+    const fail = e => { console.error(e); if (window.__loggingOut) return; showToast(errorText(e), 'error'); };
     const unpublished = l => l.isPdfSession && !l.pdfUrl;
     const outgoing = key => {
       let value = state[key];
@@ -18588,8 +18616,8 @@ function enterUniversityAsAdmin(uniId, uniName, collegeId, collegeName, stage, s
   btn.type = 'button';
   btn.textContent = '☰';
   btn.setAttribute('aria-label', 'قائمة النقل');
-  btn.style.cssText = 'display:none;margin-right:auto;width:48px;height:48px;border-radius:14px;background:#0d9488;color:#fff;font-size:24px;font-weight:800';
-  document.getElementById('view-dashboard')?.prepend(btn);
+  btn.style.cssText = 'display:none;width:32px;height:32px;border-radius:12px;background:#0d9488;color:#fff;font-size:18px;font-weight:800';
+  document.getElementById('net-status-btn')?.before(btn);
   const wait = setInterval(() => {
     if (!firebase.apps.length) return;
     clearInterval(wait);
@@ -18707,6 +18735,7 @@ function enterUniversityAsAdmin(uniId, uniName, collegeId, collegeName, stage, s
     if (old) return old.remove();
     const menu = document.createElement('div');
     menu.id = 'move-menu';
+    menu.style.cssText = 'position:fixed;top:64px;left:12px;width:220px;z-index:160;box-shadow:0 8px 24px rgba(0,0,0,.2)';
     menu.className = 'p-2 rounded-2xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 space-y-2';
     const item = (label, fn) => {
       const x = document.createElement('button');
@@ -18718,7 +18747,7 @@ function enterUniversityAsAdmin(uniId, uniName, collegeId, collegeName, stage, s
     };
     item('نقل بين الشعب', () => open().catch(e => { box?.remove(); alert('تعذّر الفتح: ' + (e.code || e.message)); }));
     if (me?.role === 'rep' || me?.role === 'admin') item('نقل إلى المرحلة التالية', () => window.__openStagePage?.());
-    btn.after(menu);
+    document.body.appendChild(menu);
   };
 })();
 </script>
