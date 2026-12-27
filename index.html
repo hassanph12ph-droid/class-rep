@@ -15148,12 +15148,30 @@ ${u.name}`);
     document.body.appendChild(el);
     return el.lastChild;
   }
+  // عداد انتظار: بعد 8 ثواني يعرض المخزون إن وجد
+  async function slowGet(q, box) {
+    let sec = 0;
+    const timer = setInterval(() => { box.textContent = `جاري التحميل... ${++sec} ثانية${sec >= 8 ? ' (النت ضعيف)' : ''}`; }, 1000);
+    const server = q.get();
+    try {
+      const first = await Promise.race([server, new Promise(r => setTimeout(r, 8000))]);
+      if (first) return first;
+      const cached = await q.get({ source: 'cache' }).catch(() => null);
+      return cached && !cached.empty ? cached : await server;
+    } finally { clearInterval(timer); }
+  }
   async function openStagePage() {
     const box = stagePage('المرحلة والطلاب');
     const { uniId, collegeId, stage, uniName, collegeName } = profile;
     const next = STAGES[STAGES.indexOf(stage) + 1];
     try {
-      const snap = await db.collection('users').where('uniId', '==', uniId).where('collegeId', '==', collegeId).where('stage', '==', stage).get();
+      const snap = await slowGet(db.collection('users').where('uniId', '==', uniId).where('collegeId', '==', collegeId).where('stage', '==', stage), box);
+      const cachedOnly = snap.metadata.fromCache;
+      if (cachedOnly && snap.empty) {
+        box.innerHTML = `<p>ماكو قائمة مخزونة، تحتاج نت.</p><button class="${primary}">إعادة المحاولة</button>`;
+        box.lastChild.onclick = openStagePage;
+        return;
+      }
       const list = snap.docs.map(d => ({ id: d.id, ...d.data() })).filter(u => u.status === 'approved' && u.role !== 'admin');
       const secs = [...new Set(list.map(u => u.section || 'بدون شعبة'))].sort();
       box.innerHTML = `<p class="font-bold">${escH(uniName)} • ${escH(collegeName)} • ${escH(stage)}<br>عدد الشعب: ${secs.length} • العدد الكلي: ${list.length}</p>`
@@ -15166,6 +15184,12 @@ ${u.name}`);
       box.querySelectorAll('[data-all]').forEach(a => a.onchange = () => a.closest('section').querySelectorAll('[data-id]').forEach(c => c.checked = a.checked));
       const area = box.querySelector('#stage-move');
       if (!next) { area.textContent = 'المرحلة السادسة هي الأخيرة، ما بيها نقل.'; return; }
+      if (cachedOnly) {
+        box.insertAdjacentHTML('afterbegin', '<p class="text-amber-600 font-bold">قائمة مخزونة وممكن تكون ناقصة. النقل يحتاج نت.</p>');
+        area.innerHTML = `<button class="${primary}">تحديث</button>`;
+        area.firstChild.onclick = openStagePage;
+        return;
+      }
       const ref = reqRef(uniId, collegeId, stage);
       const me = auth.currentUser.uid;
       const draw = async () => {
@@ -15204,13 +15228,14 @@ ${u.name}`);
           };
         }
       };
+      area.textContent = 'جاري فحص طلب النقل...';
       await draw();
     } catch (e) { box.textContent = errorText(e); }
   }
   async function openStageAdmin() {
     const box = stagePage('إدارة المراحل');
     try {
-      const snap = await db.collection('stage_requests').where('status', '==', 'pending').get();
+      const snap = await slowGet(db.collection('stage_requests').where('status', '==', 'pending'), box);
       box.innerHTML = snap.docs.map(d => { const r = d.data(); return `<div class="p-3 rounded-2xl border border-slate-300"><p>${escH(r.name)}<br>${escH(r.uniName)} • ${escH(r.collegeName)}<br>من ${escH(r.stage)} إلى ${escH(r.to)}</p><button data-k="${escH(d.id)}" data-s="approved" class="${primary}">موافقة</button><button data-k="${escH(d.id)}" data-s="rejected" class="${ghost}">رفض</button></div>`; }).join('') || 'ماكو طلبات.';
       box.querySelectorAll('[data-k]').forEach(b => b.onclick = async () => {
         const code = b.dataset.s === 'approved' ? String(100000 + crypto.getRandomValues(new Uint32Array(1))[0] % 900000) : '';
