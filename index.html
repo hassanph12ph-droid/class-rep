@@ -252,7 +252,7 @@
             <div class="flex flex-wrap items-center gap-2">
               <span class="inline-flex items-center gap-1.5 text-xs font-bold px-3 py-1 rounded-full bg-white/10 border border-white/15 text-brand-200">
                 <i data-lucide="sparkles" class="w-3.5 h-3.5"></i>
-                حكمة اليوم — الإمام علي (عليه السلام)
+                <span id="daily-wisdom-title">حكمة اليوم — الإمام علي (عليه السلام)</span>
               </span>
               <span id="daily-wisdom-date" class="text-[11px] text-slate-300 font-semibold en-text"></span>
             </div>
@@ -1083,8 +1083,8 @@
                 <span class="text-xs font-extrabold text-slate-800 dark:text-slate-100 leading-tight">التنويه العاجل</span>
               </button>
 
-              <!-- Tile 6: حكم اليوم -->
-              <button type="button" data-admin-section="wisdoms" class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 hover:border-emerald-400 p-3.5 shadow-sm transition flex flex-col items-center justify-center text-center gap-2 active:scale-95">
+              <!-- Tile 6: حكم اليوم (للإدارة فقط) -->
+              <button type="button" id="adm-tile-wisdoms" data-admin-section="wisdoms" class="hidden bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 hover:border-emerald-400 p-3.5 shadow-sm transition flex flex-col items-center justify-center text-center gap-2 active:scale-95">
                 <div class="w-12 h-12 rounded-2xl bg-emerald-50 dark:bg-emerald-950/50 text-emerald-600 dark:text-emerald-400 flex items-center justify-center">
                   <i data-lucide="quote" class="w-6 h-6"></i>
                 </div>
@@ -1458,7 +1458,7 @@
           </details>
         </div>
 
-        <!-- Admin Sub-Page 6: حكم الإمام علي اليومية (Upload .txt file or add manually) -->
+        <!-- Admin Sub-Page 6: إدارة الشخصيات والحِكم اليومية (للإدارة فقط) -->
         <div id="admin-sec-wisdoms" class="admin-subpage hidden space-y-4 animate-fade">
           <button type="button" data-admin-back class="px-3.5 py-2 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 hover:border-brand-500 text-xs font-extrabold inline-flex items-center gap-1.5 transition">
             <i data-lucide="arrow-right" class="w-4 h-4"></i>
@@ -1466,35 +1466,76 @@
           </button>
 
           <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-5 sm:p-6 shadow-sm space-y-4">
-            <div class="space-y-1">
-              <h3 class="text-lg font-extrabold flex items-center gap-2">
-                <i data-lucide="quote" class="w-5 h-5 text-emerald-600"></i>
-                ملف حِكم الإمام علي (عليه السلام)
-              </h3>
-              <p class="text-xs text-slate-500 dark:text-slate-400">تظهر حكمة واحدة تلقائياً كل يوم في الواجهة الرئيسية للطلبة.</p>
+            <div class="flex items-start justify-between gap-2 flex-wrap">
+              <div class="space-y-1">
+                <h3 class="text-lg font-extrabold flex items-center gap-2">
+                  <i data-lucide="quote" class="w-5 h-5 text-emerald-600"></i>
+                  إدارة حِكم اليوم والشخصيات
+                </h3>
+                <p class="text-xs text-slate-500 dark:text-slate-400">فعّل شخصية وحدة (أخضر) لتظهر حِكمها فقط، أو فعّل أكثر من شخصية ليختار التطبيق تلقائياً كل يوم من بينها.</p>
+              </div>
+              <button type="button" id="wg-preview-next-btn" class="px-3 py-1.5 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-[11px] font-extrabold inline-flex items-center gap-1 shrink-0">
+                <i data-lucide="shuffle" class="w-3.5 h-3.5"></i>
+                <span>معاينة حكمة أخرى</span>
+              </button>
             </div>
 
-            <!-- Upload .txt File Box -->
+            <!-- Add New Character / Group -->
+            <form id="wg-add-group-form" class="flex flex-col sm:flex-row gap-2">
+              <input id="wg-new-group-title" required type="text" placeholder="أضف شخصية/عنوان جديد (مثال: حكمة اليوم — الإمام جعفر الصادق (ع))" class="flex-1 px-3 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs font-bold" />
+              <button type="submit" class="px-4 py-2.5 rounded-xl bg-brand-600 hover:bg-brand-700 text-white text-xs font-extrabold shrink-0">+ إضافة شخصية</button>
+            </form>
+
+            <!-- Active Characters / Groups Toggle List -->
+            <div class="space-y-2">
+              <div class="flex items-center justify-between text-xs font-extrabold text-slate-600 dark:text-slate-300">
+                <span>الشخصيات المضافة (اضغط للتفعيل باللون الأخضر)</span>
+                <span id="wg-active-summary" class="text-[11px] text-emerald-600 dark:text-emerald-400"></span>
+              </div>
+              <div id="wg-groups-list" class="space-y-2"></div>
+            </div>
+          </div>
+
+          <!-- Selected Group Content Manager -->
+          <div id="wg-editor-card" class="bg-white dark:bg-slate-900 rounded-2xl border border-emerald-200 dark:border-emerald-900/60 p-5 sm:p-6 shadow-sm space-y-4">
+            <div class="flex items-center justify-between gap-2 flex-wrap">
+              <div class="min-w-0">
+                <div class="text-[11px] font-bold text-emerald-600 dark:text-emerald-400">الشخصية المحددة لإضافة/تعديل الحِكم</div>
+                <h4 id="wg-selected-title" class="text-sm sm:text-base font-black text-slate-900 dark:text-white truncate">—</h4>
+              </div>
+              <span id="admin-wisdoms-count" class="px-2.5 py-1 rounded-full bg-emerald-50 dark:bg-emerald-950/50 text-emerald-700 dark:text-emerald-300 text-xs font-extrabold en-text">0</span>
+            </div>
+
+            <!-- Method 1: Upload .txt or PDF -->
             <div class="rounded-xl border-2 border-dashed border-emerald-300 dark:border-emerald-700 bg-emerald-50/50 dark:bg-emerald-950/20 p-4 space-y-2">
               <label class="cursor-pointer inline-flex items-center gap-2 text-xs font-extrabold text-emerald-700 dark:text-emerald-300">
                 <i data-lucide="file-up" class="w-4 h-4"></i>
-                <span>رفع ملف نصي (.txt) يحتوي الحِكم (كل حكمة في سطر)</span>
-                <input id="admin-wisdom-file-input" type="file" accept=".txt,text/plain" class="hidden" />
+                <span>رفع ملف نصي (.txt) أو ملف PDF لاستخراج الحِكم تلقائياً</span>
+                <input id="admin-wisdom-file-input" type="file" accept=".txt,text/plain,.pdf,application/pdf" class="hidden" />
               </label>
-              <p class="text-[11px] text-slate-500 dark:text-slate-400">يمكنك أيضاً إضافة حكمة جديدة يدوياً بالأسفل أو حذف أي حكمة.</p>
+              <p id="wg-file-status" class="text-[11px] text-slate-500 dark:text-slate-400">عند رفع PDF سيظهر النص المستخرج بالأسفل للمراجعة قبل الحفظ.</p>
             </div>
 
-            <!-- Add Single Wisdom Form -->
+            <!-- Method 2: Bulk Paste / PDF Review Box -->
+            <div class="space-y-2">
+              <label for="wg-bulk-textarea" class="block text-xs font-extrabold text-slate-700 dark:text-slate-200">لصق نص متعدد الأسطر (كل سطر = حكمة) أو مراجعة نص PDF:</label>
+              <textarea id="wg-bulk-textarea" rows="4" placeholder="الصق الحِكم أو الأقوال هنا (كل حكمة في سطر مستقل)..." class="w-full px-3 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs leading-relaxed"></textarea>
+              <div class="flex items-center gap-2 flex-wrap">
+                <button type="button" id="wg-bulk-save-btn" class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-extrabold">إضافة الأسطر للمجموعة</button>
+                <button type="button" id="wg-bulk-clear-btn" class="px-3 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 text-xs font-bold">مسح المربع</button>
+              </div>
+            </div>
+
+            <!-- Method 3: Add Single Wisdom Form -->
             <form id="admin-add-wisdom-form" class="flex flex-col sm:flex-row gap-2">
-              <input id="adm-wisdom-input" required type="text" placeholder="اكتب حكمة للإمام علي (عليه السلام)..." class="flex-1 px-3 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm" />
-              <button type="submit" class="px-5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-bold shrink-0">إضافة</button>
+              <input id="adm-wisdom-input" required type="text" placeholder="أو اكتب حكمة واحدة هنا..." class="flex-1 px-3 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm" />
+              <button type="submit" class="px-5 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-extrabold shrink-0">إضافة</button>
             </form>
 
-            <!-- Manage Wisdoms List -->
-            <div class="space-y-2 pt-2">
+            <!-- Manage Wisdoms List for Selected Group -->
+            <div class="space-y-2 pt-2 border-t border-slate-100 dark:border-slate-800">
               <div class="flex items-center justify-between text-xs font-bold text-slate-500">
-                <span>الحِكم المحفوظة</span>
-                <span id="admin-wisdoms-count" class="en-text">0</span>
+                <span>الحِكم المحفوظة لهذه الشخصية</span>
               </div>
               <div id="admin-wisdoms-list" class="space-y-2 max-h-72 overflow-y-auto"></div>
             </div>
@@ -3921,19 +3962,44 @@
       if (window.lucide) lucide.createIcons();
     }
 
-    function getDailyWisdom() {
-      if (!Array.isArray(state.wisdoms) || state.wisdoms.length === 0) {
-        state.wisdoms = JSON.parse(JSON.stringify(DEFAULT_STATE.wisdoms));
+    var _wgSelectedId = null;
+    var _wgPreviewOffset = 0;
+    const DEFAULT_WISDOM_TITLE = 'حكمة اليوم — الإمام علي (عليه السلام)';
+    function ensureWisdomGroups() {
+      if (!Array.isArray(state.wisdomGroups) || state.wisdomGroups.length === 0) {
+        const legacyTitle = (typeof state.wisdomTitle === 'string' && state.wisdomTitle.trim()) ? state.wisdomTitle.trim() : DEFAULT_WISDOM_TITLE;
+        const legacyItems = (Array.isArray(state.wisdoms) && state.wisdoms.length)
+          ? [...new Set(state.wisdoms.map(s => String(s || '').trim()).filter(Boolean))]
+          : JSON.parse(JSON.stringify(DEFAULT_STATE.wisdoms));
+        state.wisdomGroups = [{ id: 'wg-default-ali', title: legacyTitle, enabled: true, items: legacyItems }];
       }
+      if (!_wgSelectedId || !state.wisdomGroups.some(g => g.id === _wgSelectedId)) {
+        _wgSelectedId = state.wisdomGroups[0].id;
+      }
+      return state.wisdomGroups;
+    }
+    function getDailyWisdomEntry() {
+      const groups = ensureWisdomGroups();
+      let active = groups.filter(g => g.enabled && Array.isArray(g.items) && g.items.length > 0);
+      if (!active.length) active = groups.filter(g => Array.isArray(g.items) && g.items.length > 0);
+      if (!active.length) return { title: DEFAULT_WISDOM_TITLE, text: DEFAULT_STATE.wisdoms[0] };
+      const pool = [];
+      active.forEach(g => g.items.forEach(t => { if (t) pool.push({ title: g.title || DEFAULT_WISDOM_TITLE, text: t }); }));
       const now = new Date();
       const start = new Date(now.getFullYear(), 0, 0);
       const dayOfYear = Math.floor((now - start) / (1000 * 60 * 60 * 24));
-      return state.wisdoms[dayOfYear % state.wisdoms.length];
+      return pool[(dayOfYear + _wgPreviewOffset) % pool.length];
+    }
+    function getDailyWisdom() {
+      return getDailyWisdomEntry().text;
     }
 
     function renderDashboard() {
+      const wEntry = getDailyWisdomEntry();
+      const wTitleEl = document.getElementById('daily-wisdom-title');
+      if (wTitleEl) wTitleEl.textContent = wEntry.title;
       const wTextEl = document.getElementById('daily-wisdom-text');
-      if (wTextEl) wTextEl.textContent = `«${getDailyWisdom()}»`;
+      if (wTextEl) wTextEl.textContent = `«${wEntry.text}»`;
       const wDateEl = document.getElementById('daily-wisdom-date');
       if (wDateEl) wDateEl.textContent = todayStr();
       // Annotated lectures count
@@ -4065,7 +4131,19 @@
       if (box) box.classList.toggle('hidden', !isAdminUnlocked);
     }
 
+    function canManageWisdoms() {
+      return !!(window.__isOwner || window.__currentUserRole === 'admin');
+    }
+    function syncWisdomsTileVisibility() {
+      const tile = document.getElementById('adm-tile-wisdoms');
+      if (tile) tile.classList.toggle('hidden', !canManageWisdoms());
+    }
     function openAdminSection(secName) {
+      syncWisdomsTileVisibility();
+      if (secName === 'wisdoms' && !canManageWisdoms()) {
+        showToast('إدارة الحكم متاحة للإدارة فقط', 'error');
+        return;
+      }
       const hub = document.getElementById('admin-hub-home');
       document.querySelectorAll('.admin-subpage').forEach(p => p.classList.add('hidden'));
       if (!secName || secName === 'home') {
@@ -4077,6 +4155,9 @@
         if (secName === 'batch_info' && typeof window.__renderBatchDirectory === 'function') {
           window.__renderBatchDirectory();
         }
+        if (secName === 'wisdoms' && typeof window.__renderAdminWisdomsManager === 'function') {
+          window.__renderAdminWisdomsManager();
+        }
       }
       if (window.lucide) lucide.createIcons();
     }
@@ -4087,13 +4168,183 @@
     document.querySelectorAll('[data-admin-back]').forEach(btn => {
       btn.addEventListener('click', () => openAdminSection('home'));
     });
+    function addLinesToSelectedWisdomGroup(rawLines) {
+      const groups = ensureWisdomGroups();
+      const g = groups.find(x => x.id === _wgSelectedId);
+      if (!g) return 0;
+      if (!Array.isArray(g.items)) g.items = [];
+      const seen = new Set(g.items.map(s => String(s || '').trim().toLowerCase()));
+      let added = 0;
+      (rawLines || []).forEach(line => {
+        const clean = String(line || '').replace(/^[\s•\-–—*\d.)]+(?=[\u0600-\u06FFa-zA-Z])/, '').trim();
+        if (clean.length < 4) return;
+        const key = clean.toLowerCase();
+        if (seen.has(key)) return;
+        seen.add(key);
+        g.items.push(clean);
+        added++;
+      });
+      if (added > 0) {
+        if (g.id === groups[0].id) { state.wisdoms = [...g.items]; state.wisdomTitle = g.title; }
+        saveState();
+        renderDashboard();
+        renderAdminWisdomsManager();
+      }
+      return added;
+    }
+    function renderAdminWisdomsManager() {
+      const groups = ensureWisdomGroups();
+      const listEl = document.getElementById('wg-groups-list');
+      const summaryEl = document.getElementById('wg-active-summary');
+      const selTitleEl = document.getElementById('wg-selected-title');
+      const countEl = document.getElementById('admin-wisdoms-count');
+      const itemsEl = document.getElementById('admin-wisdoms-list');
+      if (!listEl) return;
+      const enabledCount = groups.filter(g => g.enabled).length;
+      if (summaryEl) summaryEl.textContent = enabledCount > 1 ? `عشوائي يومي بين ${enabledCount} شخصيات مفعّلة` : 'شخصية واحدة مفعّلة';
+      listEl.innerHTML = groups.map(g => {
+        const isSel = g.id === _wgSelectedId;
+        const count = Array.isArray(g.items) ? g.items.length : 0;
+        return `
+          <div class="p-3 rounded-xl border ${isSel ? 'border-emerald-400 dark:border-emerald-600 ring-1 ring-emerald-400/40 bg-emerald-50/40 dark:bg-emerald-950/20' : 'border-slate-200 dark:border-slate-700 bg-slate-50/70 dark:bg-slate-800/40'} flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+            <div class="flex items-center gap-2 min-w-0">
+              <button type="button" data-wg-toggle="${escH(g.id)}" class="px-2.5 py-1.5 rounded-lg text-[11px] font-extrabold shrink-0 transition ${g.enabled ? 'bg-emerald-600 hover:bg-emerald-700 text-white shadow-sm' : 'bg-slate-200 dark:bg-slate-700 text-slate-600 dark:text-slate-300'}" title="${g.enabled ? 'مفعّلة — اضغط لإيقافها' : 'غير مفعّلة — اضغط لتفعيلها'}">
+                ${g.enabled ? '✓ مفعّلة' : 'تفعيل'}
+              </button>
+              <button type="button" data-wg-select="${escH(g.id)}" class="text-right min-w-0 flex-1">
+                <div class="text-xs sm:text-sm font-extrabold text-slate-900 dark:text-white truncate">${escH(g.title)}</div>
+                <div class="text-[11px] text-slate-500 en-text">${count} حكمة</div>
+              </button>
+            </div>
+            <div class="flex items-center gap-1.5 shrink-0">
+              <button type="button" data-wg-select="${escH(g.id)}" class="px-2.5 py-1 rounded-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-[11px] font-bold">إدارة</button>
+              <button type="button" data-wg-rename="${escH(g.id)}" class="px-2.5 py-1 rounded-lg bg-indigo-50 dark:bg-indigo-900/40 text-indigo-700 dark:text-indigo-300 text-[11px] font-bold">تعديل</button>
+              <button type="button" data-wg-del="${escH(g.id)}" class="px-2.5 py-1 rounded-lg bg-rose-50 dark:bg-rose-900/30 text-rose-600 dark:text-rose-300 text-[11px] font-bold">حذف</button>
+            </div>
+          </div>`;
+      }).join('');
+      listEl.querySelectorAll('[data-wg-toggle]').forEach(b => b.addEventListener('click', () => {
+        if (!canManageWisdoms()) { showToast('إدارة الحكم متاحة للإدارة فقط', 'error'); return; }
+        const g = groups.find(x => x.id === b.dataset.wgToggle);
+        if (!g) return;
+        if (g.enabled && groups.filter(x => x.enabled).length <= 1) {
+          showToast('لازم تبقى شخصية وحدة مفعّلة على الأقل', 'error');
+          return;
+        }
+        g.enabled = !g.enabled;
+        saveState();
+        renderDashboard();
+        renderAdminWisdomsManager();
+        showToast(g.enabled ? `تم تفعيل: ${g.title}` : `تم إيقاف: ${g.title}`);
+      }));
+      listEl.querySelectorAll('[data-wg-select]').forEach(b => b.addEventListener('click', () => {
+        _wgSelectedId = b.dataset.wgSelect;
+        renderAdminWisdomsManager();
+      }));
+      listEl.querySelectorAll('[data-wg-rename]').forEach(b => b.addEventListener('click', () => {
+        if (!canManageWisdoms()) { showToast('إدارة الحكم متاحة للإدارة فقط', 'error'); return; }
+        const g = groups.find(x => x.id === b.dataset.wgRename);
+        if (!g) return;
+        const next = prompt('تعديل عنوان الشخصية:', g.title);
+        if (next === null) return;
+        const clean = next.trim();
+        if (!clean) { showToast('العنوان لا يمكن أن يكون فارغاً', 'error'); return; }
+        g.title = clean;
+        if (g.id === groups[0].id) state.wisdomTitle = clean;
+        saveState();
+        renderDashboard();
+        renderAdminWisdomsManager();
+        showToast('تم تعديل العنوان ✓');
+      }));
+      listEl.querySelectorAll('[data-wg-del]').forEach(b => b.addEventListener('click', () => {
+        if (!canManageWisdoms()) { showToast('إدارة الحكم متاحة للإدارة فقط', 'error'); return; }
+        const g = groups.find(x => x.id === b.dataset.wgDel);
+        if (!g) return;
+        if (groups.length <= 1) { showToast('لا يمكن حذف آخر شخصية موجودة', 'error'); return; }
+        if (!confirm(`حذف "${g.title}" وجميع حِكمها (${(g.items || []).length})؟`)) return;
+        state.wisdomGroups = groups.filter(x => x.id !== g.id);
+        if (g.enabled && !state.wisdomGroups.some(x => x.enabled)) state.wisdomGroups[0].enabled = true;
+        if (_wgSelectedId === g.id) _wgSelectedId = state.wisdomGroups[0].id;
+        saveState();
+        renderDashboard();
+        renderAdminWisdomsManager();
+        showToast('تم حذف الشخصية');
+      }));
+
+      const sel = groups.find(x => x.id === _wgSelectedId) || groups[0];
+      if (selTitleEl) selTitleEl.textContent = sel.title;
+      const items = Array.isArray(sel.items) ? sel.items : [];
+      if (countEl) countEl.textContent = String(items.length);
+      if (itemsEl) {
+        itemsEl.innerHTML = items.length ? items.map((txt, idx) => `
+          <div class="flex items-start justify-between gap-2 p-2.5 rounded-xl bg-slate-50 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-700 text-xs leading-relaxed">
+            <span class="flex-1">${escH(txt)}</span>
+            <button type="button" data-wg-del-item="${idx}" class="p-1 text-rose-500 hover:text-rose-700 shrink-0" title="حذف"><i data-lucide="trash-2" class="w-3.5 h-3.5"></i></button>
+          </div>`).join('') : '<p class="text-xs text-slate-400 text-center py-4">لا توجد حِكم محفوظة بعد لهذه الشخصية.</p>';
+        itemsEl.querySelectorAll('[data-wg-del-item]').forEach(btn => btn.addEventListener('click', () => {
+          if (!canManageWisdoms()) return;
+          const idx = Number(btn.dataset.wgDelItem);
+          sel.items.splice(idx, 1);
+          if (sel.id === groups[0].id) state.wisdoms = [...sel.items];
+          saveState();
+          renderDashboard();
+          renderAdminWisdomsManager();
+          showToast('تم حذف الحكمة');
+        }));
+      }
+      if (window.lucide) lucide.createIcons();
+    }
+    window.__renderAdminWisdomsManager = renderAdminWisdomsManager;
+
+    document.getElementById('wg-preview-next-btn')?.addEventListener('click', () => {
+      _wgPreviewOffset++;
+      renderDashboard();
+      const e = getDailyWisdomEntry();
+      showToast(`معاينة: ${e.title}`, 'info');
+    });
+    document.getElementById('wg-add-group-form')?.addEventListener('submit', (e) => {
+      e.preventDefault();
+      if (!canManageWisdoms()) { showToast('إدارة الحكم متاحة للإدارة فقط', 'error'); return; }
+      const inp = document.getElementById('wg-new-group-title');
+      const title = (inp?.value || '').trim();
+      if (!title) return;
+      const groups = ensureWisdomGroups();
+      const newG = { id: 'wg-' + Date.now(), title, enabled: true, items: [] };
+      groups.push(newG);
+      _wgSelectedId = newG.id;
+      if (inp) inp.value = '';
+      saveState();
+      renderDashboard();
+      renderAdminWisdomsManager();
+      showToast('تمت إضافة الشخصية وتفعيلها ✓');
+    });
+    document.getElementById('wg-bulk-clear-btn')?.addEventListener('click', () => {
+      const ta = document.getElementById('wg-bulk-textarea');
+      if (ta) ta.value = '';
+      const st = document.getElementById('wg-file-status');
+      if (st) st.textContent = 'عند رفع PDF سيظهر النص المستخرج بالأسفل للمراجعة قبل الحفظ.';
+    });
+    document.getElementById('wg-bulk-save-btn')?.addEventListener('click', () => {
+      if (!canManageWisdoms()) { showToast('إدارة الحكم متاحة للإدارة فقط', 'error'); return; }
+      const ta = document.getElementById('wg-bulk-textarea');
+      const raw = (ta?.value || '').trim();
+      if (!raw) { showToast('الصق نصاً أو ارفع ملفاً أولاً', 'error'); return; }
+      const lines = raw.split(/\r?\n/).map(s => s.trim()).filter(Boolean);
+      const added = addLinesToSelectedWisdomGroup(lines);
+      if (added > 0) {
+        if (ta) ta.value = '';
+        showToast(`تمت إضافة ${added} حكمة جديدة (مع منع المكرر) ✓`);
+      } else {
+        showToast('كل الأسطر مكررة أو قصيرة جداً', 'info');
+      }
+    });
 
     var activeLectureSubject = null;
     function getSavedSubjectsList() {
       const fromState = Array.isArray(state.subjects) ? state.subjects : [];
       let fromLs = [];
       try {
-        const raw = localStorage.getItem('ph_saved_subjects_v1');
+        const raw = localStorage.getItem('ph_saved_subjects_v1' + (typeof DATA_SCOPE === 'string' ? DATA_SCOPE : ''));
         const arr = raw ? JSON.parse(raw) : [];
         if (Array.isArray(arr)) fromLs = arr;
       } catch (_) {}
@@ -4112,7 +4363,7 @@
     function persistSubjectsList(list) {
       const cleanList = [...new Set((list || []).map(s => String(s || '').trim()).filter(Boolean))];
       state.subjects = cleanList;
-      try { localStorage.setItem('ph_saved_subjects_v1', JSON.stringify(cleanList)); } catch (_) {}
+      try { localStorage.setItem('ph_saved_subjects_v1' + (typeof DATA_SCOPE === 'string' ? DATA_SCOPE : ''), JSON.stringify(cleanList)); } catch (_) {}
       if (typeof saveState === 'function') saveState();
     }
     function rememberLectureSubject(name) {
@@ -4868,40 +5119,64 @@
       safeSave(STORAGE_KEY, state);
     }
 
-    // Upload .txt file of Imam Ali wisdoms (one per line)
-    document.getElementById('admin-wisdom-file-input').addEventListener('change', (e) => {
+    // Upload .txt or PDF file of wisdoms (with review box for PDF)
+    document.getElementById('admin-wisdom-file-input')?.addEventListener('change', async (e) => {
+      if (!canManageWisdoms()) { e.target.value = ''; showToast('إدارة الحكم متاحة للإدارة فقط', 'error'); return; }
       const file = e.target.files[0];
       if (!file) return;
-      const reader = new FileReader();
-      reader.onload = (ev) => {
-        const lines = String(ev.target.result || '')
-          .split(/\r?\n/)
-          .map(l => l.replace(/^[\d\-\.•\*\s]+/, '').trim())
-          .filter(l => l.length > 3);
-        if (lines.length === 0) {
-          showToast('الملف فارغ أو لا يحتوي حِكما صالحة.', 'error');
-          return;
+      const statusEl = document.getElementById('wg-file-status');
+      const ta = document.getElementById('wg-bulk-textarea');
+      const isPdf = file.type === 'application/pdf' || /\.pdf$/i.test(file.name || '');
+      try {
+        if (isPdf) {
+          if (!window.pdfjsLib) { showToast('مكتبة قراءة PDF غير جاهزة بعد — حاول بعد ثوانٍ', 'error'); e.target.value = ''; return; }
+          if (statusEl) statusEl.textContent = 'جاري استخراج النص من ملف PDF...';
+          const buf = await file.arrayBuffer();
+          const doc = await pdfjsLib.getDocument({ data: buf }).promise;
+          let allText = '';
+          for (let p = 1; p <= doc.numPages; p++) {
+            const page = await doc.getPage(p);
+            const tc = await page.getTextContent();
+            const pageLines = [];
+            let cur = '';
+            tc.items.forEach(it => {
+              const s = String(it.str || '').trim();
+              if (s) cur += (cur ? ' ' : '') + s;
+              if (it.hasEOL && cur) { pageLines.push(cur); cur = ''; }
+            });
+            if (cur) pageLines.push(cur);
+            allText += pageLines.join('\n') + '\n';
+          }
+          const cleaned = allText
+            .split(/\r?\n/)
+            .map(s => s.trim())
+            .filter(s => s.length >= 15 && !/^\d+$/.test(s));
+          if (ta) ta.value = cleaned.join('\n');
+          if (statusEl) statusEl.textContent = `تم استخراج ${cleaned.length} سطر من ${doc.numPages} صفحات — راجعها واضغط «إضافة الأسطر للمجموعة».`;
+          showToast(`تم استخراج ${cleaned.length} قول من PDF للمراجعة ✓`);
+        } else {
+          const text = await file.text();
+          const lines = text.split(/\r?\n/).map(s => s.trim()).filter(Boolean);
+          const added = addLinesToSelectedWisdomGroup(lines);
+          if (statusEl) statusEl.textContent = `تمت إضافة ${added} حكمة جديدة من الملف النصي.`;
+          showToast(`تمت إضافة ${added} حكمة جديدة من الملف ✓`);
         }
-        if (!Array.isArray(state.wisdoms)) state.wisdoms = [];
-        state.wisdoms = [...lines, ...state.wisdoms];
-        saveState();
-        renderAll();
-        showToast(`تمت إضافة ${lines.length} حكمة من الملف بنجاح!`);
-      };
-      reader.readAsText(file, 'UTF-8');
+      } catch (err) {
+        if (statusEl) statusEl.textContent = 'تعذر قراءة الملف — تأكد أنه ملف نصي أو PDF غير مصوّر.';
+        showToast('تعذر قراءة الملف', 'error');
+      }
       e.target.value = '';
     });
 
-    document.getElementById('admin-add-wisdom-form').addEventListener('submit', (e) => {
+    document.getElementById('admin-add-wisdom-form')?.addEventListener('submit', (e) => {
       e.preventDefault();
-      const val = document.getElementById('adm-wisdom-input').value.trim();
+      if (!canManageWisdoms()) { showToast('إدارة الحكم متاحة للإدارة فقط', 'error'); return; }
+      const inp = document.getElementById('adm-wisdom-input');
+      const val = (inp?.value || '').trim();
       if (!val) return;
-      if (!Array.isArray(state.wisdoms)) state.wisdoms = [];
-      state.wisdoms.unshift(val);
-      saveState();
-      e.target.reset();
-      renderAll();
-      showToast('تمت إضافة الحكمة بنجاح ✓');
+      const added = addLinesToSelectedWisdomGroup([val]);
+      if (inp) inp.value = '';
+      showToast(added > 0 ? 'تمت إضافة الحكمة للمجموعة ✓' : 'هذه الحكمة موجودة مسبقاً', added > 0 ? 'success' : 'info');
     });
 
     document.getElementById('admin-add-section-form')?.addEventListener('submit', (e) => {
@@ -12035,7 +12310,7 @@ ${body}`;
       listEl.querySelectorAll('[data-pe-reviewed]').forEach(box => box.addEventListener('change', () => {
         const set = getReviewedPast();
         if (box.checked) set.add(box.dataset.peReviewed); else set.delete(box.dataset.peReviewed);
-        try { localStorage.setItem('ph_past_reviewed_v1', JSON.stringify([...set])); } catch (_) {}
+        try { localStorage.setItem('ph_past_reviewed_v1' + (typeof DATA_SCOPE === 'string' ? DATA_SCOPE : ''), JSON.stringify([...set])); } catch (_) {}
         updatePastProgress(items, set);
         if (document.getElementById('past-filter-reviewed')?.value !== 'all') {
           renderPastExams();
@@ -12046,7 +12321,7 @@ ${body}`;
       if (window.lucide) lucide.createIcons();
     }
     function getReviewedPast() {
-      try { return new Set(JSON.parse(localStorage.getItem('ph_past_reviewed_v1') || '[]')); } catch (_) { return new Set(); }
+      try { return new Set(JSON.parse(localStorage.getItem('ph_past_reviewed_v1' + (typeof DATA_SCOPE === 'string' ? DATA_SCOPE : '')) || '[]')); } catch (_) { return new Set(); }
     }
     function syncAdmPastAttemptCustom() {
       const sel = document.getElementById('adm-past-attempt');
@@ -12319,6 +12594,7 @@ ${body}`;
     const _origRenderAllS4 = renderAll;
     renderAll = function() {
       _origRenderAllS4();
+      if (typeof syncWisdomsTileVisibility === 'function') syncWisdomsTileVisibility();
       if (typeof renderAdminQuizzesPanel === 'function') renderAdminQuizzesPanel();
       if (typeof renderPastExams === 'function') renderPastExams();
     };
@@ -13719,6 +13995,7 @@ ${body}`;
                 <div class="flex items-center gap-1.5 shrink-0 flex-wrap">
                   <button type="button" data-sa-enter-uni="${u.id}" class="px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-[11px] font-extrabold transition">دخول للجامعة</button>
                   <button type="button" data-sa-upload-uni="${u.id}" class="px-2.5 py-1.5 rounded-lg bg-sky-600 hover:bg-sky-700 text-white text-[11px] font-extrabold transition">رفع بيانات</button>
+                  <button type="button" data-sa-edit-uni="${u.id}" class="px-2.5 py-1.5 rounded-lg bg-indigo-50 dark:bg-indigo-900/40 text-indigo-700 dark:text-indigo-300 text-[11px] font-extrabold transition">تعديل</button>
                   <button type="button" data-sa-toggle-uni="${u.id}" class="px-2 py-1.5 rounded-lg bg-slate-100 dark:bg-slate-800 text-[11px] font-bold">${u.active === false ? 'تفعيل' : 'إيقاف'}</button>
                   <button type="button" data-sa-del-uni="${u.id}" class="px-2 py-1.5 rounded-lg bg-rose-50 dark:bg-rose-900/30 text-rose-600 dark:text-rose-300 text-[11px] font-bold">حذف</button>
                 </div>
@@ -13749,12 +14026,47 @@ ${body}`;
             renderSuperAdmin();
             renderUniGateList();
           }));
+          unisList.querySelectorAll('[data-sa-edit-uni]').forEach(b => b.addEventListener('click', () => {
+            const u = meta.universities.find(x => x.id === b.dataset.saEditUni);
+            if (!u) return;
+            const newName = prompt('تعديل اسم الجامعة:', u.name || '');
+            if (newName === null) return;
+            const cleanName = newName.trim();
+            if (!cleanName) { showToast('لا يمكن ترك اسم الجامعة فارغاً', 'error'); return; }
+            const newCity = prompt('تعديل اسم المحافظة / المدينة:', u.city || '');
+            if (newCity === null) return;
+            u.name = cleanName;
+            u.city = newCity.trim();
+            saveMeta();
+            if (window.__currentUniId === u.id) {
+              const sub = document.getElementById('header-uni-subtitle');
+              if (sub && sub.textContent) sub.textContent = sub.textContent.replace(/^[^•]+/, cleanName + ' ');
+            }
+            renderSuperAdmin();
+            renderUniGateList();
+            showToast('تم تعديل بيانات الجامعة بنجاح ✓');
+          }));
           unisList.querySelectorAll('[data-sa-del-uni]').forEach(b => b.addEventListener('click', () => {
-            meta.universities = meta.universities.filter(x => x.id !== b.dataset.saDelUni);
+            const u = meta.universities.find(x => x.id === b.dataset.saDelUni);
+            if (!u) return;
+            const colCount = (u.colleges || []).length;
+            if (!confirm(`⚠️ تنبيه أول:
+هل أنت متأكد من حذف جامعة "${u.name}" وجميع كلياتها (${colCount})؟`)) return;
+            if (!confirm(`⚠️ تأكيد ثانٍ:
+لا يمكن التراجع عن حذف جامعة "${u.name}" بعد المتابعة.
+هل تريد الاستمرار؟`)) return;
+            const typed = prompt(`للتأكيد النهائي قبل الحذف، اكتب اسم الجامعة بالضبط:
+${u.name}`);
+            if (typed === null) return;
+            if (typed.trim() !== String(u.name || '').trim()) {
+              showToast('تم إلغاء الحذف — اسم الجامعة غير مطابق', 'error');
+              return;
+            }
+            meta.universities = meta.universities.filter(x => x.id !== u.id);
             saveMeta();
             renderSuperAdmin();
             renderUniGateList();
-            showToast('تم حذف الجامعة');
+            showToast('تم حذف الجامعة بعد التأكيد');
           }));
         }
 
@@ -16286,9 +16598,30 @@ ${body}`;
       const snap = isAdminRole
         ? await db.collection('users').get()
         : await db.collection('users').where('uniId', '==', profile.uniId).get();
+      const norm = v => String(v || '').trim().toLowerCase();
+      const normStage = v => {
+        const s = norm(v).replace(/^المرحلة\s+/, '').replace(/^مرحلة\s+/, '');
+        if (s === '1' || s === 'الأولى' || s === 'الاولى') return '1';
+        if (s === '2' || s === 'الثانية' || s === 'الثانيه') return '2';
+        if (s === '3' || s === 'الثالثة' || s === 'الثالثه') return '3';
+        if (s === '4' || s === 'الرابعة' || s === 'الرابعه') return '4';
+        if (s === '5' || s === 'الخامسة' || s === 'الخامسه') return '5';
+        if (s === '6' || s === 'السادسة' || s === 'السادسه') return '6';
+        return s;
+      };
+      const curUni = norm(window.__currentUniId || profile.uniId);
+      const curCol = norm(profile.collegeId);
+      const curStg = normStage(profile.stage);
       const scopeUsers = snap.docs
         .map(d => ({ uid: d.id, ...d.data() }))
-        .filter(u => u.uniId === profile.uniId && u.collegeId === profile.collegeId && u.stage === profile.stage);
+        .filter(u => {
+          const sameUni = !curUni || norm(u.uniId) === curUni;
+          if (!sameUni) return false;
+          const sameCol = !curCol || !u.collegeId || norm(u.collegeId) === curCol;
+          if (!sameCol) return false;
+          if (isAdminRole) return true;
+          return !curStg || !u.stage || normStage(u.stage) === curStg;
+        });
 
       const pending = scopeUsers.filter(u => u.status === 'pending' && u.role === 'student');
       const approvedUsers = scopeUsers.filter(u => u.status === 'approved');
@@ -16304,7 +16637,7 @@ ${body}`;
             <div class="flex items-center justify-between gap-2 p-2.5 rounded-xl bg-white dark:bg-slate-900 border border-amber-200 dark:border-amber-800">
               <div class="min-w-0">
                 <div class="font-extrabold text-xs text-slate-900 dark:text-white truncate">${escH(u.name || 'طالب جديد')}</div>
-                <div class="text-[10px] font-bold text-slate-500 mt-0.5">${escH(u.section || '')}</div>
+                <div class="text-[10px] font-bold text-slate-500 mt-0.5">${escH([u.stage, u.section].filter(Boolean).join(' • '))}</div>
               </div>
               <div class="flex items-center gap-1.5 shrink-0">
                 ${waUrl ? `<a href="${waUrl}" target="_blank" rel="noopener" class="w-8 h-8 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white flex items-center justify-center" title="واتساب"><i data-lucide="message-circle" class="w-4 h-4"></i></a>` : ''}
@@ -16579,7 +16912,7 @@ ${body}`;
   });
 
   // البيانات المشتركة بين أعضاء الشعبة الواحدة
-  const SHARED = ['urgentText', 'announcements', 'lectures', 'subjects', 'exams', 'polls', 'groupSchedules', 'sections', 'reps', 'wisdoms', 'pastExams', 'quizBank'];
+  const SHARED = ['urgentText', 'announcements', 'lectures', 'subjects', 'exams', 'polls', 'groupSchedules', 'sections', 'reps', 'wisdoms', 'wisdomTitle', 'wisdomGroups', 'pastExams', 'quizBank'];
   const SHARED_REALTIME = new Set(['urgentText', 'announcements', 'lectures', 'exams', 'polls', 'groupSchedules', 'pastExams', 'quizBank']);
   let stopSync = [];
   function startSync(staff) {
