@@ -34,8 +34,9 @@ self.addEventListener('fetch', e => {
   const url = new URL(request.url);
   if (request.mode === 'navigate' && url.origin === location.origin) {
     // الصفحة نفسها: تنتظر النت 3 ثواني، وبعدها تفتح من الكاش حتى لو تغير الرابط (?ou=...)
-    const key = url.origin + url.pathname;
-    const network = fetch(request).then(async r => {
+    // "/" و "/index.html" نسخة وحدة، حتى ما تبقى نسخة قديمة
+    const key = url.origin + url.pathname.replace(/index\.html$/, '');
+    const network = fetch(request.url, { cache: 'no-cache', credentials: 'same-origin' }).then(async r => {
       await save(key, r).catch(() => {});
       return r;
     });
