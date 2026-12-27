@@ -14971,7 +14971,7 @@ ${u.name}`);
     $('fb-stage').onchange = fillSections;
     $('fb-rep-select-all-sec')?.classList.add('hidden');
     fill();
-    $('fb-to-login').onclick = existing?.uid ? () => auth.signOut() : loginScreen;
+    $('fb-to-login').onclick = existing?.uid ? logout : loginScreen;
     $('fb-register').onsubmit = async ev => {
       ev.preventDefault();
       const v = id => $(id)?.value?.trim() || '';
@@ -15039,7 +15039,7 @@ ${u.name}`);
       <button id="fb-refresh" class="${primary}">تحديث الحالة</button>
       <button id="fb-out" class="${ghost}">تسجيل الخروج</button>`);
     $('fb-refresh').onclick = () => enter(auth.currentUser);
-    $('fb-out').onclick = () => { try { Object.keys(localStorage).filter(k => k.startsWith('ph_cached_profile_v1_')).forEach(k => localStorage.removeItem(k)); } catch (_) {} auth.signOut(); };
+    $('fb-out').onclick = logout;
   }
 
   // يجعل بيانات المنصة تخص كلية صاحب الحساب
@@ -15133,6 +15133,122 @@ ${u.name}`);
     renderAll();
   };
 
+  // ===== المرحلة ونقل الطلاب =====
+  const STAGES = ['الأولى','الثانية','الثالثة','الرابعة','الخامسة','السادسة'].map(x => 'المرحلة ' + x);
+  const reqRef = (u, c, s) => db.collection('stage_requests').doc(`${u}__${c}__${s}`);
+  function stagePage(title) {
+    $('stage-page')?.remove();
+    const el = document.createElement('div');
+    el.id = 'stage-page';
+    el.dir = 'rtl';
+    el.className = 'fixed inset-0 overflow-y-auto p-4 bg-slate-50 dark:bg-slate-950 text-slate-900 dark:text-white text-sm';
+    el.style.zIndex = 160;
+    el.innerHTML = `<button class="${ghost}">رجوع</button><h2 class="text-lg font-black mb-3">${title}</h2><div class="space-y-3">جاري التحميل...</div>`;
+    el.firstChild.onclick = () => el.remove();
+    document.body.appendChild(el);
+    return el.lastChild;
+  }
+  async function openStagePage() {
+    const box = stagePage('المرحلة والطلاب');
+    const { uniId, collegeId, stage, uniName, collegeName } = profile;
+    const next = STAGES[STAGES.indexOf(stage) + 1];
+    try {
+      const snap = await db.collection('users').where('uniId', '==', uniId).where('collegeId', '==', collegeId).where('stage', '==', stage).get();
+      const list = snap.docs.map(d => ({ id: d.id, ...d.data() })).filter(u => u.status === 'approved' && u.role !== 'admin');
+      const secs = [...new Set(list.map(u => u.section || 'بدون شعبة'))].sort();
+      box.innerHTML = `<p class="font-bold">${escH(uniName)} • ${escH(collegeName)} • ${escH(stage)}<br>عدد الشعب: ${secs.length} • العدد الكلي: ${list.length}</p>`
+        + secs.map(s => {
+          const m = list.filter(u => (u.section || 'بدون شعبة') === s);
+          return `<section class="p-3 rounded-2xl border border-slate-300"><label class="flex justify-between font-black"><span>${escH(s)} (${m.length})</span><span>اختيار الكل <input type="checkbox" data-all></span></label>`
+            + m.map(u => `<label class="flex justify-between py-2"><span>${escH(u.name || u.email)}${u.role === 'rep' ? ' (ممثل)' : ''}</span><input type="checkbox" data-id="${escH(u.id)}"></label>`).join('') + '</section>';
+        }).join('')
+        + '<div id="stage-move"></div>';
+      box.querySelectorAll('[data-all]').forEach(a => a.onchange = () => a.closest('section').querySelectorAll('[data-id]').forEach(c => c.checked = a.checked));
+      const area = box.querySelector('#stage-move');
+      if (!next) { area.textContent = 'المرحلة السادسة هي الأخيرة، ما بيها نقل.'; return; }
+      const ref = reqRef(uniId, collegeId, stage);
+      const me = auth.currentUser.uid;
+      const draw = async () => {
+        const r = window.__isOwner ? null : (await ref.get()).data();
+        const mine = r && r.uid === me ? r.status : '';
+        if (window.__isOwner || mine === 'approved') {
+          area.innerHTML = (window.__isOwner ? '' : `<p>رمزك: <b>${escH(r.code)}</b></p><input id="stage-code" inputmode="numeric" placeholder="اكتب الرمز" class="w-full p-3 rounded-xl border text-slate-900">`)
+            + `<button id="stage-go" class="${primary}">نقل المحددين إلى ${next}</button>`;
+          area.querySelector('#stage-go').onclick = async ev => {
+            const ids = [...box.querySelectorAll('[data-id]:checked')].map(c => c.dataset.id);
+            if (!ids.length) return showToast('حدد أسماء أولاً', 'error');
+            if (r && area.querySelector('#stage-code').value.trim() !== r.code) return showToast('الرمز غلط', 'error');
+            if (!confirm(`نقل ${ids.length} إلى ${next}؟`)) return;
+            ev.target.disabled = true;
+            try {
+              for (let i = 0; i < ids.length; i += 400) {
+                const b = db.batch();
+                ids.slice(i, i + 400).forEach(id => b.update(db.collection('users').doc(id), { stage: next }));
+                if (r && i + 400 >= ids.length) b.update(ref, { status: 'used' });
+                await b.commit();
+              }
+              showToast(`تم نقل ${ids.length} ✓`);
+              if (ids.includes(me)) location.reload(); else openStagePage();
+            } catch (e) { ev.target.disabled = false; showToast(errorText(e), 'error'); }
+          };
+        } else if (mine === 'pending') {
+          area.innerHTML = `<p>طلبك بانتظار موافقة الإدارة.</p><button class="${primary}">تحديث</button>`;
+          area.lastChild.onclick = () => draw().catch(e => showToast(errorText(e), 'error'));
+        } else {
+          area.innerHTML = `<button class="${primary}">طلب رمز النقل</button>`;
+          area.firstChild.onclick = async () => {
+            try {
+              await ref.set({ uid: me, name: profile.name || '', uniName, collegeName, stage, to: next, status: 'pending', code: '' });
+              await draw();
+            } catch (e) { showToast(errorText(e), 'error'); }
+          };
+        }
+      };
+      await draw();
+    } catch (e) { box.textContent = errorText(e); }
+  }
+  async function openStageAdmin() {
+    const box = stagePage('إدارة المراحل');
+    try {
+      const snap = await db.collection('stage_requests').where('status', '==', 'pending').get();
+      box.innerHTML = snap.docs.map(d => { const r = d.data(); return `<div class="p-3 rounded-2xl border border-slate-300"><p>${escH(r.name)}<br>${escH(r.uniName)} • ${escH(r.collegeName)}<br>من ${escH(r.stage)} إلى ${escH(r.to)}</p><button data-k="${escH(d.id)}" data-s="approved" class="${primary}">موافقة</button><button data-k="${escH(d.id)}" data-s="rejected" class="${ghost}">رفض</button></div>`; }).join('') || 'ماكو طلبات.';
+      box.querySelectorAll('[data-k]').forEach(b => b.onclick = async () => {
+        const code = b.dataset.s === 'approved' ? String(100000 + crypto.getRandomValues(new Uint32Array(1))[0] % 900000) : '';
+        try { await db.collection('stage_requests').doc(b.dataset.k).update({ status: b.dataset.s, code }); openStageAdmin(); }
+        catch (e) { showToast(errorText(e), 'error'); }
+      });
+    } catch (e) { box.textContent = errorText(e); }
+  }
+  function addStageButtons(staff) {
+    $('stage-menu')?.remove();
+    $('stage-admin-btn')?.remove();
+    if (!staff) return;
+    const menu = document.createElement('button');
+    menu.id = 'stage-menu';
+    menu.className = primary + ' my-3 text-xl';
+    menu.textContent = '☰';
+    menu.onclick = openStagePage;
+    $('view-admin')?.append(menu);
+    if (window.__isOwner) {
+      const b = document.createElement('button');
+      b.id = 'stage-admin-btn';
+      b.className = primary;
+      b.textContent = 'إدارة المراحل';
+      b.onclick = openStageAdmin;
+      $('sa-content')?.prepend(b);
+    }
+  }
+
+  async function logout() {
+    try {
+      Object.keys(localStorage).filter(k => k.startsWith('ph_cached_profile_v1_')).forEach(k => localStorage.removeItem(k));
+      localStorage.removeItem('pharmacy_owner_override_scope_v1');
+      sessionStorage.removeItem('pharmacy_owner_override_scope_v1');
+    } catch (_) {}
+    try { await auth.signOut(); location.replace(location.pathname); }
+    catch (e) { showToast(errorText(e), 'error'); }
+  }
+
   function addAccountButtons(staff) {
     $('fb-account-box')?.remove();
     const box = document.createElement('div');
@@ -15154,7 +15270,8 @@ ${u.name}`);
       files.onclick = () => window.__openCloudDataManager?.(profile.uniId);
       box.prepend(files);
     }
-    $('fb-logout').onclick = () => auth.signOut();
+    $('fb-logout').onclick = logout;
+    addStageButtons(staff);
     if (staff) {
       $('fb-members').onclick = membersScreen;
       if (!window.__isOwner && profile?.uniId) {
