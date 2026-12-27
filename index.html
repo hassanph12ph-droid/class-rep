@@ -3224,6 +3224,25 @@
     <div id="past-preview-body" class="flex-1 overflow-auto flex items-center justify-center p-2 sm:p-4"></div>
   </div>
 
+  <!-- Stage Students Breakdown Modal -->
+  <div id="stage-students-modal" class="hidden fixed inset-0 z-[185] bg-slate-950/70 backdrop-blur-sm flex items-center justify-center p-4" dir="rtl">
+    <div class="w-full max-w-md bg-white dark:bg-slate-900 rounded-3xl border border-slate-200 dark:border-slate-800 shadow-2xl overflow-hidden flex flex-col max-h-[85vh]">
+      <div class="flex items-center justify-between gap-2 px-5 py-4 border-b border-slate-200 dark:border-slate-800">
+        <div>
+          <h3 class="text-base font-black text-slate-900 dark:text-white inline-flex items-center gap-2">
+            <i data-lucide="users" class="w-4 h-4 text-brand-600"></i>
+            <span>عدد طلبة المرحلة حسب الشعب</span>
+          </h3>
+          <p id="stage-students-subtitle" class="text-[11px] font-bold text-slate-500 mt-0.5"></p>
+        </div>
+        <button type="button" id="stage-students-close" class="p-2 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200">
+          <i data-lucide="x" class="w-4 h-4"></i>
+        </button>
+      </div>
+      <div id="stage-students-body" class="p-5 overflow-y-auto space-y-2.5"></div>
+    </div>
+  </div>
+
   <div id="student-reps-modal" class="hidden fixed inset-0 z-[179] bg-slate-50 dark:bg-slate-950 flex flex-col" dir="rtl">
     <div class="bg-gradient-to-l from-emerald-800 via-teal-700 to-slate-900 text-white border-b border-emerald-700 shrink-0">
       <div class="max-w-2xl mx-auto px-3 py-3 flex items-center justify-between gap-2">
@@ -4009,7 +4028,8 @@
         return entry && ((entry.sideNotes && entry.sideNotes.trim().length > 0) || Object.keys(entry.pages || {}).length > 0);
       });
 
-      const totalVotes = state.polls.reduce((sum, p) => sum + p.options.reduce((s, o) => s + o.votes, 0), 0);
+      const secsArr = Array.isArray(state.sections) ? state.sections : [];
+      const totalStageStudents = secsArr.reduce((sum, s) => sum + (Math.max(0, parseInt(s.count, 10) || 0)), 0);
 
       document.getElementById('dashboard-stats').innerHTML = `
         <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-4 shadow-sm">
@@ -4024,11 +4044,40 @@
           <div class="text-xs text-slate-500 dark:text-slate-400 font-bold mb-1">امتحانات قادمة</div>
           <div class="text-2xl font-extrabold en-text text-amber-600 dark:text-amber-400">${state.exams.length}</div>
         </div>
-        <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-4 shadow-sm">
-          <div class="text-xs text-slate-500 dark:text-slate-400 font-bold mb-1">إجمالي أصوات الدفعة</div>
-          <div class="text-2xl font-extrabold en-text text-indigo-600 dark:text-indigo-400">${totalVotes}</div>
-        </div>
+        <button type="button" id="kpi-stage-students-btn" class="text-right bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 hover:border-indigo-400 p-4 shadow-sm transition active:scale-[0.98]">
+          <div class="flex items-center justify-between gap-1 mb-1">
+            <span class="text-xs text-slate-500 dark:text-slate-400 font-bold">عدد طلاب المرحلة</span>
+            <i data-lucide="chevron-left" class="w-3.5 h-3.5 text-indigo-500"></i>
+          </div>
+          <div class="text-2xl font-extrabold en-text text-indigo-600 dark:text-indigo-400">${totalStageStudents}</div>
+          <div class="text-[10px] font-bold text-slate-400 mt-0.5">اضغط لعرض الشعب</div>
+        </button>
       `;
+      document.getElementById('kpi-stage-students-btn')?.addEventListener('click', () => {
+        const modal = document.getElementById('stage-students-modal');
+        const bodyEl = document.getElementById('stage-students-body');
+        const subEl = document.getElementById('stage-students-subtitle');
+        if (!modal || !bodyEl) return;
+        const list = Array.isArray(state.sections) ? state.sections : [];
+        const grand = list.reduce((sum, s) => sum + (Math.max(0, parseInt(s.count, 10) || 0)), 0);
+        if (subEl) subEl.textContent = `المجموع الكلي: ${grand} طالب في ${list.length} شعب`;
+        bodyEl.innerHTML = list.length ? list.map(s => {
+          const cnt = Math.max(0, parseInt(s.count, 10) || 0);
+          const pct = grand > 0 ? Math.round((cnt / grand) * 100) : 0;
+          return `
+            <div class="p-3.5 rounded-2xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700 space-y-2">
+              <div class="flex items-center justify-between gap-2 text-xs font-extrabold">
+                <span class="text-slate-800 dark:text-slate-100">${escH(s.name || 'شعبة')}</span>
+                <span class="en-text text-indigo-600 dark:text-indigo-400">${cnt} طالب (${pct}%)</span>
+              </div>
+              <div class="w-full h-2 rounded-full bg-slate-200 dark:bg-slate-700 overflow-hidden">
+                <div class="h-full rounded-full bg-indigo-500 transition-all duration-300" style="width:${pct}%"></div>
+              </div>
+            </div>`;
+        }).join('') : '<div class="text-xs text-slate-500 text-center py-6">لا توجد شعب مضافة حالياً.</div>';
+        modal.classList.remove('hidden');
+        if (window.lucide) lucide.createIcons();
+      });
 
       // Upcoming exams
       const examsEl = document.getElementById('dashboard-exams');
@@ -4733,11 +4782,16 @@
 
     function renderPollCardHtml(poll, compact = false) {
       const total = poll.options.reduce((s, o) => s + o.votes, 0) || 0;
+      const isStaff = !!(isAdminUnlocked || window.__isOwner || window.__currentUserRole === 'admin' || window.__currentUserRole === 'rep');
+      const showResults = !!(poll.closed || isStaff);
       return `
         <div class="${compact ? '' : 'bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-5 shadow-sm'} space-y-3">
           <div class="flex items-start justify-between gap-2">
             <div class="min-w-0 space-y-1">
-              <span class="inline-block text-[10px] font-extrabold px-2 py-0.5 rounded-full bg-sky-100 text-sky-800 dark:bg-sky-900/50 dark:text-sky-300">${escH(formatPollSectionBadge(poll))}</span>
+              <div class="flex items-center gap-1.5 flex-wrap">
+                <span class="inline-block text-[10px] font-extrabold px-2 py-0.5 rounded-full bg-sky-100 text-sky-800 dark:bg-sky-900/50 dark:text-sky-300">${escH(formatPollSectionBadge(poll))}</span>
+                ${poll.closed ? '<span class="inline-block text-[10px] font-extrabold px-2 py-0.5 rounded-full bg-rose-100 text-rose-700 dark:bg-rose-950/60 dark:text-rose-300">🔒 مغلق</span>' : ''}
+              </div>
               <h4 class="font-extrabold text-sm leading-relaxed">${escH(poll.question)}</h4>
             </div>
             ${(!compact && isAdminUnlocked) ? `<button data-delete-poll="${poll.id}" class="p-1.5 rounded-lg text-rose-500 hover:bg-rose-50 dark:hover:bg-rose-900/30" title="حذف التصويت"><i data-lucide="trash-2" class="w-4 h-4"></i></button>` : ''}
@@ -4747,19 +4801,27 @@
               const pct = total > 0 ? Math.round((opt.votes / total) * 100) : 0;
               const selected = poll.userVoted === opt.id;
               return `
-                <button data-vote-poll="${poll.id}" data-vote-opt="${opt.id}" class="w-full text-right relative overflow-hidden rounded-xl border ${selected ? 'border-brand-500 ring-1 ring-brand-500' : 'border-slate-200 dark:border-slate-700 hover:border-brand-400'} bg-slate-50 dark:bg-slate-800/60 p-2.5 transition">
-                  <div class="absolute inset-y-0 right-0 ${selected ? 'bg-brand-500/20' : 'bg-brand-500/10'} transition-all duration-300" style="width: ${pct}%;"></div>
+                <button data-vote-poll="${poll.id}" data-vote-opt="${opt.id}" ${poll.closed ? 'disabled' : ''} class="w-full text-right relative overflow-hidden rounded-xl border ${selected ? 'border-brand-500 ring-1 ring-brand-500' : 'border-slate-200 dark:border-slate-700 hover:border-brand-400'} ${poll.closed ? 'cursor-default' : ''} bg-slate-50 dark:bg-slate-800/60 p-2.5 transition">
+                  ${showResults ? `<div class="absolute inset-y-0 right-0 ${selected ? 'bg-brand-500/20' : 'bg-brand-500/10'} transition-all duration-300" style="width: ${pct}%;"></div>` : (selected ? '<div class="absolute inset-0 bg-brand-500/10"></div>' : '')}
                   <div class="relative flex items-center justify-between gap-2 text-xs font-bold">
                     <span class="flex items-center gap-1.5">
                       ${selected ? '<span class="w-2 h-2 rounded-full bg-brand-600"></span>' : ''}
                       ${escH(opt.text)}
                     </span>
-                    <span class="en-text text-slate-600 dark:text-slate-300">${pct}% (${opt.votes})</span>
+                    ${showResults
+                      ? `<span class="en-text text-slate-600 dark:text-slate-300">${pct}% (${opt.votes})</span>`
+                      : (selected ? '<span class="text-[11px] font-extrabold text-brand-700 dark:text-brand-400">اختيارك ✓</span>' : '')}
                   </div>
                 </button>`;
             }).join('')}
           </div>
-          <div class="text-[11px] text-slate-400 font-semibold">إجمالي الأصوات: ${total} ${poll.closed ? '• 🔒 التصويت مغلق — النتيجة النهائية' : (poll.userVoted ? '• تم تسجيل صوتك ✓' : '• اضغط على خيار للتصويت')}</div>
+          <div class="text-[11px] text-slate-400 font-semibold">
+            ${poll.closed
+              ? `إجمالي الأصوات: ${total} • 🔒 التصويت مغلق — النتيجة النهائية`
+              : showResults
+                ? `إجمالي الأصوات: ${total} ${poll.userVoted ? '• تم تسجيل صوتك ✓ (اضغط مرة ثانية للإلغاء)' : '• اضغط على خيار للتصويت'}`
+                : (poll.userVoted ? 'تم تسجيل صوتك ✓ • اضغط على اختيارك لإلغاء التصويت • النتائج تظهر بعد الإغلاق' : 'اضغط على خيار للتصويت • النتائج تظهر بعد إغلاق التصويت')}
+          </div>
         </div>`;
     }
 
@@ -4770,8 +4832,16 @@
           if (!poll) return;
           if (poll.closed) { showToast('هذا التصويت مغلق حالياً', 'info'); return; }
           const optId = btn.dataset.voteOpt;
-          if (poll.userVoted === optId) return;
           const prevVoted = poll.userVoted || null;
+          if (prevVoted === optId) {
+            const cur = poll.options.find(o => o.id === optId);
+            if (cur && cur.votes > 0) cur.votes--;
+            poll.userVoted = null;
+            saveState();
+            renderAll();
+            showToast('تم إلغاء صوتك');
+            return;
+          }
           if (prevVoted) {
             const prev = poll.options.find(o => o.id === prevVoted);
             if (prev && prev.votes > 0) prev.votes--;
@@ -12176,6 +12246,10 @@ ${body}`;
     document.getElementById('past-preview-modal')?.addEventListener('click', (e) => {
       if (e.target.id === 'past-preview-modal') closePastPreviewModal();
     });
+    document.getElementById('stage-students-close')?.addEventListener('click', () => document.getElementById('stage-students-modal')?.classList.add('hidden'));
+    document.getElementById('stage-students-modal')?.addEventListener('click', (e) => {
+      if (e.target.id === 'stage-students-modal') e.target.classList.add('hidden');
+    });
     refreshPastOfflineKeys().then(() => { if (typeof renderPastExams === 'function') renderPastExams(); });
 
     function pastOfflineControlsHtml(key, url, title, subtitle) {
@@ -15294,12 +15368,21 @@ ${u.name}`);
     window.__pushExtras = () => {
       if (votes) (state.polls || []).forEach(p => {
         const mine = votes.find(v => v.pollId === p.id && v.uid === uid);
+        const FV = window.firebase?.firestore?.FieldValue;
+        if (!p.userVoted && mine) {
+          const oldOpt = mine.opt;
+          votes = votes.filter(v => v !== mine);
+          batch.collection('votes').doc(`${p.id}__${uid}`).delete().catch(fail);
+          if (FV?.increment && oldOpt) {
+            countsDoc.set({ [`${p.id}__${oldOpt}`]: FV.increment(-1) }, { merge: true }).catch(() => {});
+          }
+          return;
+        }
         if (!p.userVoted || mine?.opt === p.userVoted) return;
         const vote = { pollId: p.id, uid, opt: p.userVoted };
         const oldOpt = mine?.opt;
         votes = votes.filter(v => v !== mine).concat(vote);
         batch.collection('votes').doc(`${p.id}__${uid}`).set(vote).catch(fail);
-        const FV = window.firebase?.firestore?.FieldValue;
         if (FV?.increment) {
           const delta = { [`${p.id}__${p.userVoted}`]: FV.increment(1) };
           if (oldOpt) delta[`${p.id}__${oldOpt}`] = FV.increment(-1);
