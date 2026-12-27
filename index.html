@@ -3760,7 +3760,7 @@
     // لكل (جامعة + كلية) بيانات منفصلة
     function getDataScope() {
       try {
-        const ov = JSON.parse(sessionStorage.getItem('pharmacy_owner_override_scope_v1') || 'null');
+        const ov = JSON.parse(localStorage.getItem('pharmacy_owner_override_scope_v1') || sessionStorage.getItem('pharmacy_owner_override_scope_v1') || 'null');
         if (ov?.uniId && ov?.collegeId) return `::${ov.uniId}::${ov.collegeId}` + (ov.stage ? `::${ov.stage}::${ov.section || ''}` : '');
       } catch (_) {}
       try {
@@ -14037,7 +14037,7 @@ ${body}`;
       function updateHeaderSubtitle() {
         if (!headerSub) return;
         try {
-          const ov = JSON.parse(sessionStorage.getItem('pharmacy_owner_override_scope_v1') || 'null');
+          const ov = JSON.parse(localStorage.getItem('pharmacy_owner_override_scope_v1') || sessionStorage.getItem('pharmacy_owner_override_scope_v1') || 'null');
           if (ov?.uniId && ov?.uniName) {
             headerSub.textContent = ov.collegeName ? `${ov.uniName} • ${ov.collegeName}` : ov.uniName;
             return;
@@ -15821,12 +15821,12 @@ ${u.name}`);
       localStorage.setItem(META_KEY, JSON.stringify(m));
     } catch (_) {}
     if (homeProfile && uniId === homeProfile.uniId && collegeId === homeProfile.collegeId && stage === homeProfile.stage && secVal === (homeProfile.section || '')) {
-      try { sessionStorage.removeItem(OWNER_SCOPE_KEY); } catch (_) {}
+      try { localStorage.removeItem(OWNER_SCOPE_KEY); sessionStorage.removeItem(OWNER_SCOPE_KEY); } catch (_) {}
     } else {
-      try { sessionStorage.setItem(OWNER_SCOPE_KEY, JSON.stringify(override)); } catch (_) {}
+      try { localStorage.setItem(OWNER_SCOPE_KEY, JSON.stringify(override)); sessionStorage.setItem(OWNER_SCOPE_KEY, JSON.stringify(override)); } catch (_) {}
     }
     showToast(`جاري الدخول إلى ${uniName}...`);
-    setTimeout(() => location.reload(), 200);
+    setTimeout(() => { try { location.replace(location.pathname + '?_u=' + Date.now()); } catch (_) { location.reload(); } }, 200);
   }
 
   // ---- Cloudinary Data Upload & Per-University Storage Hub ----
@@ -17820,7 +17820,7 @@ ${u.name}`);
     homeProfile = { ...profile };
     if (profile.role === 'admin' && user.email === 'hassanph12ph@gmail.com') {
       try {
-        const ov = JSON.parse(sessionStorage.getItem(OWNER_SCOPE_KEY) || 'null');
+        const ov = JSON.parse(localStorage.getItem(OWNER_SCOPE_KEY) || sessionStorage.getItem(OWNER_SCOPE_KEY) || 'null');
         if (ov && ov.uniId && ov.collegeId) {
           profile = {
             ...profile,
@@ -17829,7 +17829,8 @@ ${u.name}`);
             collegeId: ov.collegeId,
             collegeName: ov.collegeName || ov.collegeId,
             stage: ov.stage || profile.stage,
-            section: ov.section !== undefined ? ov.section : profile.section
+            section: ov.section !== undefined ? ov.section : profile.section,
+            sections: ov.section ? [ov.section] : (Array.isArray(profile.sections) ? profile.sections : [])
           };
         }
       } catch (_) {}
