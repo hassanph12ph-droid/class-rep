@@ -15298,7 +15298,7 @@ ${u.name}`);
             } catch (e) { btn.disabled = false; showToast(errorText(e), 'error'); }
           };
         } else if (mine === 'pending') {
-          area.innerHTML = `<p>طلبك بانتظار موافقة الإدارة.</p><button class="${primary}">تحديث</button>`;
+          area.innerHTML = `<p>طلبك وصل للمدير. من يوافق، اضغط تحديث: يطلع الرمز ومكان كتابته هنا.</p><button class="${primary}">تحديث</button>`;
           area.lastChild.onclick = () => draw().catch(e => showToast(errorText(e), 'error'));
         } else {
           area.innerHTML = `<button class="${primary}">طلب رمز النقل</button>`;
@@ -15333,12 +15333,7 @@ ${u.name}`);
     $('stage-menu')?.remove();
     $('stage-admin-btn')?.remove();
     if (!staff) return;
-    const menu = document.createElement('button');
-    menu.id = 'stage-menu';
-    menu.className = primary + ' my-3 text-xl';
-    menu.textContent = '☰';
-    menu.onclick = openStagePage;
-    $('view-admin')?.append(menu);
+    window.__openStagePage = openStagePage;
     if (window.__isOwner) {
       const b = document.createElement('button');
       b.id = 'stage-admin-btn';
@@ -15371,7 +15366,7 @@ ${u.name}`);
     box.id = 'fb-account-box';
     box.className = 'space-y-2 my-3';
     box.innerHTML = `${staff ? `<button id="fb-members" class="${primary}">طلبات التسجيل والأعضاء</button>` : ''}
-      <button id="fb-logout" class="w-full py-2.5 rounded-xl bg-rose-600 text-white text-sm font-extrabold">تسجيل الخروج من الحساب</button>`;
+      <button id="fb-logout" class="w-full py-2.5 rounded-xl bg-rose-600 text-white text-sm font-extrabold">تسجيل الخروج من الحساب</button><p class="text-center text-[11px] text-slate-500">الإصدار 39</p>`;
     // الممثل يرى لوحة التحكم بدل صفحة الحساب
     $(staff ? 'view-admin' : 'view-account')?.prepend(box);
     if (window.__isOwner) {
@@ -17212,7 +17207,7 @@ function enterUniversityAsAdmin(uniId, uniName, collegeId, collegeName, stage, s
       const isAdminRole = !!(profile.role === 'admin' || window.__isOwner);
       const snap = isAdminRole
         ? await db.collection('users').get()
-        : await db.collection('users').where('uniId', '==', profile.uniId).get();
+        : await db.collection('users').where('uniId', '==', profile.uniId).where('collegeId', '==', profile.collegeId).where('stage', '==', profile.stage).get();
       const norm = v => String(v || '').trim().toLowerCase();
       const normStage = v => {
         const s = norm(v).replace(/^المرحلة\s+/, '').replace(/^مرحلة\s+/, '');
@@ -18590,8 +18585,11 @@ function enterUniversityAsAdmin(uniId, uniName, collegeId, collegeName, stage, s
   let me, uid, meta, box;
   const btn = document.createElement('button');
   btn.textContent = 'الشعب والنقل';
-  btn.style.cssText = 'position:fixed;left:12px;bottom:96px;z-index:160;display:none;background:#0d9488;color:#fff;border-radius:999px;padding:10px 16px;font-weight:800;font-size:12px;box-shadow:0 6px 18px rgba(13,148,136,0.38);border:1px solid rgba(255,255,255,0.28);';
-  document.body.appendChild(btn);
+  btn.type = 'button';
+  btn.textContent = '☰';
+  btn.setAttribute('aria-label', 'قائمة النقل');
+  btn.style.cssText = 'display:none;margin-right:auto;width:48px;height:48px;border-radius:14px;background:#0d9488;color:#fff;font-size:24px;font-weight:800';
+  document.getElementById('view-dashboard')?.prepend(btn);
   const wait = setInterval(() => {
     if (!firebase.apps.length) return;
     clearInterval(wait);
@@ -18704,7 +18702,24 @@ function enterUniversityAsAdmin(uniId, uniName, collegeId, collegeName, stage, s
       alert('تم الحفظ');
     }
   }
-  btn.onclick = () => open().catch(e => { box?.remove(); alert('تعذّر الفتح: ' + (e.code || e.message)); });
+  btn.onclick = () => {
+    const old = document.getElementById('move-menu');
+    if (old) return old.remove();
+    const menu = document.createElement('div');
+    menu.id = 'move-menu';
+    menu.className = 'p-2 rounded-2xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 space-y-2';
+    const item = (label, fn) => {
+      const x = document.createElement('button');
+      x.type = 'button';
+      x.className = 'w-full py-3 rounded-xl bg-slate-100 dark:bg-slate-800 text-sm font-extrabold';
+      x.textContent = label;
+      x.onclick = () => { menu.remove(); fn(); };
+      menu.appendChild(x);
+    };
+    item('نقل بين الشعب', () => open().catch(e => { box?.remove(); alert('تعذّر الفتح: ' + (e.code || e.message)); }));
+    if (me?.role === 'rep' || me?.role === 'admin') item('نقل إلى المرحلة التالية', () => window.__openStagePage?.());
+    btn.after(menu);
+  };
 })();
 </script>
 </body>

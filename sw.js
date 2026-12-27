@@ -1,4 +1,4 @@
-const CACHE = 'batch-v38';
+const CACHE = 'batch-v39';
 // Cached static libraries & shell (excludes res.cloudinary.com so heavy PDFs never bloat phone storage)
 const LIBS = [
   'cdn.tailwindcss.com',
@@ -9,15 +9,28 @@ const LIBS = [
   'fonts.gstatic.com'
 ];
 
-self.addEventListener('install', () => self.skipWaiting());
-
-// Clean up outdated caches automatically on update
-self.addEventListener('activate', e => {
+// التحديث: ينزل الصفحة الجديدة أولاً، وإذا فشل تبقى النسخة القديمة تشتغل
+self.addEventListener('install', e => {
   e.waitUntil(
-    caches.keys()
-      .then(keys => Promise.all(keys.filter(k => k !== CACHE).map(k => caches.delete(k))))
-      .then(() => self.clients.claim())
+    caches.open(CACHE)
+      .then(c => c.add(new Request('./', { cache: 'reload' })))
+      .then(() => self.skipWaiting())
   );
+});
+
+// ينقل المكتبات المخزونة للكاش الجديد (حتى يبقى يشتغل بدون نت) ويمسح القديم
+self.addEventListener('activate', e => {
+  e.waitUntil((async () => {
+    const fresh = await caches.open(CACHE);
+    for (const name of (await caches.keys()).filter(k => k !== CACHE)) {
+      const old = await caches.open(name);
+      for (const req of await old.keys()) {
+        if (new URL(req.url).origin !== location.origin) await fresh.put(req, await old.match(req));
+      }
+      await caches.delete(name);
+    }
+    await self.clients.claim();
+  })());
 });
 
 async function save(request, response) {
