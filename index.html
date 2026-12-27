@@ -16025,6 +16025,19 @@ ${u.name}`);
     modal.classList.remove('hidden');
     modal.scrollTop = 0;
     if (window.lucide) lucide.createIcons();
+    db.collection('config').doc('cloudinary').get().then(s => {
+      if (s.exists) {
+        cloudinary = s.data();
+        if ($('cdm-cl-name')) $('cdm-cl-name').value = cloudinary?.cloud || '';
+        if ($('cdm-cl-preset')) $('cdm-cl-preset').value = cloudinary?.preset || '';
+        if ($('cdm-r2-url')) $('cdm-r2-url').value = cloudinary?.r2WorkerUrl || '';
+        if ($('cdm-r2-token')) $('cdm-r2-token').value = cloudinary?.r2Token || '';
+        if ($('cdm-cl-default-quota')) $('cdm-cl-default-quota').value = cloudinary?.defaultQuotaMB || 100;
+        const ap = cloudinary?.activeProvider || (cloudinary?.r2WorkerUrl ? 'r2' : 'cloudinary');
+        document.querySelectorAll('input[name="cdm-active-provider"]').forEach(r => { r.checked = r.value === ap; });
+        updateCdmConnectionBadge();
+      }
+    }).catch(() => {});
     refreshCloudStats().finally(() => loadCdmUploads(uniSel?.value));
   }
   window.__openCloudDataManager = openCloudDataManager;
@@ -17202,6 +17215,7 @@ ${u.name}`);
     const stagePrefix = `${profile.uniId}__${profile.collegeId}__${profile.stage}`;
     const col = db.collection('batches').doc(`${stagePrefix}__${profile.section || ''}`).collection('data');
     const sharedLecCol = db.collection('batches').doc(`${stagePrefix}__ALL`).collection('data');
+    const sharedLecItemsCol = db.collection('batches').doc(`${stagePrefix}__ALL`).collection('lectures_items');
     // Primary collection uses the user's own section path (always allowed by Firestore rules);
     // __ALL is treated as an optional silent mirror so permission-denied never breaks Lectures.
     const docColFor = () => col;
@@ -17291,8 +17305,9 @@ ${u.name}`);
       });
       return [...map.values()];
     };
-    // قائمة محاضرات واحدة لكل شعب المرحلة: دمج داخل معاملة حتى لا يمسح ممثلٌ شغل آخر
-    const saveSharedLectures = (before, json) => db.runTransaction(async tx => {
+    // حفظ المحاضرات في مستندات منفصلة (يتجاوز حد 1MB) مع رجوع تلقائي للمستند القديم لو القواعد بعد ما محدّثة
+    let lecItemsAllowed = true;
+    const writeLecturesLegacy = (before, json) => db.runTransaction(async tx => {
       const ref = sharedLecCol.doc('lectures');
       const data = (await tx.get(ref)).data() || {};
       const prev = dedupeById(safeParseList(before || '[]'));
@@ -17313,6 +17328,42 @@ ${u.name}`);
       const merged = dedupeById(added.concat([...map.values()]));
       tx.set(ref, { json: JSON.stringify(merged), removed });
     });
+    const writeLectureItemsBatched = async (ops) => {
+      const CHUNK = 400;
+      for (let i = 0; i < ops.length; i += CHUNK) {
+        const batch = db.batch();
+        ops.slice(i, i + CHUNK).forEach(({ id, payload }) => {
+          batch.set(sharedLecItemsCol.doc(String(id)), payload);
+        });
+        await batch.commit();
+      }
+    };
+    const saveSharedLectures = async (before, json) => {
+      if (!lecItemsAllowed) return writeLecturesLegacy(before, json);
+      const prev = dedupeById(safeParseList(before || '[]'));
+      const now = dedupeById(safeParseList(json));
+      const prevMap = new Map(prev.map(x => [x.id, JSON.stringify(x)]));
+      const nowIds = new Set(now.map(x => x.id));
+      const local = new Set((state.lectures || []).filter(x => x && x.id).map(x => x.id));
+      const gone = prev.filter(x => !nowIds.has(x.id) && !local.has(x.id)).map(x => x.id);
+      const changed = now.filter(x => prevMap.get(x.id) !== JSON.stringify(x));
+      const ts = Date.now();
+      const ops = [
+        ...changed.map(x => ({ id: x.id, payload: { ...x, _deleted: false, _updatedAt: ts } })),
+        ...gone.map(id => ({ id, payload: { id, _deleted: true, _updatedAt: ts } }))
+      ];
+      if (!ops.length) return;
+      try {
+        await writeLectureItemsBatched(ops);
+      } catch (e) {
+        if (e?.code === 'permission-denied') {
+          lecItemsAllowed = false;
+          console.warn('lectures_items rule missing — falling back to single doc');
+          return writeLecturesLegacy(before, json);
+        }
+        throw e;
+      }
+    };
     // المحاضرات القديمة المحفوظة لكل شعبة (تُقرأ فقط ولا تُحذف)
     const readOldLectures = async () => {
       const stateSecNames = (Array.isArray(state.sections) ? state.sections : [])
@@ -17402,37 +17453,100 @@ ${u.name}`);
     SHARED.forEach(key => {
       const targetCol = docColFor(key);
       if (key === 'lectures') {
-        // تُدمج المحاضرات القديمة مع كل تحديث (من الكاش أو الخادم) حتى لا تختفي
-        const oldLectures = readOldLectures();
+        // دمج المحاضرات من: (1) مستندات منفصلة lectures_items (تتجاوز حد 1MB)، (2) المستند القديم stage__ALL، (3) مستندات الشعب القديمة
+        const oldLecturesPromise = readOldLectures();
+        let oldArr = [];
+        let legacyList = [];
+        let legacyRemoved = new Set();
+        let legacyLoaded = false;
+        let legacyFromCache = true;
+        let itemsLoaded = false;
+        let itemsFromCache = true;
+        let itemsMap = new Map();
         let migratingOld = false;
-        stopSync.push(sharedLecCol.doc('lectures').onSnapshot(async snap => {
-          const old = await oldLectures;
-          const data = snap.data() || {};
-          const list = dedupeById(safeParseList(data.json || '[]'));
-          const removedSet = new Set(Array.isArray(data.removed) ? data.removed : []);
-          const known = new Set([...list.map(x => x.id), ...removedSet]);
-          const extra = dedupeById(old.filter(x => x && x.id && !known.has(x.id)));
-          if (!extra.length) {
-            if (!snap.exists) return applySnap('lectures', snap);
-            const cleanJson = JSON.stringify(list);
-            return applySnap('lectures', { exists: true, metadata: snap.metadata, data: () => ({ json: cleanJson }) });
-          }
-          const combinedJson = JSON.stringify(dedupeById(list.concat(extra)));
-          // نعرض المحاضرات المدمجة فوراً، لكن لا نُقفل synced['lectures'] على الدمج قبل نجاح الحفظ بالخادم
-          ready['lectures'] = true;
-          synced['lectures'] = JSON.stringify(list);
+        let migratingItems = false;
+
+        const recomputeLectures = () => {
+          const mergedMap = new Map();
+          oldArr.forEach(x => {
+            if (x && x.id && !legacyRemoved.has(x.id)) mergedMap.set(x.id, x);
+          });
+          legacyList.forEach(x => {
+            if (x && x.id && !legacyRemoved.has(x.id)) mergedMap.set(x.id, x);
+          });
+          itemsMap.forEach((docData, id) => {
+            if (!docData) return;
+            if (docData._deleted) {
+              mergedMap.delete(id);
+            } else {
+              const { _deleted, _updatedAt, ...clean } = docData;
+              mergedMap.set(id, { ...clean, id: clean.id || id });
+            }
+          });
+          const merged = [...mergedMap.values()];
           const pending = (state.lectures || []).filter(unpublished);
-          state.lectures = pending.concat(dedupeById(list.concat(extra)));
+          const cleanJson = JSON.stringify(merged);
+          ready['lectures'] = true;
+          synced['lectures'] = cleanJson;
+          state.lectures = pending.concat(merged);
           scheduleRender();
-          if (staff && !snap.metadata?.fromCache && !migratingOld) {
-            migratingOld = true;
-            saveSharedLectures(null, JSON.stringify(extra))
-              .catch(fail)
-              .finally(() => { migratingOld = false; });
+
+          // ترحيل آمن للمحاضرات القديمة إلى المستندات المنفصلة lectures_items (بدون حذف أي مستند قديم)
+          if (staff && lecItemsAllowed && itemsLoaded && !itemsFromCache && !migratingItems && legacyLoaded && !legacyFromCache) {
+            const toMigrate = merged.filter(x => x && x.id && !itemsMap.has(x.id));
+            if (toMigrate.length) {
+              migratingItems = true;
+              const ts = Date.now();
+              writeLectureItemsBatched(toMigrate.map(x => ({ id: x.id, payload: { ...x, _deleted: false, _updatedAt: ts } })))
+                .catch(e => {
+                  if (e?.code === 'permission-denied') lecItemsAllowed = false;
+                  else console.warn('lectures_items migrate error:', e?.code || e?.message);
+                })
+                .finally(() => { migratingItems = false; });
+            }
           }
+          // ترحيل احتياطي إلى المستند القديم فقط إذا lectures_items غير مفعّلة بالقواعد
+          if (staff && !lecItemsAllowed && legacyLoaded && !legacyFromCache && !migratingOld) {
+            const known = new Set([...legacyList.map(x => x.id), ...legacyRemoved]);
+            const extra = dedupeById(oldArr.filter(x => x && x.id && !known.has(x.id)));
+            if (extra.length) {
+              migratingOld = true;
+              writeLecturesLegacy(null, JSON.stringify(extra))
+                .catch(fail)
+                .finally(() => { migratingOld = false; });
+            }
+          }
+        };
+
+        oldLecturesPromise.then(res => { oldArr = res; if (legacyLoaded || itemsLoaded) recomputeLectures(); }).catch(() => {});
+
+        stopSync.push(sharedLecCol.doc('lectures').onSnapshot(snap => {
+          const data = snap.data() || {};
+          legacyList = dedupeById(safeParseList(data.json || '[]'));
+          legacyRemoved = new Set(Array.isArray(data.removed) ? data.removed : []);
+          legacyLoaded = true;
+          legacyFromCache = !!snap.metadata?.fromCache;
+          recomputeLectures();
         }, e => {
           console.warn('lectures listener error:', e?.code || e?.message);
+          legacyLoaded = true;
           if (e?.code !== 'permission-denied') fail(e);
+        }));
+
+        stopSync.push(sharedLecItemsCol.onSnapshot(snap => {
+          const next = new Map();
+          snap.docs.forEach(d => next.set(d.id, d.data()));
+          itemsMap = next;
+          itemsLoaded = true;
+          itemsFromCache = !!snap.metadata?.fromCache;
+          recomputeLectures();
+        }, e => {
+          if (e?.code === 'permission-denied') {
+            lecItemsAllowed = false;
+            console.warn('lectures_items read denied — using legacy lectures doc');
+          } else {
+            console.warn('lectures_items listener error:', e?.code || e?.message);
+          }
         }));
         return;
       }
@@ -18132,7 +18246,7 @@ ${u.name}`);
   let me, uid, meta, box;
   const btn = document.createElement('button');
   btn.textContent = 'الشعب والنقل';
-  btn.style.cssText = 'position:fixed;left:12px;bottom:92px;z-index:90;display:none;background:#0d9488;color:#fff;border-radius:999px;padding:10px 14px;font-weight:800;font-size:12px';
+  btn.style.cssText = 'position:fixed;left:12px;bottom:96px;z-index:160;display:none;background:#0d9488;color:#fff;border-radius:999px;padding:10px 16px;font-weight:800;font-size:12px;box-shadow:0 6px 18px rgba(13,148,136,0.38);border:1px solid rgba(255,255,255,0.28);';
   document.body.appendChild(btn);
   const wait = setInterval(() => {
     if (!firebase.apps.length) return;
