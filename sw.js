@@ -32,8 +32,22 @@ self.addEventListener('fetch', e => {
   const { request } = e;
   if (request.method !== 'GET') return;
   const url = new URL(request.url);
-  if (url.origin === location.origin) {
-    // App shell: network-first so updates arrive immediately, offline fallback from cache
+  if (request.mode === 'navigate' && url.origin === location.origin) {
+    // الصفحة نفسها: تنتظر النت 3 ثواني، وبعدها تفتح من الكاش حتى لو تغير الرابط (?ou=...)
+    const key = url.origin + url.pathname;
+    const network = fetch(request).then(async r => {
+      await save(key, r).catch(() => {});
+      return r;
+    });
+    e.waitUntil(network.catch(() => {}));
+    e.respondWith((async () => {
+      const cached = await caches.match(key, { ignoreSearch: true });
+      if (!cached) return network;
+      const timeout = new Promise(res => setTimeout(() => res(cached), 3000));
+      return Promise.race([network.then(r => r.ok ? r : cached, () => cached), timeout]);
+    })());
+  } else if (url.origin === location.origin) {
+    // باقي ملفات التطبيق: النت أولاً ثم الكاش
     e.respondWith(
       fetch(request)
         .then(r => save(request, r))

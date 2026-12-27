@@ -15827,7 +15827,34 @@ ${u.name}`);
     enterUniversityAsAdmin(uni.id, uni.name, col.id, col.name, stage, section);
   });
 
-  function enterUniversityAsAdmin(uniId, uniName, collegeId, collegeName, stage, section) {
+  // شاشة تحميل بعداد ثواني أثناء الدخول لجامعة
+function showEnterLoading(name) {
+  document.getElementById('enter-loading')?.remove();
+  const box = document.createElement('div');
+  box.id = 'enter-loading';
+  box.style.cssText = 'position:fixed;inset:0;z-index:99999;background:rgba(15,23,42,.94);color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:24px;text-align:center';
+  const title = document.createElement('b');
+  title.textContent = 'جاري تحميل ' + (name || '');
+  const count = document.createElement('div');
+  count.style.cssText = 'font-size:48px;font-weight:900';
+  const why = document.createElement('div');
+  box.append(title, count, why);
+  document.body.appendChild(box);
+  const start = Date.now();
+  const tick = () => {
+    const sec = Math.floor((Date.now() - start) / 1000);
+    count.textContent = sec + ' ثانية';
+    why.textContent = !navigator.onLine ? 'ماكو نت، نفتح من النسخة المخزونة'
+      : sec < 5 ? 'لحظات...'
+      : sec < 20 ? 'التحميل متأخر، على الأغلب النت ضعيف'
+      : 'طول هواية: تأكد من النت أو سد التطبيق وافتحه';
+  };
+  tick();
+  const timer = setInterval(tick, 1000);
+  window.addEventListener('pageshow', e => { if (e.persisted) { clearInterval(timer); box.remove(); } }, { once: true });
+}
+
+function enterUniversityAsAdmin(uniId, uniName, collegeId, collegeName, stage, section) {
     if (!window.__isOwner) return;
     const secVal = section || '';
     const override = { uniId, uniName, collegeId, collegeName, stage, section: secVal };
@@ -15844,7 +15871,7 @@ ${u.name}`);
     } else {
       try { localStorage.setItem(OWNER_SCOPE_KEY, JSON.stringify(override)); sessionStorage.setItem(OWNER_SCOPE_KEY, JSON.stringify(override)); } catch (_) {}
     }
-    showToast(`جاري الدخول إلى ${uniName}...`);
+    showToast(`جاري الدخول إلى ${uniName}...`); showEnterLoading(uniName);
     const isHome = homeProfile && uniId === homeProfile.uniId && collegeId === homeProfile.collegeId && stage === homeProfile.stage && secVal === (homeProfile.section || '');
     setTimeout(() => {
       try {
