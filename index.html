@@ -3,7 +3,16 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>منصة دفعة الصيدلة | بوابة الطالب وممثل الدفعة</title>
+  <title>ممثل الدفعة | منصة الجامعات والكليات</title>
+  <meta name="description" content="بوابة موحدة للجامعات والكليات لإدارة المحاضرات، الجداول، التبليغات، والامتحانات بين الطالب وممثل الدفعة." />
+  <meta property="og:title" content="ممثل الدفعة | منصة الجامعات والكليات" />
+  <meta property="og:description" content="بوابة موحدة للجامعات والكليات لإدارة المحاضرات، الجداول، التبليغات، والامتحانات بين الطالب وممثل الدفعة." />
+  <meta property="og:type" content="website" />
+  <meta property="og:url" content="https://hassanph12ph-droid.github.io/class-rep/" />
+  <meta property="og:site_name" content="ممثل الدفعة" />
+  <meta name="twitter:card" content="summary" />
+  <meta name="twitter:title" content="ممثل الدفعة | منصة الجامعات والكليات" />
+  <meta name="twitter:description" content="بوابة موحدة للجامعات والكليات لإدارة المحاضرات، الجداول، التبليغات، والامتحانات بين الطالب وممثل الدفعة." />
   <script src="https://cdn.tailwindcss.com/3.4.17"></script>
   <script src="https://cdn.jsdelivr.net/npm/lucide@0.460.0/dist/umd/lucide.min.js"></script>
   <script defer src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
@@ -153,6 +162,8 @@
     .animate-fade { animation: fadeIn 0.25s ease-out; }
   </style>
   <link rel="manifest" href="./manifest.webmanifest">
+  <meta name="application-name" content="ممثل الدفعة" />
+  <meta name="apple-mobile-web-app-title" content="ممثل الدفعة" />
   <meta name="theme-color" content="#0d9488">
   <link rel="apple-touch-icon" href="./icon-192.png">
   <script>if ('serviceWorker' in navigator) navigator.serviceWorker.register('./sw.js').catch(() => {});</script>
@@ -171,7 +182,7 @@
           <i data-lucide="megaphone" class="w-3.5 h-3.5"></i>
           تنويه عاجل
         </span>
-        <p id="urgent-text" class="truncate font-medium">يرجى تسليم تقارير مختبر الصيدلانيات لكروب A و B يوم الأربعاء الساعة 10:00 صباحاً.</p>
+        <p id="urgent-text" class="truncate font-medium">أهلاً بكم في منصة ممثل الدفعة — تابع المحاضرات والتبليغات والجداول هنا.</p>
       </div>
       <button id="dismiss-banner-btn" class="p-1 rounded hover:bg-white/15 shrink-0" title="إخفاء الشريط" aria-label="إخفاء التنويه">
         <i data-lucide="x" class="w-4 h-4"></i>
@@ -188,7 +199,7 @@
           <i data-lucide="flask-conical" class="w-5 h-5"></i>
         </div>
         <div class="min-w-0">
-          <h1 class="text-base sm:text-lg font-extrabold leading-tight truncate text-slate-900 dark:text-white">منصة دفعة الصيدلة</h1>
+          <h1 class="text-base sm:text-lg font-extrabold leading-tight truncate text-slate-900 dark:text-white">ممثل الدفعة</h1>
           <p id="header-uni-subtitle" class="text-[11px] sm:text-xs text-slate-500 dark:text-slate-400 truncate">بوابة المحاضرات، الجداول، والتحكم بالدفعة</p>
         </div>
       </div>
@@ -885,7 +896,7 @@
           </p>
         </div>
         <p class="text-xs sm:text-sm text-slate-500 dark:text-slate-400 max-w-md mx-auto leading-relaxed">
-          سيتم توفير مساعد ذكاء اصطناعي لشرح المحاضرات، تلخيص المواد، والإجابة عن أسئلة طلبة الصيدلة مباشرة داخل المنصة.
+          سيتم توفير مساعد ذكاء اصطناعي لشرح المحاضرات، تلخيص المواد، والإجابة عن أسئلة الطلبة مباشرة داخل المنصة.
         </p>
       </div>
     </section>
@@ -937,7 +948,7 @@
               <i data-lucide="user-round" class="w-6 h-6"></i>
             </div>
             <div class="min-w-0">
-              <h2 id="acc-display-name" class="text-base sm:text-lg font-extrabold truncate">طالب دفعة الصيدلة</h2>
+              <h2 id="acc-display-name" class="text-base sm:text-lg font-extrabold truncate">طالب جامعي</h2>
               <p id="acc-display-sub" class="text-xs text-slate-500 dark:text-slate-400 truncate">المرحلة الثالثة • شعبة A</p>
             </div>
           </div>
@@ -9851,7 +9862,7 @@
         const finalMsg = fillMsgTemplate(tpl, stu, rep, code);
         const waPhone = formatWhatsAppPhone(stu.phone);
         const waUrl = waPhone ? `https://wa.me/${waPhone}?text=${encodeURIComponent(finalMsg)}` : '#';
-        const mailSubj = includeCode ? 'كود التحقق — منصة دفعة الصيدلة' : 'رسالة من ممثل دفعة الصيدلة';
+        const mailSubj = includeCode ? 'كود التحقق — منصة ممثل الدفعة' : 'رسالة من ممثل الدفعة';
         const mailUrl = stu.email ? `mailto:${encodeURIComponent(stu.email)}?subject=${encodeURIComponent(mailSubj)}&body=${encodeURIComponent(finalMsg)}` : '#';
         const isEmail = activeMsgChannel === 'email';
         return `
@@ -9921,7 +9932,7 @@
       incCb.checked = !!withCode;
       document.getElementById('stu-msg-text').value = withCode
         ? `مرحباً {name}،
-حسابك في منصة دفعة الصيدلة: {account}
+حسابك في منصة ممثل الدفعة: {account}
 البريد المسجّل: {email}
 كود التحقق لتسجيل الدخول هو: {code}
 
@@ -14025,6 +14036,13 @@ ${body}`;
 
       function updateHeaderSubtitle() {
         if (!headerSub) return;
+        try {
+          const ov = JSON.parse(sessionStorage.getItem('pharmacy_owner_override_scope_v1') || 'null');
+          if (ov?.uniId && ov?.uniName) {
+            headerSub.textContent = ov.collegeName ? `${ov.uniName} • ${ov.collegeName}` : ov.uniName;
+            return;
+          }
+        } catch (_) {}
         const u = meta.universities.find(x => x.id === meta.selectedUniversityId);
         const c = u?.colleges?.find(x => x.id === meta.selectedCollegeId);
         if (u && c) {
@@ -15792,8 +15810,17 @@ ${u.name}`);
 
   function enterUniversityAsAdmin(uniId, uniName, collegeId, collegeName, stage, section) {
     if (!window.__isOwner) return;
-    const override = { uniId, uniName, collegeId, collegeName, stage, section };
-    if (homeProfile && uniId === homeProfile.uniId && collegeId === homeProfile.collegeId && stage === homeProfile.stage && section === (homeProfile.section || '')) {
+    const secVal = section || '';
+    const override = { uniId, uniName, collegeId, collegeName, stage, section: secVal };
+    try {
+      const m = JSON.parse(localStorage.getItem(META_KEY) || '{}') || {};
+      m.selectedUniversityId = uniId;
+      m.selectedCollegeId = collegeId;
+      m.selectedStage = stage;
+      m.selectedSection = secVal;
+      localStorage.setItem(META_KEY, JSON.stringify(m));
+    } catch (_) {}
+    if (homeProfile && uniId === homeProfile.uniId && collegeId === homeProfile.collegeId && stage === homeProfile.stage && secVal === (homeProfile.section || '')) {
       try { sessionStorage.removeItem(OWNER_SCOPE_KEY); } catch (_) {}
     } else {
       try { sessionStorage.setItem(OWNER_SCOPE_KEY, JSON.stringify(override)); } catch (_) {}
