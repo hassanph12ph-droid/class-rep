@@ -18149,6 +18149,7 @@ ${u.name}`);
     if (!cached) return false;
     __offlineOpened = true;
     profile = cached.profile;
+    applyOwnerScopeIfNeeded({ uid: cached.uid, email: cached.profile.email });
     try { overlay?.classList.add('hidden'); } catch (_) {}
     try { $('uni-gate-screen')?.classList.add('hidden'); } catch (_) {}
     try { applyRole({ uid: cached.uid, email: cached.profile.email }); } catch (_) {}
