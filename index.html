@@ -4691,11 +4691,20 @@
         splitPanel?.classList.remove('hidden');
         grid.classList.add('hidden');
 
+        const extractLecNum = (l) => {
+          if (l && l.num !== undefined && l.num !== null && l.num !== '' && !isNaN(Number(l.num)) && Number(l.num) > 0) return Number(l.num);
+          const t = String(l?.title || '');
+          const m = t.match(/(?:المحاضرة|محاضرة|التجربة|تجربة|التجارب|lec(?:ture)?|lab|part)\s*[:#\-]?\s*(\d+)/i) || t.match(/\b(\d+)\b/);
+          return m ? Number(m[1]) : Infinity;
+        };
         const sortByLecNum = (arr) => [...arr].sort((a, b) => {
-          const na = (a.num !== undefined && a.num !== null && a.num !== '' && !isNaN(Number(a.num)) && Number(a.num) > 0) ? Number(a.num) : Infinity;
-          const nb = (b.num !== undefined && b.num !== null && b.num !== '' && !isNaN(Number(b.num)) && Number(b.num) > 0) ? Number(b.num) : Infinity;
+          const na = extractLecNum(a);
+          const nb = extractLecNum(b);
           if (na !== nb) return na - nb;
-          return 0;
+          const da = String(a?.date || '');
+          const db = String(b?.date || '');
+          if (da !== db) return da.localeCompare(db);
+          return String(a?.id || '').localeCompare(String(b?.id || ''));
         });
 
         const subLecs = (state.lectures || []).filter(l => (l.subject || '').trim().toLowerCase() === effectiveSub.trim().toLowerCase());
@@ -17248,17 +17257,33 @@ ${u.name}`);
         });
       });
     };
+    const safeParseList = (raw) => {
+      try {
+        const arr = JSON.parse(raw || '[]');
+        return Array.isArray(arr) ? arr : [];
+      } catch (_) {
+        return [];
+      }
+    };
+    const dedupeById = (arr) => {
+      const map = new Map();
+      (Array.isArray(arr) ? arr : []).forEach(x => {
+        if (x && x.id) map.set(x.id, x);
+      });
+      return [...map.values()];
+    };
     // قائمة محاضرات واحدة لكل شعب المرحلة: دمج داخل معاملة حتى لا يمسح ممثلٌ شغل آخر
     const saveSharedLectures = (before, json) => db.runTransaction(async tx => {
       const ref = sharedLecCol.doc('lectures');
       const data = (await tx.get(ref)).data() || {};
-      const prev = JSON.parse(before || '[]'), now = JSON.parse(json);
+      const prev = dedupeById(safeParseList(before || '[]'));
+      const now = dedupeById(safeParseList(json));
       const prevMap = new Map(prev.map(x => [x.id, JSON.stringify(x)]));
       const nowIds = new Set(now.map(x => x.id));
-      const local = new Set((state.lectures || []).map(x => x.id));
+      const local = new Set((state.lectures || []).filter(x => x && x.id).map(x => x.id));
       const gone = prev.filter(x => !nowIds.has(x.id) && !local.has(x.id)).map(x => x.id);
-      const removed = [...new Set([...(data.removed || []), ...gone])];
-      const map = new Map(JSON.parse(data.json || '[]').map(x => [x.id, x]));
+      const removed = [...new Set([...(Array.isArray(data.removed) ? data.removed : []), ...gone])];
+      const map = new Map(dedupeById(safeParseList(data.json || '[]')).map(x => [x.id, x]));
       const added = [];
       now.forEach(x => {
         if (prevMap.get(x.id) === JSON.stringify(x)) return;
@@ -17266,18 +17291,34 @@ ${u.name}`);
         else if (!removed.includes(x.id)) added.push(x);
       });
       removed.forEach(id => map.delete(id));
-      tx.set(ref, { json: JSON.stringify(added.concat([...map.values()])), removed });
+      const merged = dedupeById(added.concat([...map.values()]));
+      tx.set(ref, { json: JSON.stringify(merged), removed });
     });
     // المحاضرات القديمة المحفوظة لكل شعبة (تُقرأ فقط ولا تُحذف)
     const readOldLectures = async () => {
+      const stateSecNames = (Array.isArray(state.sections) ? state.sections : [])
+        .map(s => (typeof s === 'string' ? s : s?.name || s?.label || '').trim())
+        .filter(Boolean);
+      const letters = [...'ABCDEFGHIJ'];
       const names = profile.role === 'admin'
-        ? [...'ABCDEFGHIJ'].map(x => 'شعبة ' + x).concat('شعبة b', 'شعبة A,B', 'شعبة A,b')
+        ? [
+            ...letters.map(x => 'شعبة ' + x),
+            ...letters.map(x => 'شعبة ' + x.toLowerCase()),
+            'شعبة A,B', 'شعبة A,b', 'شعبة a,B', 'شعبة a,b',
+            'شعبة A،B', 'شعبة A،b', 'شعبة a،B', 'شعبة a،b',
+            'شعبة A و B', 'شعبة a و b', 'شعبة A+B', 'شعبة a+b',
+            'A', 'B', 'C', 'D', 'a', 'b', 'c', 'd',
+            profile.section, ...(window.__currentUserSections || []), ...stateSecNames
+          ]
         : [profile.section, ...(window.__currentUserSections || [])];
       const all = new Map();
-      for (const n of new Set(names.filter(Boolean))) {
+      const uniqueNames = [...new Set(names.map(x => String(x || '').trim()).filter(Boolean))];
+      for (const n of uniqueNames) {
         try {
           const d = await db.collection('batches').doc(`${stagePrefix}__${n}`).collection('data').doc('lectures').get();
-          JSON.parse(d.data()?.json || '[]').forEach(x => all.set(x.id, x));
+          dedupeById(safeParseList(d.data()?.json || '[]')).forEach(x => {
+            if (!all.has(x.id)) all.set(x.id, x);
+          });
         } catch (_) {}
       }
       return [...all.values()];
@@ -17344,15 +17385,32 @@ ${u.name}`);
       if (key === 'lectures') {
         // تُدمج المحاضرات القديمة مع كل تحديث (من الكاش أو الخادم) حتى لا تختفي
         const oldLectures = readOldLectures();
+        let migratingOld = false;
         stopSync.push(sharedLecCol.doc('lectures').onSnapshot(async snap => {
           const old = await oldLectures;
           const data = snap.data() || {};
-          const list = JSON.parse(data.json || '[]');
-          const known = new Set([...list.map(x => x.id), ...(data.removed || [])]);
-          const extra = old.filter(x => !known.has(x.id));
-          if (!extra.length) return applySnap('lectures', snap);
-          if (staff && !snap.metadata?.fromCache) saveSharedLectures(null, JSON.stringify(extra)).catch(fail);
-          applySnap('lectures', { exists: true, metadata: {}, data: () => ({ json: JSON.stringify(list.concat(extra)) }) });
+          const list = dedupeById(safeParseList(data.json || '[]'));
+          const removedSet = new Set(Array.isArray(data.removed) ? data.removed : []);
+          const known = new Set([...list.map(x => x.id), ...removedSet]);
+          const extra = dedupeById(old.filter(x => x && x.id && !known.has(x.id)));
+          if (!extra.length) {
+            if (!snap.exists) return applySnap('lectures', snap);
+            const cleanJson = JSON.stringify(list);
+            return applySnap('lectures', { exists: true, metadata: snap.metadata, data: () => ({ json: cleanJson }) });
+          }
+          const combinedJson = JSON.stringify(dedupeById(list.concat(extra)));
+          // نعرض المحاضرات المدمجة فوراً، لكن لا نُقفل synced['lectures'] على الدمج قبل نجاح الحفظ بالخادم
+          ready['lectures'] = true;
+          synced['lectures'] = JSON.stringify(list);
+          const pending = (state.lectures || []).filter(unpublished);
+          state.lectures = pending.concat(dedupeById(list.concat(extra)));
+          scheduleRender();
+          if (staff && !snap.metadata?.fromCache && !migratingOld) {
+            migratingOld = true;
+            saveSharedLectures(null, JSON.stringify(extra))
+              .catch(fail)
+              .finally(() => { migratingOld = false; });
+          }
         }, e => {
           console.warn('lectures listener error:', e?.code || e?.message);
           if (e?.code !== 'permission-denied') fail(e);
