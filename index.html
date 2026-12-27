@@ -3615,7 +3615,7 @@
           <span>⚙️ إعدادات التخزين (Cloudflare R2 + Cloudinary)</span>
           <span class="text-[10px] text-sky-600 font-bold">عرض / تعديل</span>
         </summary>
-        <form id="cdm-cl-config-form" class="px-4 pb-4 pt-2 space-y-3 border-t border-slate-100 dark:border-slate-800">
+        <form id="cdm-cl-config-form" novalidate class="px-4 pb-4 pt-2 space-y-3 border-t border-slate-100 dark:border-slate-800">
           <!-- Active Provider Toggle -->
           <div class="p-3 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700 flex flex-wrap items-center justify-between gap-2">
             <span class="text-xs font-black text-slate-700 dark:text-slate-200">الخدمة الافتراضية للرفع:</span>
@@ -3637,7 +3637,7 @@
             <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
               <div>
                 <label class="block text-[11px] font-bold text-slate-500 mb-1">رابط Worker (R2 Worker URL)</label>
-                <input id="cdm-r2-url" type="url" placeholder="https://pharmacy-r2.xxxx.workers.dev" dir="ltr" class="w-full px-3 py-2 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-xs" />
+                <input id="cdm-r2-url" type="text" inputmode="url" autocomplete="off" autocapitalize="none" spellcheck="false" placeholder="https://pharmacy-r2.xxxx.workers.dev" dir="ltr" class="w-full px-3 py-2 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-xs" />
               </div>
               <div>
                 <label class="block text-[11px] font-bold text-slate-500 mb-1">رمز الحماية UPLOAD_TOKEN (اختياري)</label>
@@ -3748,6 +3748,10 @@
     // =========================================================
     // لكل (جامعة + كلية) بيانات منفصلة
     function getDataScope() {
+      try {
+        const ov = JSON.parse(sessionStorage.getItem('pharmacy_owner_override_scope_v1') || 'null');
+        if (ov?.uniId && ov?.collegeId) return `::${ov.uniId}::${ov.collegeId}` + (ov.stage ? `::${ov.stage}::${ov.section || ''}` : '');
+      } catch (_) {}
       try {
         const m = JSON.parse(localStorage.getItem('pharmacy_platform_meta_v1'));
         if (m?.selectedUniversityId && m?.selectedCollegeId) return `::${m.selectedUniversityId}::${m.selectedCollegeId}` + (m.selectedStage ? `::${m.selectedStage}::${m.selectedSection || ''}` : '');
@@ -16057,9 +16061,12 @@ ${u.name}`);
   $('cdm-cl-config-form')?.addEventListener('submit', async ev => {
     ev.preventDefault();
     const activeProvider = document.querySelector('input[name="cdm-active-provider"]:checked')?.value || 'cloudinary';
+    let r2Url = ($('cdm-r2-url')?.value || '').replace(/\s+/g, '').replace(/\/+$/, '');
+    if (r2Url && !/^https?:\/\//i.test(r2Url)) r2Url = 'https://' + r2Url;
+    if ($('cdm-r2-url')) $('cdm-r2-url').value = r2Url;
     const cfgData = {
       activeProvider,
-      r2WorkerUrl: ($('cdm-r2-url')?.value || '').trim().replace(/\/+$/, ''),
+      r2WorkerUrl: r2Url,
       r2Token: ($('cdm-r2-token')?.value || '').trim(),
       cloud: ($('cdm-cl-name')?.value || '').trim(),
       preset: ($('cdm-cl-preset')?.value || '').trim(),
@@ -16071,14 +16078,26 @@ ${u.name}`);
     if (activeProvider === 'cloudinary' && (!cfgData.cloud || !cfgData.preset)) {
       return showToast('أدخل Cloud name و Upload preset عند اختيار Cloudinary', 'error');
     }
+    const btn = ev.currentTarget.querySelector('button[type="submit"]');
+    const origTxt = btn?.textContent || 'حفظ إعدادات التخزين';
+    if (btn) { btn.disabled = true; btn.textContent = 'جاري الحفظ...'; }
     try {
       await db.collection('config').doc('cloudinary').set(cfgData, { merge: true });
       cloudinary = cfgData;
       updateCdmConnectionBadge();
       renderCdmStorageBar();
       $('cdm-settings-details')?.removeAttribute('open');
-      showToast('تم حفظ إعدادات Cloudinary بنجاح');
-    } catch (e) { fail(e); }
+      showToast(activeProvider === 'r2' ? 'تم حفظ إعدادات Cloudflare R2 بنجاح ✓' : 'تم حفظ إعدادات Cloudinary بنجاح ✓');
+    } catch (e) {
+      console.error('save storage config error:', e);
+      if (e?.code === 'permission-denied') {
+        showToast('تعذّر الحفظ: تعديل إعدادات التخزين مسموح للمدير (admin) فقط', 'error');
+      } else {
+        fail(e);
+      }
+    } finally {
+      if (btn) { btn.disabled = false; btn.textContent = origTxt; }
+    }
   });
   const CDM_SOFT_LIMIT = 20 * 1024 * 1024;
   function loadPdfLibOnce() {
@@ -17669,7 +17688,7 @@ ${u.name}`);
             collegeId: ov.collegeId,
             collegeName: ov.collegeName || ov.collegeId,
             stage: ov.stage || profile.stage,
-            section: ov.section || profile.section
+            section: ov.section !== undefined ? ov.section : profile.section
           };
         }
       } catch (_) {}
