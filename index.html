@@ -168,6 +168,13 @@
   <link rel="apple-touch-icon" href="./icon-192.png">
   <script>if ('serviceWorker' in navigator) navigator.serviceWorker.register('./sw.js').catch(() => {});</script>
   <style>.student-preview #fb-account-box,.student-preview #view-admin,.student-preview #stage-form,.student-preview #stage-list button{display:none!important}body:has(#lecture-studio:not(.hidden)) #owner-uni-banner,body:has(#lecture-studio:not(.hidden)) #student-reps-pill{display:none!important}</style>
+<style>
+#slide-stage.hide-mine #slide-draw-canvas,
+#slide-stage.hide-mine #slide-images-layer,
+#slide-stage.hide-mine #slide-translations-layer,
+#slide-stage.hide-mine #slide-notes-layer,
+#slide-stage.hide-mine #slide-freetext-layer { visibility: hidden; }
+</style>
 </head>
 <body class="bg-slate-50 text-slate-900 dark:bg-slate-950 dark:text-slate-100 min-h-screen transition-colors duration-200">
   <!-- يغطي المحتوى من أول لحظة حتى يتم التحقق من تسجيل الدخول -->
@@ -2413,6 +2420,8 @@
               <div id="slide-translations-layer" class="absolute inset-0 pointer-events-none z-[18]" dir="rtl"></div>
               <!-- Floating Sticky Text Notes Overlay -->
               <div id="slide-notes-layer" class="absolute inset-0 pointer-events-none z-[19]"></div>
+              <!-- Received shares overlay (read only) -->
+              <div id="slide-received-layer" class="absolute inset-0 pointer-events-none z-[21]"></div>
               <!-- Stage 6: Free-Text Layer (draggable, formatted, exportable) -->
               <div id="slide-freetext-layer" class="absolute inset-0 pointer-events-none z-[20]"></div>
             </div>
@@ -2521,7 +2530,7 @@
           <div class="flex items-center justify-between gap-2">
             <div class="text-xs font-extrabold text-indigo-800 dark:text-indigo-300 flex items-center gap-1.5">
               <i data-lucide="share-2" class="w-3.5 h-3.5"></i>
-              <span>تأشيرات وملاحظات مشاركة</span>
+              <span>تأشير وصور وصلتني</span>
               <span id="drawer-shared-count" class="text-[10px] px-1.5 py-0.5 rounded-full bg-indigo-600 text-white en-text">0</span>
             </div>
             <button type="button" id="drawer-share-now-btn" class="px-2.5 py-1 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-[10px] font-extrabold inline-flex items-center gap-1">
@@ -2529,7 +2538,8 @@
               مشاركة
             </button>
           </div>
-          <div id="drawer-shared-list" class="space-y-1.5 max-h-36 overflow-y-auto"></div>
+          <button type="button" id="hide-mine-btn" class="w-full py-1.5 rounded-lg border border-slate-300 dark:border-slate-600 text-[11px] font-extrabold">إخفاء تأشيري وصوري</button>
+          <div id="drawer-shared-list" class="space-y-1.5 overflow-y-auto" style="max-height:40vh"></div>
         </div>
         <div class="p-4 flex-1 flex flex-col gap-3 min-h-0">
           <div class="flex flex-wrap items-center justify-between gap-2">
@@ -2748,42 +2758,25 @@
       <div class="flex items-center justify-between">
         <h4 class="text-sm font-extrabold flex items-center gap-2 text-indigo-700 dark:text-indigo-400">
           <i data-lucide="share-2" class="w-4 h-4"></i>
-          مشاركة التأشير والملاحظات مع طالب آخر
+          مشاركة التأشير والصور
         </h4>
         <button type="button" id="share-modal-close-btn" class="p-1 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800"><i data-lucide="x" class="w-4 h-4"></i></button>
       </div>
       <form id="studio-share-form" class="space-y-2.5">
-        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
-          <div class="space-y-1">
-            <label class="text-[11px] font-bold text-slate-600 dark:text-slate-300">اسمك (المرسِل)</label>
-            <input id="share-from-name" required type="text" placeholder="اكتب اسمك..." class="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs" />
-          </div>
-          <div class="space-y-1">
-            <label class="text-[11px] font-bold text-slate-600 dark:text-slate-300">اسم الطالب المستلم</label>
-            <input id="share-to-name" required type="text" list="share-students-datalist" placeholder="اكتب أو اختر اسماً..." class="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs" />
-            <datalist id="share-students-datalist"></datalist>
-          </div>
+        <div class="flex gap-4 p-2.5 rounded-xl bg-slate-50 dark:bg-slate-800/70 text-xs font-bold">
+          <label class="inline-flex items-center gap-1.5 cursor-pointer"><input id="share-inc-drawings" type="checkbox" checked class="w-4 h-4 accent-indigo-600" /><span>التأشير</span></label>
+          <label class="inline-flex items-center gap-1.5 cursor-pointer"><input id="share-inc-images" type="checkbox" checked class="w-4 h-4 accent-indigo-600" /><span>الصور</span></label>
         </div>
-        <div class="space-y-1">
-          <label class="text-[11px] font-bold text-slate-600 dark:text-slate-300">رسالة قصيرة (اختياري)</label>
-          <input id="share-note-msg" type="text" placeholder="مثال: هذه تأشيرات وملخصات الامتحان..." class="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs" />
+        <input id="share-search" type="search" autocomplete="off" placeholder="ابحث باسم الطالب أو الشعبة..." class="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs" />
+        <div class="flex items-center justify-between text-xs font-bold">
+          <button type="button" id="share-select-all" class="px-3 py-1.5 rounded-lg border border-indigo-300 text-indigo-700 dark:text-indigo-300">تحديد الكل</button>
+          <span id="share-count">المحددين: 0</span>
         </div>
-        <div class="flex flex-wrap gap-3 p-2.5 rounded-xl bg-slate-50 dark:bg-slate-800/70 text-xs font-bold">
-          <label class="inline-flex items-center gap-1.5 cursor-pointer">
-            <input id="share-inc-drawings" type="checkbox" checked class="w-4 h-4 rounded accent-indigo-600" />
-            <span>التأشيرات والرسومات</span>
-          </label>
-          <label class="inline-flex items-center gap-1.5 cursor-pointer">
-            <input id="share-inc-notes" type="checkbox" checked class="w-4 h-4 rounded accent-indigo-600" />
-            <span>دفتر الملاحظات</span>
-          </label>
-        </div>
+        <div id="share-people" class="overflow-y-auto rounded-xl border border-slate-200 dark:border-slate-700" style="height:38vh"></div>
+        <input id="share-note-msg" type="text" maxlength="200" placeholder="رسالة قصيرة (اختياري)" class="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs" />
         <div class="flex items-center justify-end gap-2 pt-1">
           <button type="button" id="share-modal-cancel-btn" class="px-4 py-2 rounded-xl border border-slate-200 dark:border-slate-700 text-xs font-bold">إلغاء</button>
-          <button type="submit" class="px-5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-extrabold inline-flex items-center gap-1.5">
-            <i data-lucide="send" class="w-3.5 h-3.5"></i>
-            إرسال المشاركة
-          </button>
+          <button type="submit" id="share-send-btn" class="px-5 py-2 rounded-xl bg-indigo-600 text-white text-xs font-extrabold">إرسال المشاركة</button>
         </div>
       </form>
     </div>
@@ -8052,6 +8045,7 @@
       if (typeof renderToolsImagesList === 'function') renderToolsImagesList();
       if (typeof renderSlideTranslations === 'function') renderSlideTranslations();
       if (typeof window.renderFreeTexts === 'function') window.renderFreeTexts();
+      renderReceivedOverlay();
 
       const pdfRec = pdfMemoryStore[currentLecture.id];
       if (pdfRec && slide.pdfPageNum) {
@@ -9380,102 +9374,293 @@
     document.getElementById('export-pdf-with-ann-btn')?.addEventListener('click', () => exportLecturePdf(true));
     document.getElementById('export-pdf-clean-btn')?.addEventListener('click', () => exportLecturePdf(false));
 
-    // Share Annotations & Notes Logic
+    // Share drawings & images between accounts (Firestore)
+    const shareSel = new Set();
+    let sharePeople = [];
+    let received = [];
+    const shareParts = {};
+    let shareSubKey = '', shareUnsub = null;
+
+    function shareCtx() {
+      const user = window.firebase?.apps !== undefined && window.firebase.apps.length ? window.firebase.auth().currentUser : null;
+      const prof = window.__getProfile?.();
+      if (!user || !prof?.uniId) return null;
+      const db = window.firebase.firestore();
+      const key = `${prof.uniId}__${prof.collegeId}__${prof.stage}`;
+      return { db, uid: user.uid, prof, key, items: db.collection('shares').doc(key).collection('items'), people: db.collection('directory').doc(key).collection('people') };
+    }
+
+    // يسجل اسم المستخدم بقائمة المرحلة (اسم وشعبة فقط)
+    let listedAs = '';
+    function publishMe(c) {
+      const me = { name: String(c.prof.name || '').trim(), section: String(c.prof.section || ''), role: c.prof.role || 'student' };
+      const sig = c.key + c.uid + JSON.stringify(me);
+      if (!me.name || sig === listedAs) return;
+      listedAs = sig;
+      c.people.doc(c.uid).set(me).catch(e => { if (e?.code !== 'permission-denied') listedAs = ''; });
+    }
+
+    function watchShares() {
+      const c = shareCtx();
+      if (!c) return;
+      publishMe(c);
+      const sig = c.key + '|' + c.uid;
+      if (sig === shareSubKey) return;
+      shareUnsub?.();
+      shareSubKey = sig;
+      received = [];
+      shareUnsub = c.items.where('to', 'array-contains', c.uid).onSnapshot(snap => {
+        received = snap.docs.map(d => ({ id: d.id, ...d.data() })).filter(x => x.ready).sort((a, b) => b.createdAt - a.createdAt);
+        renderSharedAnnotationsPanel();
+        renderReceivedOverlay();
+      }, e => { if (e?.code !== 'permission-denied') shareSubKey = ''; });
+    }
+    setInterval(watchShares, 4000);
+
+    const viewKey = () => 'ph_share_view_' + (shareCtx()?.uid || '');
+    function shareViews() { try { return JSON.parse(localStorage.getItem(viewKey()) || '{}'); } catch (_) { return {}; } }
+    function setShareView(id, patch) {
+      const all = shareViews();
+      all[id] = { ...all[id], ...patch };
+      try { localStorage.setItem(viewKey(), JSON.stringify(all)); } catch (_) {}
+    }
+    const lectureShares = () => currentLecture ? received.filter(x => x.lecId === currentLecture.id || x.lecTitle === currentLecture.title) : [];
+
+    async function loadShareParts(id) {
+      if (shareParts[id]) return shareParts[id];
+      const c = shareCtx();
+      const snap = await c.items.doc(id).collection('parts').get();
+      const list = snap.docs.map(d => d.data());
+      if (!list.length) throw new Error('empty');
+      return (shareParts[id] = list);
+    }
+
+    async function renderReceivedOverlay() {
+      const layer = document.getElementById('slide-received-layer');
+      if (!layer || !currentLecture) return;
+      const lec = currentLecture.id, page = currentSlideIdx, views = shareViews();
+      const nodes = [];
+      for (const sh of lectureShares()) {
+        const v = views[sh.id] || {};
+        if (!v.drawings && !v.images) continue;
+        let parts;
+        try { parts = await loadShareParts(sh.id); } catch (_) { continue; }
+        parts.filter(p => p.page === page).forEach(p => {
+          if (p.type === 'draw' && v.drawings) {
+            const img = new Image();
+            img.src = p.data;
+            img.style.cssText = 'position:absolute;inset:0;width:100%;height:100%';
+            nodes.push(img);
+          } else if (p.type === 'img' && v.images) {
+            const img = new Image();
+            img.src = p.data;
+            img.style.cssText = `position:absolute;left:${+p.x}%;top:${+p.y}%;width:${+p.w}%;pointer-events:auto`;
+            img.onclick = () => openImageLightbox(p.data);
+            nodes.push(img);
+          }
+        });
+      }
+      // المستخدم قلب الصفحة أثناء التحميل
+      if (!currentLecture || currentLecture.id !== lec || currentSlideIdx !== page) return;
+      layer.replaceChildren(...nodes);
+    }
+
     function renderSharedAnnotationsPanel() {
       if (!currentLecture) return;
-      const items = (state.sharedAnnotations || []).filter(sh => sh.lecId === currentLecture.id);
+      watchShares();
+      const items = lectureShares();
       const topBadge = document.getElementById('studio-shared-badge');
-      const drawerCount = document.getElementById('drawer-shared-count');
       if (topBadge) {
         topBadge.textContent = items.length;
         topBadge.classList.toggle('hidden', items.length === 0);
       }
-      if (drawerCount) drawerCount.textContent = items.length;
-
-      const listEl = document.getElementById('drawer-shared-list');
-      if (!listEl) return;
-      if (items.length === 0) {
-        listEl.innerHTML = `<p class="text-[11px] text-slate-500 text-center py-2">لا توجد تأشيرات أو ملاحظات مشاركة لهذه المحاضرة بعد.</p>`;
+      const count = document.getElementById('drawer-shared-count');
+      if (count) count.textContent = items.length;
+      const list = document.getElementById('drawer-shared-list');
+      if (!list) return;
+      if (!items.length) {
+        list.innerHTML = '<p class="text-[11px] text-slate-500 text-center py-2">ما وصلك شي لهذه المحاضرة بعد.</p>';
         return;
       }
-      listEl.innerHTML = items.map(sh => {
-        const pageCount = sh.pages ? Object.keys(sh.pages).length : 0;
-        const hasNotes = !!(sh.sideNotes && sh.sideNotes.trim());
+      const views = shareViews();
+      const btn = (id, kind, on, label) => `<button type="button" data-share="${id}" data-kind="${kind}" class="flex-1 py-1.5 rounded-lg text-[10px] font-extrabold border ${on ? 'bg-indigo-600 text-white border-indigo-600' : 'border-indigo-300 text-indigo-700 dark:text-indigo-300'}">${on ? '✓ ' : ''}${label}</button>`;
+      list.innerHTML = items.map(sh => {
+        const v = views[sh.id] || {};
+        const both = sh.hasDrawings && sh.hasImages;
+        const notePics = v.images ? (shareParts[sh.id] || []).filter(p => p.type === 'nimg') : [];
         return `
-        <div class="p-2.5 rounded-xl bg-white dark:bg-slate-900 border border-indigo-200/80 dark:border-indigo-900/60 space-y-1.5 text-[11px]">
+        <div class="p-2.5 rounded-xl bg-white dark:bg-slate-900 border border-indigo-200 dark:border-indigo-900 space-y-1.5 text-[11px]">
           <div class="flex items-center justify-between gap-1">
-            <div class="font-extrabold text-slate-800 dark:text-slate-100 truncate">من: ${escH(sh.fromName)} ← ${escH(sh.toName)}</div>
-            <button type="button" data-del-shared="${sh.id}" class="text-rose-500 hover:text-rose-700 p-0.5 shrink-0" title="حذف"><i data-lucide="trash-2" class="w-3 h-3"></i></button>
+            <b class="truncate">من: ${escH(sh.fromName)}</b>
+            <button type="button" data-share="${sh.id}" data-kind="delete" class="text-rose-600 font-bold">حذف</button>
           </div>
-          ${sh.message ? `<p class="text-slate-600 dark:text-slate-300 leading-snug">${escH(sh.message)}</p>` : ''}
-          <div class="flex items-center justify-between gap-1.5 pt-0.5">
-            <span class="text-[10px] text-slate-400">
-              ${sh.includeDrawings ? `تأشير (${pageCount} ص)` : ''}${sh.includeDrawings && hasNotes ? ' • ' : ''}${hasNotes ? 'ملاحظات' : ''}
-            </span>
-            <button type="button" data-apply-shared="${sh.id}" class="px-2.5 py-1 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-[10px] font-extrabold inline-flex items-center gap-1">
-              <i data-lucide="check" class="w-3 h-3"></i>
-              تطبيق التأشير والملاحظات
-            </button>
+          ${sh.message ? `<p>${escH(sh.message)}</p>` : ''}
+          <div class="flex gap-1.5">
+            ${sh.hasDrawings ? btn(sh.id, 'drawings', v.drawings, 'التأشير') : ''}
+            ${sh.hasImages ? btn(sh.id, 'images', v.images, 'الصور') : ''}
+            ${both ? btn(sh.id, 'both', v.drawings && v.images, 'كليهما') : ''}
           </div>
+          ${notePics.length ? `<div class="grid grid-cols-4 gap-1">${notePics.map(p => `<img src="${escH(p.data)}" data-zoom class="w-full aspect-square object-cover rounded-lg" />`).join('')}</div>` : ''}
         </div>`;
       }).join('');
-
-      listEl.querySelectorAll('[data-apply-shared]').forEach(btn => {
-        btn.addEventListener('click', () => applySharedAnnotation(btn.dataset.applyShared));
-      });
-      listEl.querySelectorAll('[data-del-shared]').forEach(btn => {
-        btn.addEventListener('click', () => {
-          state.sharedAnnotations = state.sharedAnnotations.filter(x => x.id !== btn.dataset.delShared);
-          saveState();
-          renderSharedAnnotationsPanel();
-          showToast('تم حذف المشاركة');
-        });
-      });
-      if (window.lucide) lucide.createIcons();
+      list.querySelectorAll('[data-zoom]').forEach(img => img.onclick = () => openImageLightbox(img.src));
+      list.querySelectorAll('[data-share]').forEach(b => b.onclick = () => shareAction(b.dataset.share, b.dataset.kind));
     }
 
-    function applySharedAnnotation(sharedId) {
-      if (!currentLecture) return;
-      const sh = (state.sharedAnnotations || []).find(x => x.id === sharedId);
-      if (!sh) return;
-      ensureAnnotationBucket(currentLecture.id, currentSlideIdx);
-
-      if (sh.includeDrawings && sh.pages) {
-        Object.entries(sh.pages).forEach(([idx, pData]) => {
-          if (!annotations[currentLecture.id].pages[idx]) {
-            annotations[currentLecture.id].pages[idx] = { imgData: null, notes: [] };
-          }
-          if (pData.imgData) annotations[currentLecture.id].pages[idx].imgData = pData.imgData;
-          if (Array.isArray(pData.notes)) {
-            annotations[currentLecture.id].pages[idx].notes = JSON.parse(JSON.stringify(pData.notes));
-          }
-        });
+    async function shareAction(id, kind) {
+      const c = shareCtx();
+      if (!c) return;
+      if (kind === 'delete') {
+        if (!confirm('حذف هذه المشاركة من عندك؟')) return;
+        c.items.doc(id).update({ to: window.firebase.firestore.FieldValue.arrayRemove(c.uid) })
+          .catch(() => showToast('تعذر الحذف، تأكد من النت', 'error'));
+        return;
       }
-      if (sh.includeNotes && sh.sideNotes) {
-        const curNotes = (annotations[currentLecture.id].sideNotes || '').trim();
-        annotations[currentLecture.id].sideNotes = curNotes
-          ? `${curNotes}\n\n--- مشاركة من ${sh.fromName} ---\n${sh.sideNotes}`
-          : sh.sideNotes;
-        const sideNotesEl = document.getElementById('studio-side-notes');
-        sideNotesEl.value = annotations[currentLecture.id].sideNotes;
-        document.getElementById('notes-char-count').textContent = `${sideNotesEl.value.length} حرف`;
+      const v = shareViews()[id] || {};
+      const patch = kind === 'both'
+        ? { drawings: !(v.drawings && v.images), images: !(v.drawings && v.images) }
+        : { [kind]: !v[kind] };
+      if (Object.values(patch).some(Boolean)) {
+        try { await loadShareParts(id); }
+        catch (_) { showToast('تعذر تحميل المشاركة، تأكد من النت', 'error'); return; }
       }
-      saveAnnotationsToStorage();
-      renderCurrentSlide();
-      showToast(`تم تطبيق تأشير وملاحظات ${sh.fromName} بنجاح`);
+      setShareView(id, patch);
+      renderSharedAnnotationsPanel();
+      renderReceivedOverlay();
     }
 
-    function openShareModal() {
+    document.getElementById('hide-mine-btn')?.addEventListener('click', (e) => {
+      const hidden = document.getElementById('slide-stage').classList.toggle('hide-mine');
+      e.currentTarget.textContent = hidden ? 'إظهار تأشيري وصوري' : 'إخفاء تأشيري وصوري';
+    });
+
+    // يحول رسم الصفحة وملاحظاتها ونصوصها إلى صورة شفافة واحدة
+    async function composePageDrawing(pageData) {
+      let base = null;
+      if (pageData.imgData) {
+        base = await new Promise(res => { const i = new Image(); i.onload = () => res(i); i.onerror = () => res(null); i.src = pageData.imgData; });
+      }
+      const cv = document.createElement('canvas');
+      cv.width = base?.width || CANVAS_W;
+      cv.height = base?.height || CANVAS_H;
+      const cx = cv.getContext('2d');
+      if (base) cx.drawImage(base, 0, 0);
+      (pageData.notes || []).forEach(n => {
+        if (!n.text) return;
+        cx.fillStyle = n.bg || '#fef08a';
+        cx.fillRect(n.x, n.y, 180, 74);
+        cx.fillStyle = '#0f172a';
+        cx.font = '600 13px Cairo, sans-serif';
+        cx.textAlign = 'right';
+        wrapCanvasText(cx, n.text, n.x + 170, n.y + 24, 158, 18, true);
+      });
+      window.drawFreeTextsOnCanvas?.(cx, pageData, cv.width, cv.height);
+      const px = cx.getImageData(0, 0, cv.width, cv.height).data;
+      let blank = true;
+      for (let i = 3; i < px.length; i += 4) if (px[i]) { blank = false; break; }
+      if (blank) return null;
+      let out = cv.toDataURL('image/png');
+      for (let scale = 0.75; out.length > 900000 && scale > 0.2; scale -= 0.2) {
+        const small = document.createElement('canvas');
+        small.width = Math.round(cv.width * scale);
+        small.height = Math.round(cv.height * scale);
+        small.getContext('2d').drawImage(cv, 0, 0, small.width, small.height);
+        out = small.toDataURL('image/png');
+      }
+      return out;
+    }
+
+    const shrinkImage = dataUrl => compressImageFile(dataUrlToBlob(dataUrl), 1100, 0.72);
+
+    async function collectShareParts(lecId, wantDrawings, wantImages) {
+      const lecAnn = annotations[lecId] || { pages: {} };
+      const parts = [];
+      for (const [idx, p] of Object.entries(lecAnn.pages || {})) {
+        if (!p) continue;
+        const page = Number(idx);
+        if (wantDrawings) {
+          const data = await composePageDrawing(p);
+          if (data) parts.push({ type: 'draw', page, data });
+        }
+        if (wantImages) {
+          for (const img of p.images || []) {
+            parts.push({ type: 'img', page, data: await shrinkImage(img.dataUrl), x: img.xPct, y: img.yPct, w: img.wPct || 26 });
+          }
+        }
+      }
+      if (wantImages) {
+        for (const meta of lecAnn.noteImages || []) {
+          let rec = await noteImgDbRequest('readonly', st => st.get(noteImgKey(lecId, meta.id))).catch(() => null);
+          if (!rec?.dataUrl) rec = await noteImgDbRequest('readonly', st => st.get(legacyNoteImgKey(lecId, meta.id))).catch(() => null);
+          const data = rec?.dataUrl ? await shrinkImage(rec.dataUrl) : meta.url;
+          if (data) parts.push({ type: 'nimg', page: -1, data });
+        }
+      }
+      return parts;
+    }
+
+    const visiblePeople = () => {
+      const q = document.getElementById('share-search').value.trim().toLowerCase();
+      return sharePeople.filter(p => !q || `${p.name} ${p.section}`.toLowerCase().includes(q));
+    };
+    function renderSharePeople() {
+      const box = document.getElementById('share-people');
+      const shown = visiblePeople();
+      document.getElementById('share-count').textContent = `المحددين: ${shareSel.size}`;
+      document.getElementById('share-select-all').textContent = shown.length && shown.every(p => shareSel.has(p.id)) ? 'إلغاء تحديد الكل' : 'تحديد الكل';
+      let section = null;
+      const top = box.scrollTop;
+      box.innerHTML = shown.map(p => {
+        const head = p.section !== section ? `<div class="px-3 py-1 bg-slate-100 dark:bg-slate-800 text-[11px] font-extrabold">${escH(p.section || 'بدون شعبة')}</div>` : '';
+        section = p.section;
+        return `${head}<label class="flex items-center gap-2 px-3 py-2 text-xs border-b border-slate-100 dark:border-slate-800">
+          <input type="checkbox" value="${escH(p.id)}" ${shareSel.has(p.id) ? 'checked' : ''} class="w-4 h-4 accent-indigo-600" />
+          <span class="flex-1 font-bold">${escH(p.name)}</span>
+          ${p.role === 'rep' ? '<span class="px-1.5 py-0.5 rounded bg-amber-100 text-amber-800 text-[10px] font-extrabold">ممثل</span>' : ''}
+        </label>`;
+      }).join('') || '<p class="text-center text-xs text-slate-500 py-4">ماكو أسماء مطابقة</p>';
+      box.scrollTop = top;
+    }
+
+    async function loadSharePeople(c) {
+      let list = [];
+      // الممثل يقرأ كل طلاب المرحلة ويحدث القائمة حتى تظهر للطلاب
+      if (c.prof.role === 'rep' || c.prof.role === 'admin') {
+        try {
+          const snap = await c.db.collection('users').where('uniId', '==', c.prof.uniId).where('collegeId', '==', c.prof.collegeId).where('stage', '==', c.prof.stage).get();
+          list = snap.docs.map(d => ({ id: d.id, ...d.data() })).filter(u => u.status === 'approved' && u.name)
+            .map(u => ({ id: u.id, name: String(u.name), section: String(u.section || ''), role: u.role || 'student' }));
+          for (let i = 0; i < list.length; i += 400) {
+            const batch = c.db.batch();
+            list.slice(i, i + 400).forEach(({ id, ...u }) => batch.set(c.people.doc(id), u));
+            batch.commit().catch(e => console.warn(e));
+          }
+        } catch (e) { console.warn(e); }
+      }
+      if (!list.length) list = (await c.people.get()).docs.map(d => ({ id: d.id, ...d.data() }));
+      return list.filter(p => p.id !== c.uid).sort((a, b) => String(a.section).localeCompare(String(b.section), 'ar') || String(a.name).localeCompare(String(b.name), 'ar'));
+    }
+
+    async function openShareModal() {
       if (!currentLecture) return;
+      const c = shareCtx();
+      if (!c) return showToast('سجل دخولك أولاً حتى تكدر تشارك', 'error');
       saveCurrentDrawingLayer();
-      const dl = document.getElementById('share-students-datalist');
-      if (dl) {
-        dl.innerHTML = (state.students || []).map(s => `<option value="${escH(s.name)}">${escH(s.section || '')}</option>`).join('');
-      }
+      publishMe(c);
+      shareSel.clear();
+      sharePeople = [];
       const m = document.getElementById('studio-share-modal');
       m.classList.remove('hidden');
       m.classList.add('flex');
+      document.getElementById('share-search').value = '';
+      document.getElementById('share-people').innerHTML = '<p class="text-center text-xs py-4">جاري تحميل الأسماء...</p>';
       if (window.lucide) lucide.createIcons();
+      try {
+        sharePeople = await loadSharePeople(c);
+        renderSharePeople();
+      } catch (_) {
+        document.getElementById('share-people').innerHTML = '<p class="text-center text-xs text-rose-600 py-4">تعذر تحميل الأسماء، تأكد من النت</p>';
+      }
     }
     function closeShareModal() {
       const m = document.getElementById('studio-share-modal');
@@ -9483,6 +9668,17 @@
       m.classList.remove('flex');
     }
 
+    document.getElementById('share-search')?.addEventListener('input', renderSharePeople);
+    document.getElementById('share-people')?.addEventListener('change', e => {
+      if (e.target.checked) shareSel.add(e.target.value); else shareSel.delete(e.target.value);
+      renderSharePeople();
+    });
+    document.getElementById('share-select-all')?.addEventListener('click', () => {
+      const shown = visiblePeople();
+      const all = shown.every(p => shareSel.has(p.id));
+      shown.forEach(p => all ? shareSel.delete(p.id) : shareSel.add(p.id));
+      renderSharePeople();
+    });
     document.getElementById('studio-open-share-btn')?.addEventListener('click', () => {
       toggleToolsPopover(false);
       openShareModal();
@@ -9491,47 +9687,48 @@
     document.getElementById('share-modal-close-btn')?.addEventListener('click', closeShareModal);
     document.getElementById('share-modal-cancel-btn')?.addEventListener('click', closeShareModal);
 
-    document.getElementById('studio-share-form')?.addEventListener('submit', (e) => {
+    document.getElementById('studio-share-form')?.addEventListener('submit', async (e) => {
       e.preventDefault();
-      if (!currentLecture) return;
-      saveCurrentDrawingLayer();
-      const fromName = document.getElementById('share-from-name').value.trim();
-      const toName = document.getElementById('share-to-name').value.trim();
-      const message = document.getElementById('share-note-msg').value.trim();
-      const includeDrawings = document.getElementById('share-inc-drawings').checked;
-      const includeNotes = document.getElementById('share-inc-notes').checked;
-      if (!fromName || !toName) return;
-
-      const lecAnn = annotations[currentLecture.id] || { sideNotes: '', pages: {} };
-      const clonedPages = {};
-      if (includeDrawings && lecAnn.pages) {
-        Object.entries(lecAnn.pages).forEach(([idx, p]) => {
-          if (p && (p.imgData || (p.notes && p.notes.length > 0))) {
-            clonedPages[idx] = JSON.parse(JSON.stringify(p));
-          }
+      const c = shareCtx();
+      if (!currentLecture || !c) return;
+      const wantDrawings = document.getElementById('share-inc-drawings').checked;
+      const wantImages = document.getElementById('share-inc-images').checked;
+      if (!wantDrawings && !wantImages) return showToast('اختر التأشير أو الصور', 'error');
+      if (!shareSel.size) return showToast('حدد طالب واحد على الأقل', 'error');
+      if (!navigator.onLine) return showToast('الإرسال يحتاج نت', 'error');
+      const btn = document.getElementById('share-send-btn');
+      const lecture = currentLecture, to = [...shareSel];
+      btn.disabled = true;
+      btn.textContent = 'جاري الإرسال...';
+      try {
+        saveCurrentDrawingLayer();
+        const parts = await collectShareParts(lecture.id, wantDrawings, wantImages);
+        if (!parts.length) return showToast('ماكو تأشير أو صور بهذه المحاضرة حتى ترسلها', 'error');
+        const doc = c.items.doc();
+        await doc.set({
+          fromUid: c.uid,
+          fromName: String(c.prof.name || 'طالب'),
+          to,
+          lecId: lecture.id,
+          lecTitle: lecture.title || '',
+          message: document.getElementById('share-note-msg').value.trim(),
+          createdAt: Date.now(),
+          hasDrawings: parts.some(p => p.type === 'draw'),
+          hasImages: parts.some(p => p.type !== 'draw'),
+          ready: false
         });
+        for (let i = 0; i < parts.length; i++) await doc.collection('parts').doc(String(i)).set(parts[i]);
+        await doc.update({ ready: true });
+        e.target.reset();
+        closeShareModal();
+        showToast(`تم الإرسال إلى ${to.length} من زملائك`);
+      } catch (err) {
+        console.warn(err);
+        showToast(err?.code === 'permission-denied' ? 'رفضت قاعدة البيانات الإرسال، انشر القواعد الجديدة' : 'تعذر الإرسال، حاول مرة ثانية', 'error');
+      } finally {
+        btn.disabled = false;
+        btn.textContent = 'إرسال المشاركة';
       }
-
-      if (!Array.isArray(state.sharedAnnotations)) state.sharedAnnotations = [];
-      state.sharedAnnotations.unshift({
-        id: 'sh-' + Date.now(),
-        lecId: currentLecture.id,
-        fromName,
-        toName,
-        message,
-        date: todayStr(),
-        includeDrawings,
-        includeNotes,
-        sideNotes: includeNotes ? (lecAnn.sideNotes || '') : '',
-        pages: clonedPages
-      });
-      saveState();
-      e.target.reset();
-      document.getElementById('share-inc-drawings').checked = true;
-      document.getElementById('share-inc-notes').checked = true;
-      closeShareModal();
-      renderSharedAnnotationsPanel();
-      showToast(`تمت مشاركة التأشير والملاحظات مع ${toName}`);
     });
 
     // =========================================================
@@ -14848,6 +15045,7 @@ lastGroup = group;
   ].map(u => ({ ...u, active: true, colleges: u.colleges.map(([id, name]) => ({ id, name })) }));
 
   let auth = null, db = null, profile = null, registering = false;
+  window.__getProfile = () => profile;
   const field = 'w-full px-3 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm';
   const primary = 'w-full py-2.5 rounded-xl bg-brand-600 text-white text-sm font-extrabold';
   const ghost = 'w-full py-2 text-xs font-bold text-brand-600';
