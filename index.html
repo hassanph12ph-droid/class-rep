@@ -5507,6 +5507,15 @@
       const type = document.getElementById('adm-lec-type').value;
       const rawNum = document.getElementById('adm-lec-number')?.value.trim();
       const lecNum = rawNum !== '' && rawNum != null && !isNaN(parseInt(rawNum, 10)) && parseInt(rawNum, 10) > 0 ? parseInt(rawNum, 10) : null;
+      if (!lecNum) {
+        showToast('اكتب رقم المحاضرة', 'error');
+        return;
+      }
+      const dup = state.lectures.find(l => l.subject === subject && l.type === type && Number(l.num) === lecNum);
+      if (dup) {
+        showToast(`محاضرة ${type} رقم ${lecNum} بمادة ${subject} موجودة: ${dup.title}`, 'error');
+        return;
+      }
       const date = document.getElementById('adm-lec-date').value || todayStr();
       const rawContent = document.getElementById('adm-lec-content').value.trim();
 
@@ -6346,6 +6355,25 @@
             <span class="text-brand-700 dark:text-brand-400">${escH(sec.name)}</span>
             <span class="en-text text-slate-600 dark:text-slate-300 bg-white dark:bg-slate-900 px-1.5 py-0.5 rounded-md border border-slate-100 dark:border-slate-700">${sec.count}</span>
           </span>`).join('');
+        if (window.__currentUserRole === 'admin') {
+          [...pillsWrap.children].forEach((pill, i) => {
+            const sec = state.sections[i];
+            if (!sec) return;
+            const x = document.createElement('button');
+            x.type = 'button';
+            x.textContent = '✕';
+            x.style.cssText = 'color:#e11d48;font-weight:900;padding:0 6px';
+            x.onclick = e => {
+              e.stopPropagation();
+              if ((prompt(`للتأكيد اكتب اسم الشعبة بالضبط: ${sec.name}`) || '').trim() !== sec.name) return showToast('لم يتم الحذف', 'error');
+              state.sections = state.sections.filter(v => v.id !== sec.id);
+              saveState();
+              renderAdminPanel();
+              showToast('تم حذف الشعبة من القائمة');
+            };
+            pill.appendChild(x);
+          });
+        }
       }
 
       const secList = document.getElementById('admin-sections-list');
@@ -15103,14 +15131,11 @@ ${u.name}`);
           <span class="text-[11px] font-extrabold text-slate-600 dark:text-slate-300">الشعب:</span>
           <span id="rep-sec-label-txt" class="inline-flex items-center gap-1 flex-wrap">${(Array.isArray(window.__currentUserSections) && window.__currentUserSections.length ? window.__currentUserSections : [curLabel]).map(s => `<span class="px-2 py-0.5 rounded-full bg-brand-100 dark:bg-brand-900/40 text-brand-700 dark:text-brand-300 text-[10px] font-black">${escH(s)}</span>`).join('')}</span>
         </div>
-        <button type="button" id="rep-sec-menu-btn" aria-label="خيارات الشعبة" class="w-8 h-8 rounded-lg hover:bg-slate-200/70 dark:hover:bg-slate-700 flex items-center justify-center text-slate-600 dark:text-slate-300 transition">
+        <button type="button" id="rep-sec-menu-btn" aria-label="خيارات الشعبة" class="hidden w-8 h-8 rounded-lg hover:bg-slate-200/70 dark:hover:bg-slate-700 flex items-center justify-center text-slate-600 dark:text-slate-300 transition">
           <i data-lucide="more-vertical" class="w-4 h-4"></i>
         </button>
         <div id="rep-sec-menu-pop" class="hidden absolute left-2 top-11 z-40 w-48 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 shadow-xl p-1 space-y-0.5">
-          <button type="button" id="rep-sec-open-rename" class="w-full text-right px-3 py-2 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 text-xs font-extrabold text-slate-700 dark:text-slate-200 flex items-center gap-2">
-            <i data-lucide="pencil" class="w-3.5 h-3.5 text-brand-600"></i>
-            <span>تعديل اسم الشعبة</span>
-          </button>
+          
           ${false ? `
           <button type="button" id="rep-sec-open-add" class="w-full text-right px-3 py-2 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 text-xs font-extrabold text-sky-700 dark:text-sky-300 flex items-center gap-2">
             <i data-lucide="plus-circle" class="w-3.5 h-3.5"></i>
@@ -17223,6 +17248,41 @@ ${u.name}`);
         });
       });
     };
+    // قائمة محاضرات واحدة لكل شعب المرحلة: دمج داخل معاملة حتى لا يمسح ممثلٌ شغل آخر
+    const saveSharedLectures = (before, json) => db.runTransaction(async tx => {
+      const ref = sharedLecCol.doc('lectures');
+      const data = (await tx.get(ref)).data() || {};
+      const prev = JSON.parse(before || '[]'), now = JSON.parse(json);
+      const prevMap = new Map(prev.map(x => [x.id, JSON.stringify(x)]));
+      const nowIds = new Set(now.map(x => x.id));
+      const local = new Set((state.lectures || []).map(x => x.id));
+      const gone = prev.filter(x => !nowIds.has(x.id) && !local.has(x.id)).map(x => x.id);
+      const removed = [...new Set([...(data.removed || []), ...gone])];
+      const map = new Map(JSON.parse(data.json || '[]').map(x => [x.id, x]));
+      const added = [];
+      now.forEach(x => {
+        if (prevMap.get(x.id) === JSON.stringify(x)) return;
+        if (map.has(x.id)) map.set(x.id, x);
+        else if (!removed.includes(x.id)) added.push(x);
+      });
+      removed.forEach(id => map.delete(id));
+      tx.set(ref, { json: JSON.stringify(added.concat([...map.values()])), removed });
+    });
+    // المحاضرات القديمة المحفوظة لكل شعبة (تُقرأ فقط ولا تُحذف)
+    const readOldLectures = async () => {
+      const names = profile.role === 'admin'
+        ? [...'ABCDEFGHIJ'].map(x => 'شعبة ' + x).concat('شعبة b', 'شعبة A,B', 'شعبة A,b')
+        : [profile.section, ...(window.__currentUserSections || [])];
+      const all = new Map();
+      for (const n of new Set(names.filter(Boolean))) {
+        try {
+          const d = await db.collection('batches').doc(`${stagePrefix}__${n}`).collection('data').doc('lectures').get();
+          JSON.parse(d.data()?.json || '[]').forEach(x => all.set(x.id, x));
+        } catch (_) {}
+      }
+      return [...all.values()];
+    };
+
     window.__cloudPush = () => {
       window.__pushExtras?.();
       if (!staff) return;
@@ -17235,10 +17295,7 @@ ${u.name}`);
         const before = synced[key];
         synced[key] = json;
         if (key === 'lectures') {
-          sharedLecCol.doc('lectures').set({ json }).catch(e => console.warn('shared lectures write:', e?.code || e?.message));
-          const own = db.collection('batches').doc(`${stagePrefix}__${profile.section || ''}`).collection('data').doc('lectures');
-          own.set({ json }).catch(e => { synced[key] = before; fail(e); });
-          mirrorToMySections(key, before, json);
+          saveSharedLectures(before, json).catch(e => { synced[key] = before; fail(e); });
         } else {
           docColFor(key).doc(key).set({ json }).catch(e => { synced[key] = before; fail(e); });
           if (MIRRORED.has(key)) mirrorToMySections(key, before, json);
@@ -17285,39 +17342,19 @@ ${u.name}`);
     SHARED.forEach(key => {
       const targetCol = docColFor(key);
       if (key === 'lectures') {
-        let triedLegacy = false;
-        stopSync.push(targetCol.doc('lectures').onSnapshot(async snap => {
-          if (!snap.exists && !snap.metadata?.fromCache && !triedLegacy) {
-            triedLegacy = true;
-            // جلب اختياري صامت من __ALL أو مسارات الشعب الأخرى بدون إظهار خطأ صلاحيات
-            try {
-              const allSnap = await sharedLecCol.doc('lectures').get();
-              if (allSnap.exists && allSnap.data()?.json && allSnap.data().json !== '[]') {
-                applySnap('lectures', allSnap);
-                if (staff) targetCol.doc('lectures').set({ json: allSnap.data().json }).catch(() => {});
-                return;
-              }
-            } catch (_) {}
-            const legacySecs = [...new Set([
-              profile.section || '',
-              ...(window.__currentUserSections || []),
-              window.__customSectionName || '',
-              'شعبة A', 'شعبة B', 'شعبة A,B', 'شعبة A,b', 'A,B', 'A,b', 'A', 'B', ''
-            ])];
-            for (const ls of legacySecs) {
-              try {
-                const lSnap = await db.collection('batches').doc(`${stagePrefix}__${ls}`).collection('data').doc('lectures').get();
-                if (lSnap.exists && lSnap.data()?.json && lSnap.data().json !== '[]') {
-                  applySnap('lectures', lSnap);
-                  if (staff) targetCol.doc('lectures').set({ json: lSnap.data().json }).catch(() => {});
-                  return;
-                }
-              } catch (_) {}
-            }
-          }
-          applySnap('lectures', snap);
+        // تُدمج المحاضرات القديمة مع كل تحديث (من الكاش أو الخادم) حتى لا تختفي
+        const oldLectures = readOldLectures();
+        stopSync.push(sharedLecCol.doc('lectures').onSnapshot(async snap => {
+          const old = await oldLectures;
+          const data = snap.data() || {};
+          const list = JSON.parse(data.json || '[]');
+          const known = new Set([...list.map(x => x.id), ...(data.removed || [])]);
+          const extra = old.filter(x => !known.has(x.id));
+          if (!extra.length) return applySnap('lectures', snap);
+          if (staff && !snap.metadata?.fromCache) saveSharedLectures(null, JSON.stringify(extra)).catch(fail);
+          applySnap('lectures', { exists: true, metadata: {}, data: () => ({ json: JSON.stringify(list.concat(extra)) }) });
         }, e => {
-          console.warn('lectures primary listener error:', e?.code || e?.message);
+          console.warn('lectures listener error:', e?.code || e?.message);
           if (e?.code !== 'permission-denied') fail(e);
         }));
         return;
