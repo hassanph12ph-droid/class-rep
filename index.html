@@ -614,7 +614,7 @@
               </div>
               <label id="fb-anon-wrap" class="flex items-center gap-2 text-xs text-slate-600 dark:text-slate-300 cursor-pointer">
                 <input id="fb-anon" type="checkbox" class="rounded text-brand-600 focus:ring-brand-500" />
-                إخفاء اسمي وإرسال الرسالة كمجهول (للطلبة فقط)
+                إخفاء اسمي من الرسالة (للطلبة فقط)
               </label>
               <button type="submit" class="w-full py-2.5 rounded-xl bg-brand-600 hover:bg-brand-700 text-white font-bold text-sm transition inline-flex items-center justify-center gap-2">
                 <i data-lucide="send" class="w-4 h-4"></i>
@@ -6355,7 +6355,7 @@
             <span class="font-bold">${escH(sec.name)}</span>
             <div class="flex items-center gap-2">
               <input data-edit-sec-count="${sec.id}" type="number" min="0" value="${sec.count}" class="w-16 text-center px-2 py-1 rounded-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 en-text font-bold" />
-              <button data-del-sec="${sec.id}" class="text-rose-500 hover:text-rose-700 p-1" title="حذف"><i data-lucide="trash-2" class="w-3.5 h-3.5"></i></button>
+              ${window.__currentUserRole === 'admin' ? `<button data-del-sec="${sec.id}" class="text-rose-500 hover:text-rose-700 p-1" title="حذف"><i data-lucide="trash-2" class="w-3.5 h-3.5"></i></button>` : ''}
             </div>
           </div>`).join('');
         secList.querySelectorAll('[data-edit-sec-count]').forEach(inp => {
@@ -14794,22 +14794,13 @@ ${u.name}`);
           const variants = phoneVariants(raw);
           if (!variants.length) throw { message: 'أدخل إيميلاً أو رقم هاتف صحيحاً' };
 
-          // 1. Check Firestore users collection by phone
-          let emailToUse = null;
-          try {
-            const snap = await db.collection('users').where('phone', 'in', variants).limit(1).get();
-            if (!snap.empty) emailToUse = snap.docs[0].data()?.email || null;
-          } catch (_) {}
-
-          if (emailToUse) {
-            await auth.signInWithEmailAndPassword(emailToUse, pass);
-          } else {
-            // 2. Fallback: phone synthetic email
+          {
+            // الدخول بالرقم للحسابات المنشأة برقم هاتف فقط
             const digits = raw.replace(/[^0-9]/g, '');
             try {
               await auth.signInWithEmailAndPassword(`${digits}@phone.pharmacy.app`, pass);
             } catch (_) {
-              throw { message: 'لم يتم العثور على حساب بهذا الرقم/البريد أو كلمة السر غير صحيحة.' };
+              throw { message: 'تعذّر الدخول بالرقم. إذا سجّلت بإيميل فادخل بالإيميل.' };
             }
           }
         }
@@ -14843,7 +14834,7 @@ ${u.name}`);
         <input id="fb-custom-college" maxlength="100" placeholder="اكتب اسم الكلية الجديدة (مثال: كلية الصيدلة)" class="${field} hidden">
         <select id="fb-stage" class="${field}">${['الأولى', 'الثانية', 'الثالثة', 'الرابعة', 'الخامسة', 'السادسة'].map(s => `<option>المرحلة ${s}</option>`).join('')}</select>
         ${asRep
-          ? '<div class="p-2.5 rounded-xl bg-slate-50 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-700 space-y-1.5"><div class="flex items-center justify-between gap-2"><span class="text-[11px] font-extrabold text-slate-600 dark:text-slate-300">الشعب المسؤولة عنها (اختر شعبة أو أكثر):</span><button type="button" id="fb-rep-select-all-sec" class="text-[10px] font-extrabold text-indigo-600 hover:underline">تحديد الكل</button></div><div id="fb-rep-secs-wrap" class="grid grid-cols-2 gap-1.5"></div></div><select id="fb-section" class="hidden"></select>'
+          ? '<div class="p-2.5 rounded-xl bg-slate-50 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-700 space-y-1.5"><div class="flex items-center justify-between gap-2"><span class="text-[11px] font-extrabold text-slate-600 dark:text-slate-300">شعبتك (الإدارة تضيف غيرها):</span><button type="button" id="fb-rep-select-all-sec" class="text-[10px] font-extrabold text-indigo-600 hover:underline">تحديد الكل</button></div><div id="fb-rep-secs-wrap" class="grid grid-cols-2 gap-1.5"></div></div><select id="fb-section" class="hidden"></select>'
           : `<select id="fb-section" required class="${field}"><option value="">اختر الشعبة</option>${['A', 'B', 'C', 'D', 'E', 'F'].map(x => `<option>شعبة ${x}</option>`).join('')}</select>`}
         <input id="fb-phone" required maxlength="20" inputmode="tel" placeholder="رقم الهاتف (واتساب)" class="${field}">
         <input id="fb-email" type="email" required placeholder="الإيميل" class="${field}" dir="ltr">
@@ -14865,14 +14856,15 @@ ${u.name}`);
       if (!isOther) {
         const uObj = baseUnis.find(u => u.id === $('fb-uni').value) || DEFAULT_UNIS[0];
         const cObj = (uObj.colleges || []).find(c => c.id === $('fb-college').value);
-        secList = (cObj && Array.isArray(cObj.sections) && cObj.sections.length)
+        const stageList = cObj?.stageSections?.[$('fb-stage').value];
+        secList = stageList?.length ? stageList : (cObj && Array.isArray(cObj.sections) && cObj.sections.length)
           ? cObj.sections
           : (window.__getCollegeSections ? window.__getCollegeSections(uObj.id, $('fb-college').value) : defaultSecs);
       }
       if (asRep) {
         const wrap = $('fb-rep-secs-wrap');
         if (wrap) {
-          wrap.innerHTML = secList.map((x, idx) => `<label class="flex items-center gap-1.5 py-1.5 px-2.5 rounded-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-xs font-bold cursor-pointer"><input type="checkbox" name="fb-rep-sec" value="${escH(x)}" ${idx === 0 ? 'checked' : ''} class="accent-indigo-600" /> <span>${escH(x)}</span></label>`).join('');
+          wrap.innerHTML = secList.map((x, idx) => `<label class="flex items-center gap-1.5 py-1.5 px-2.5 rounded-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-xs font-bold cursor-pointer"><input type="radio" name="fb-rep-sec" value="${escH(x)}" ${idx === 0 ? 'checked' : ''} class="accent-indigo-600" /> <span>${escH(x)}</span></label>`).join('');
         }
       } else {
         $('fb-section').innerHTML = '<option value="">اختر الشعبة</option>' + secList.map(x => `<option value="${escH(x)}">${escH(x)}</option>`).join('');
@@ -14898,6 +14890,8 @@ ${u.name}`);
     });
     $('fb-uni').onchange = fill;
     $('fb-college').onchange = fillSections;
+    $('fb-stage').onchange = fillSections;
+    $('fb-rep-select-all-sec')?.classList.add('hidden');
     fill();
     $('fb-to-login').onclick = existing?.uid ? () => auth.signOut() : loginScreen;
     $('fb-register').onsubmit = async ev => {
@@ -15117,7 +15111,7 @@ ${u.name}`);
             <i data-lucide="pencil" class="w-3.5 h-3.5 text-brand-600"></i>
             <span>تعديل اسم الشعبة</span>
           </button>
-          ${(profile.role === 'admin' || window.__isOwner || (window.__currentUserSections || []).length >= 2) ? `
+          ${false ? `
           <button type="button" id="rep-sec-open-add" class="w-full text-right px-3 py-2 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 text-xs font-extrabold text-sky-700 dark:text-sky-300 flex items-center gap-2">
             <i data-lucide="plus-circle" class="w-3.5 h-3.5"></i>
             <span>إضافة شعبة جديدة</span>
@@ -15261,6 +15255,8 @@ ${u.name}`);
     const urls = Array.isArray(lecOrUrls) ? lecOrUrls : extractLectureMediaUrls(lecOrUrls);
     const headers = {};
     if (cloudinary?.r2Token) headers['X-Upload-Token'] = cloudinary.r2Token;
+    const idToken = await window.firebase?.auth?.().currentUser?.getIdToken();
+    if (idToken) headers['Authorization'] = `Bearer ${idToken}`;
     let deleted = 0, skipped = 0;
     for (const u of urls) {
       const m = String(u || '').match(/\/files\/([^?#]+)/i);
@@ -15292,6 +15288,8 @@ ${u.name}`);
       const baseUrl = String(cloudinary.r2WorkerUrl).replace(/\/+$/, '');
       const headers = {};
       if (cloudinary.r2Token) headers['X-Upload-Token'] = cloudinary.r2Token;
+      const idToken = await window.firebase?.auth?.().currentUser?.getIdToken();
+      if (idToken) headers['Authorization'] = `Bearer ${idToken}`;
       const res = await fetch(`${baseUrl}/upload`, { method: 'POST', headers, body: form });
       out = await res.json();
       if (!res.ok || !out.secure_url) throw new Error(out.error || 'فشل رفع الملف إلى Cloudflare R2');
@@ -15370,7 +15368,7 @@ ${u.name}`);
       failedUploads.clear();
       window.__cloudPush?.();
       updateCdmConnectionBadge();
-    }).catch(fail);
+    }).catch(e => { if (e?.code !== 'permission-denied') fail(e); });
 
     cloudSubs.push(batch.collection('data').doc('sectionName').onSnapshot(s => {
       const lbl = s.exists ? String(s.data()?.label || '').trim() : '';
@@ -15427,7 +15425,7 @@ ${u.name}`);
       });
     };
     // للممثل والمدير: جلب جميع الأصوات الحقيقية مباشرةً وتحديث ملخص poll_counts تلقائياً لضمان دقة العد للجميع
-    if (staff) {
+    {
       cloudSubs.push(batch.collection('votes').onSnapshot(s => {
         votes = s.docs.map(d => d.data());
         const exactCounts = {};
@@ -15438,7 +15436,7 @@ ${u.name}`);
         });
         const diff = JSON.stringify(exactCounts) !== JSON.stringify(pollCounts);
         pollCounts = exactCounts;
-        if (diff) {
+        if (diff && staff) {
           countsDoc.set(exactCounts).catch(() => {});
         }
         applyVotes();
@@ -15446,32 +15444,16 @@ ${u.name}`);
       }, () => {
         if (!votes) votes = [];
       }));
-    } else {
-      // للطلبة: قراءة صوت الطالب نفسه + الاستماع لمستند الملخص الواحد (خفيف وسريع)
-      batch.collection('votes').where('uid', '==', uid).get().then(s => {
-        votes = s.docs.map(d => d.data());
-        applyVotes();
-        renderAll();
-      }).catch(() => { votes = []; });
-      cloudSubs.push(countsDoc.onSnapshot(s => {
-        if (s.exists) pollCounts = s.data() || {};
-        applyVotes();
-        renderAll();
-      }, () => {}));
     }
 
     window.__applyVotes = applyVotes;
     window.__pushExtras = () => {
       if (votes) (state.polls || []).forEach(p => {
         const mine = votes.find(v => v.pollId === p.id && v.uid === uid);
-        const FV = window.firebase?.firestore?.FieldValue;
         if (!p.userVoted && mine) {
           const oldOpt = mine.opt;
           votes = votes.filter(v => v !== mine);
           batch.collection('votes').doc(`${p.id}__${uid}`).delete().catch(fail);
-          if (FV?.increment && oldOpt) {
-            countsDoc.set({ [`${p.id}__${oldOpt}`]: FV.increment(-1) }, { merge: true }).catch(() => {});
-          }
           return;
         }
         if (!p.userVoted || mine?.opt === p.userVoted) return;
@@ -15479,11 +15461,6 @@ ${u.name}`);
         const oldOpt = mine?.opt;
         votes = votes.filter(v => v !== mine).concat(vote);
         batch.collection('votes').doc(`${p.id}__${uid}`).set(vote).catch(fail);
-        if (FV?.increment) {
-          const delta = { [`${p.id}__${p.userVoted}`]: FV.increment(1) };
-          if (oldOpt) delta[`${p.id}__${oldOpt}`] = FV.increment(-1);
-          countsDoc.set(delta, { merge: true }).catch(() => {});
-        }
       });
       if (!fb) return;
       (state.feedback || []).forEach(item => {
@@ -15925,12 +15902,12 @@ ${u.name}`);
       const uniId = $('cdm-uni-select')?.value;
       const target = cdmCurrentUploads.find(x => x.id === id);
       if (!target || !uniId) return;
-      cdmCurrentUploads = cdmCurrentUploads.filter(x => x.id !== id);
-      saveLocalUploads(uniId, cdmCurrentUploads);
       if (db) {
         try { await db.collection('batches').doc(`uni_uploads__${uniId}`).collection('items').doc(id).delete(); }
-        catch (e) { console.warn('Delete failed:', e); }
+        catch (e) { showToast('الحذف مسموح للمدير فقط أو تعذّر الاتصال', 'error'); return; }
       }
+      cdmCurrentUploads = cdmCurrentUploads.filter(x => x.id !== id);
+      saveLocalUploads(uniId, cdmCurrentUploads);
       const sumBytes = cdmCurrentUploads.reduce((s, x) => s + (Number(x.bytes) || 0), 0);
       await syncUniStatsDoc(uniId, { bytes: sumBytes, files: cdmCurrentUploads.length, records: cdmCurrentUploads.length });
       renderCdmStorageBar();
@@ -15948,7 +15925,8 @@ ${u.name}`);
     ta.remove();
   }
 
-  function uploadFileWithProgress(file, onProgress, uniId) {
+  async function uploadFileWithProgress(file, onProgress, uniId) {
+    const idToken = await window.firebase?.auth?.().currentUser?.getIdToken();
     return new Promise((resolve, reject) => {
       const provider = getActiveStorageProvider();
       if (!provider) {
@@ -15966,6 +15944,7 @@ ${u.name}`);
         const baseUrl = String(cloudinary.r2WorkerUrl).replace(/\/+$/, '');
         xhr.open('POST', `${baseUrl}/upload`);
         if (cloudinary.r2Token) xhr.setRequestHeader('X-Upload-Token', cloudinary.r2Token);
+        if (idToken) xhr.setRequestHeader('Authorization', `Bearer ${idToken}`);
       } else {
         form.append('upload_preset', cloudinary.preset);
         xhr.open('POST', `https://api.cloudinary.com/v1_1/${encodeURIComponent(cloudinary.cloud)}/auto/upload`);
@@ -17257,10 +17236,9 @@ ${u.name}`);
         synced[key] = json;
         if (key === 'lectures') {
           sharedLecCol.doc('lectures').set({ json }).catch(e => console.warn('shared lectures write:', e?.code || e?.message));
-          const mirrorSecs = [...new Set([...(window.__currentUserSections || []), profile.section || ''].filter(Boolean))];
-          mirrorSecs.forEach(ms => {
-            db.collection('batches').doc(`${stagePrefix}__${ms}`).collection('data').doc('lectures').set({ json }).catch(() => {});
-          });
+          const own = db.collection('batches').doc(`${stagePrefix}__${profile.section || ''}`).collection('data').doc('lectures');
+          own.set({ json }).catch(e => { synced[key] = before; fail(e); });
+          mirrorToMySections(key, before, json);
         } else {
           docColFor(key).doc(key).set({ json }).catch(e => { synced[key] = before; fail(e); });
           if (MIRRORED.has(key)) mirrorToMySections(key, before, json);
@@ -18031,5 +18009,131 @@ ${u.name}`);
       </div>
     </div>
   </div>
+<script>
+(() => {
+  if (!window.firebase) return;
+  const STAGES = ['الأولى','الثانية','الثالثة','الرابعة','الخامسة','السادسة'].map(s => 'المرحلة ' + s);
+  const h = s => String(s ?? '').replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';');
+  const fs = () => firebase.firestore();
+  let me, uid, meta, box;
+  const btn = document.createElement('button');
+  btn.textContent = 'الشعب والنقل';
+  btn.style.cssText = 'position:fixed;left:12px;bottom:92px;z-index:90;display:none;background:#0d9488;color:#fff;border-radius:999px;padding:10px 14px;font-weight:800;font-size:12px';
+  document.body.appendChild(btn);
+  const wait = setInterval(() => {
+    if (!firebase.apps.length) return;
+    clearInterval(wait);
+    firebase.auth().onAuthStateChanged(u => {
+      btn.style.display = 'none'; box?.remove(); me = null;
+      if (!u) return;
+      uid = u.uid;
+      fs().collection('users').doc(uid).onSnapshot(s => {
+        me = s.data();
+        btn.style.display = me?.status === 'approved' ? 'block' : 'none';
+      }, () => {});
+    });
+  }, 300);
+  const secsOf = x => (x.sections?.length ? x.sections : [x.section]).filter(Boolean);
+  const loadMeta = async () => (meta = (await fs().doc('config/platform_meta').get()).data());
+  const college = (u, c) => meta?.universities?.find(x => x.id === u)?.colleges?.find(x => x.id === c);
+  const list = (u, c, st) => college(u, c)?.stageSections?.[st] || college(u, c)?.sections || ['شعبة A', 'شعبة B'];
+  const opts = a => a.map(x => `<option value="${h(x)}">${h(x)}</option>`).join('');
+  const card = 'border:1px solid #cbd5e1;border-radius:12px;padding:10px;margin:8px 0';
+  const b = (act, id, label, color = '#0d9488') => `<button data-act="${act}" data-id="${h(id)}" style="background:${color};color:#fff;border-radius:8px;padding:6px 12px;margin:3px">${label}</button>`;
+  const sel = 'width:100%;padding:8px;margin:4px 0;border-radius:8px;border:1px solid #cbd5e1;background:#fff;color:#0f172a';
+
+  async function open() {
+    box?.remove();
+    box = document.createElement('div');
+    box.dir = 'rtl';
+    box.style.cssText = 'position:fixed;inset:0;z-index:300;background:#fff;color:#0f172a;overflow:auto;padding:16px;font-size:14px';
+    document.body.appendChild(box);
+    box.onclick = e => { const t = e.target.closest('[data-act]'); if (t) act(t.dataset.act, t.dataset.id).catch(err => alert('تعذّر التنفيذ: ' + (err.code || err.message))); };
+    box.innerHTML = 'جاري التحميل…';
+    await loadMeta();
+    let html = b('close', '', 'إغلاق', '#64748b');
+    const T = fs().collection('transfers');
+    if (me.role !== 'admin') {
+      const mine = (await T.doc(uid).get()).data();
+      html += `<h3><b>طلب نقل شعبة</b></h3><p>شعبتك الحالية: ${h(me.section)}</p>`;
+      if (mine) html += `<div style="${card}">طلبك إلى ${h(mine.to)}: <b>${({ pending: 'بانتظار الموافقة', approved: 'تمت الموافقة', rejected: 'مرفوض' })[mine.status]}</b></div>`;
+      if (mine?.status !== 'pending') html += `<select id="tr-to" style="${sel}">${opts(list(me.uniId, me.collegeId, me.stage).filter(s => s !== me.section))}</select><input id="tr-why" maxlength="150" placeholder="سبب النقل (اختياري)" style="${sel}">${b('send', '', 'إرسال الطلب')}`;
+    }
+    if (me.role !== 'student') {
+      let docs = [];
+      if (me.role === 'admin') docs = (await T.where('status', '==', 'pending').get()).docs;
+      else for (const s of secsOf(me)) docs.push(...(await T.where('uniId', '==', me.uniId).where('collegeId', '==', me.collegeId).where('stage', '==', me.stage).where('to', '==', s).get()).docs);
+      docs = docs.filter(d => d.data().status === 'pending' && (me.role === 'admin' || d.data().role === 'student'));
+      html += '<h3><b>طلبات النقل</b></h3>' + (docs.map(d => { const r = d.data(); return `<div style="${card}">${h(r.name)} — ${h(r.stage)}<br>${h(r.from)} ← ${h(r.to)}<br>${h(r.reason)}<br>${b('ok', d.id, 'موافقة')}${b('no', d.id, 'رفض', '#e11d48')}</div>`; }).join('') || '<p>لا توجد طلبات</p>');
+    }
+    if (me.role === 'admin') {
+      const cols = (meta?.universities || []).flatMap(u => (u.colleges || []).map(c => `<option value="${h(u.id)}|${h(c.id)}">${h(u.name)} - ${h(c.name)}</option>`)).join('');
+      html += `<hr><h3><b>إدارة الشعب</b></h3><select id="s-col" style="${sel}">${cols}</select><select id="s-st" style="${sel}">${opts(STAGES)}</select>${b('show', '', 'عرض الشعب')}<div id="s-out"></div>
+      <hr><h3><b>شعب الممثلين</b></h3>`;
+      const reps = (await fs().collection('users').where('role', '==', 'rep').get()).docs;
+      html += reps.map(d => { const r = d.data(); return `<div style="${card}"><b>${h(r.name)}</b> — ${h(r.stage)}<br>${list(r.uniId, r.collegeId, r.stage).map(s => `<label style="margin-inline-end:10px"><input type="checkbox" data-rep="${h(d.id)}" value="${h(s)}" ${secsOf(r).includes(s) ? 'checked' : ''}> ${h(s)}</label>`).join('')}<br>${b('reps', d.id, 'حفظ')}</div>`; }).join('');
+    }
+    box.innerHTML = html;
+  }
+
+  const q = s => box.querySelector(s);
+  const target = () => { const [u, c] = q('#s-col').value.split('|'); return { u, c, st: q('#s-st').value }; };
+  async function saveList(t, secs) {
+    await loadMeta();
+    const c = college(t.u, t.c);
+    c.stageSections = { ...c.stageSections, [t.st]: secs };
+    await fs().doc('config/platform_meta').set(meta);
+  }
+  function showList() {
+    const t = target();
+    q('#s-out').innerHTML = list(t.u, t.c, t.st).map(s => `<div style="${card}">${h(s)} ${b('del', s, 'حذف', '#e11d48')}</div>`).join('') + b('add', '', 'إضافة شعبة');
+  }
+
+  async function act(a, id) {
+    const T = fs().collection('transfers');
+    if (a === 'close') return box.remove();
+    if (a === 'send') {
+      const to = q('#tr-to').value;
+      if (!to) return;
+      await T.doc(uid).set({ uid, name: me.name || '', role: me.role, uniId: me.uniId, collegeId: me.collegeId, stage: me.stage, from: me.section, to, reason: q('#tr-why').value.trim(), status: 'pending', createdAt: Date.now() });
+      return open();
+    }
+    if (a === 'ok' || a === 'no') {
+      if (!confirm(a === 'ok' ? 'تأكيد الموافقة على النقل؟' : 'تأكيد الرفض؟')) return;
+      const r = (await T.doc(id).get()).data();
+      const status = a === 'ok' ? 'approved' : 'rejected';
+      const w = fs().batch();
+      w.update(T.doc(id), { status, decidedBy: uid, decidedAt: Date.now() });
+      if (a === 'ok') w.update(fs().collection('users').doc(id), { section: r.to, sections: [r.to], ...(r.role === 'rep' ? { role: 'student' } : {}) });
+      w.set(fs().collection('transfer_log').doc(), { student: id, from: r.from, to: r.to, status, by: uid, at: Date.now() });
+      await w.commit();
+      return open();
+    }
+    if (a === 'show') return showList();
+    if (a === 'add') {
+      const t = target(), cur = list(t.u, t.c, t.st);
+      const next = [...'ABCDEFGHIJ'].map(x => 'شعبة ' + x).find(x => !cur.includes(x));
+      if (next && confirm('إضافة ' + next + '؟')) { await saveList(t, [...cur, next]); showList(); }
+      return;
+    }
+    if (a === 'del') {
+      const t = target();
+      const users = (await fs().collection('users').where('uniId', '==', t.u).where('collegeId', '==', t.c).where('stage', '==', t.st).get()).docs;
+      const used = users.filter(d => secsOf(d.data()).includes(id)).length;
+      if (used) return alert(`لا يمكن الحذف: بيها ${used} حساب. انقلهم أولاً.`);
+      if ((prompt(`للتأكيد اكتب اسم الشعبة: ${id}`) || '').trim() !== id) return alert('لم يتم الحذف');
+      await saveList(t, list(t.u, t.c, t.st).filter(s => s !== id));
+      return showList();
+    }
+    if (a === 'reps') {
+      const secs = [...box.querySelectorAll('input[data-rep]')].filter(x => x.dataset.rep === id && x.checked).map(x => x.value);
+      if (!secs.length) return alert('اختر شعبة واحدة على الأقل');
+      await fs().collection('users').doc(id).update({ section: secs[0], sections: secs });
+      alert('تم الحفظ');
+    }
+  }
+  btn.onclick = () => open().catch(e => { box?.remove(); alert('تعذّر الفتح: ' + (e.code || e.message)); });
+})();
+</script>
 </body>
 </html>
