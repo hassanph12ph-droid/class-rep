@@ -15746,7 +15746,7 @@ show(list);
     box.id = 'fb-account-box';
     box.className = 'space-y-2 my-3';
     box.innerHTML = `${staff ? `<button id="fb-members" class="${primary}">طلبات التسجيل والأعضاء</button>` : ''}
-      <button id="fb-logout" class="w-full py-2.5 rounded-xl bg-rose-600 text-white text-sm font-extrabold">تسجيل الخروج من الحساب</button><p class="text-center text-[11px] text-slate-500">الإصدار 47</p>`;
+      <button id="fb-logout" class="w-full py-2.5 rounded-xl bg-rose-600 text-white text-sm font-extrabold">تسجيل الخروج من الحساب</button><p class="text-center text-[11px] text-slate-500">الإصدار 50</p>`;
     // الممثل يرى لوحة التحكم بدل صفحة الحساب
     $(staff ? 'view-admin' : 'view-account')?.prepend(box);
     if (window.__isOwner) {
@@ -17614,9 +17614,9 @@ function enterUniversityAsAdmin(uniId, uniName, collegeId, collegeName, stage, s
         });
 
       // المدير يشوف كل الطلبات من كل الكليات، والممثل طلبات شعبه
-const pending = snap.docs.map(d => ({ uid: d.id, ...d.data() })).filter(window.__isJoinRequest);
+const pending = snap.docs.map(d => ({ uid: d.id, ...d.data() })).filter(u => window.__isJoinRequest(u) && window.__inCurrentCollege(u));
       const approvedUsers = scopeUsers.filter(u => u.status === 'approved');
-      const reps = (isAdminRole ? snap.docs.map(d => ({ uid: d.id, ...d.data() })).filter(u => u.status === 'approved') : approvedUsers)
+      const reps = (isAdminRole ? approvedUsers.filter(window.__inCurrentCollege) : approvedUsers)
 .filter(u => u.role === 'rep').sort((a, b) => window.__repKey(a).localeCompare(window.__repKey(b), 'ar'));
       const students = approvedUsers.filter(u => (u.role || 'student') === 'student');
 
@@ -17659,6 +17659,17 @@ window.__loadSaRequests?.(true);
             window.__renderBatchDirectory();
           } catch (e) { showToast(errorText(e), 'error'); }
         }));
+      }
+
+      // سطر فحص للممثل: يبين شنو قرأ الحساب ولماذا لا يظهر الطلب
+      if (pendList && !isAdminRole) {
+        const waiting = snap.docs.map(d => d.data()).filter(u => (u.status || 'pending') === 'pending');
+        const lines = [
+          `حسابك: ${profile.role} • ${profile.uniName || profile.uniId} • ${profile.collegeName || profile.collegeId} • ${profile.stage} • ${(window.__currentUserSections || []).join('، ')}`,
+          `قرأنا ${snap.docs.length} حساب بمرحلتك، منهم ${waiting.length} بالانتظار${snap.metadata?.fromCache ? ' (من ذاكرة الجهاز، مو من النت)' : ''}`,
+          ...waiting.map(u => `${u.name || ''}: ${u.section || 'بدون شعبة'} • ${u.role || 'student'}${u.requestedRole === 'rep' ? ' • طلب ممثل' : ''}`)
+        ];
+        pendList.insertAdjacentHTML('afterbegin', `<div class="p-2.5 rounded-xl border border-dashed border-slate-400 text-[11px] font-bold space-y-1">${lines.map(l => `<p>${escH(l)}</p>`).join('')}</div>`);
       }
 
       renderTransfers(pending.length).catch(e => showToast(errorText(e), 'error'));
@@ -17746,6 +17757,7 @@ return (i && g(reps[i - 1]) === g(r) ? '' : `<div class="pt-2 text-[11px] font-b
       console.error('Batch directory load failed:', e);
       repsEl.innerHTML = `<div class="text-xs text-rose-500 text-center py-3">${escH(errorText(e) || 'تعذّر تحميل القائمة حالياً.')}</div>`;
       stuEl.innerHTML = '';
+      if (pendList) pendList.innerHTML = `<div class="text-xs text-rose-600 text-center py-3 font-bold">تعذّر تحميل الطلبات: ${escH(errorText(e))}</div>`;
     }
   };
   document.addEventListener('click', (ev) => {
@@ -18289,7 +18301,7 @@ const isAdm = profile.role === 'admin' || window.__isOwner;
 return docs.map(d => ({ id: d.id, ...d.data() })).filter(r => r.status === 'pending' && (isAdm || r.role === 'student'));
 };
 async function renderTransfers(joinCount) {
-const list = await loadTransfers();
+const list = (await loadTransfers()).filter(window.__inCurrentCollege);
 const box = $('dir-pending-list');
 if (!box) return;
 $('dir-pending-count').textContent = String(joinCount + list.length);
@@ -18320,6 +18332,8 @@ window.__loadSaRequests?.(true);
 } catch (e) { b.disabled = false; showToast(errorText(e), 'error'); }
 });
 }
+// المدير داخل جامعة معينة يشوف طلبات نفس الجامعة والكلية فقط (الكل موجود بلوحة الإدارة العليا)
+window.__inCurrentCollege = u => !!u && u.uniId === profile?.uniId && u.collegeId === profile?.collegeId;
 window.__isJoinRequest = u => {
 if (!u || (u.status || 'pending') !== 'pending' || (u.role || 'student') !== 'student') return false;
 if (profile?.role === 'admin' || window.__isOwner) return true;
@@ -18342,7 +18356,7 @@ function updatePendingBadges() {
     }
     const tileBadge = $('adm-batch-pending-badge');
 if (tileBadge) {
-const n = saAllUsersCache.filter(d => window.__isJoinRequest(d.data)).length;
+const n = saAllUsersCache.filter(d => window.__isJoinRequest(d.data) && window.__inCurrentCollege(d.data)).length;
 tileBadge.textContent = String(n);
 tileBadge.classList.toggle('hidden', n === 0);
 loadTransfers().then(l => { tileBadge.textContent = String(n + l.length); tileBadge.classList.toggle('hidden', n + l.length === 0); }).catch(() => {});
