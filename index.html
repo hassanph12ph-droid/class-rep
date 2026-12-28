@@ -6857,7 +6857,46 @@ body:has(#studio-fs-topbar:not(.hidden):not(.opacity-0)) #studio-fs-menu-btn { o
       try {
         setZipUI('جاري تجهيز أداة الضغط...', 0, pdfs.length, 2, 0, 0, '0.0 MB');
         const JSZip = await loadJsZipLib();
-        const zip = new JSZip();
+        const PART_LIMIT = 150 * 1024 * 1024;
+        const baseName = sanitizeZipName(val === '__all__' ? 'محاضرات_الدفعة' : `محاضرات_${val}`);
+        let zip = new JSZip();
+        let partNum = 1, partBytes = 0, partFiles = 0;
+        const usedNames = new Set();
+        const saveZip = (blob, name) => {
+          const a = document.createElement('a');
+          a.href = URL.createObjectURL(blob);
+          a.download = name;
+          document.body.appendChild(a);
+          a.click();
+          a.remove();
+          setTimeout(() => URL.revokeObjectURL(a.href), 60000);
+        };
+        // آيفون يحتاج ضغطة من المستخدم لكل ملف، فننتظرها قبل ما نكمل
+        const waitForSave = (blob, num) => new Promise(resolve => {
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = 'w-full mt-2 px-4 py-2 rounded-xl bg-brand-700 text-white text-sm font-bold';
+          btn.textContent = `حفظ الجزء ${num} (${fmtMB(blob.size)})`;
+          btn.addEventListener('click', () => {
+            saveZip(blob, `${baseName}_جزء${num}.zip`);
+            btn.remove();
+            resolve();
+          });
+          progWrap.appendChild(btn);
+        });
+        const flushPart = async (isLast, done) => {
+          setZipUI(`جاري تجهيز الجزء ${partNum}...`, done, pdfs.length, (done / pdfs.length) * 85, added, failed);
+          const blob = await zip.generateAsync({ type: 'blob' });
+          zip = new JSZip();
+          partBytes = 0; partFiles = 0;
+          if (isLast && partNum === 1) {
+            saveZip(blob, `${baseName}.zip`);
+          } else {
+            setZipUI(`الجزء ${partNum} جاهز، اضغط للحفظ`, done, pdfs.length, (done / pdfs.length) * 100, added, failed);
+            await waitForSave(blob, partNum);
+          }
+          partNum++;
+        };
         let added = 0;
         let failed = 0;
         for (let i = 0; i < pdfs.length; i++) {
@@ -6885,8 +6924,12 @@ body:has(#studio-fs-topbar:not(.hidden):not(.opacity-0)) #studio-fs-menu-btn { o
             const subj = sanitizeZipName(lec.subject || 'عام');
             const isLab = /عملي|مختبر|lab|practical/i.test(`${lec.category || ''} ${lec.type || ''} ${lec.title || ''}`);
             const kind = isLab ? 'عملي' : 'نظري';
-            const fname = sanitizeZipName(lec.title || `lecture_${i + 1}`) + '.pdf';
-            zip.folder(subj).folder(kind).file(fname, blob);
+            let fname = sanitizeZipName(lec.title || `lecture_${i + 1}`);
+            if (usedNames.has(`${subj}/${kind}/${fname}`)) fname += `_${i + 1}`;
+            usedNames.add(`${subj}/${kind}/${fname}`);
+            if (partFiles && partBytes + blob.size > PART_LIMIT) await flushPart(false, i);
+            zip.folder(subj).folder(kind).file(fname + '.pdf', blob);
+            partBytes += blob.size; partFiles++;
             added++;
           } else {
             failed++;
@@ -6897,18 +6940,8 @@ body:has(#studio-fs-topbar:not(.hidden):not(.opacity-0)) #studio-fs-menu-btn { o
           showToast('تعذّر تحميل أي ملف PDF حالياً، تأكد من الإنترنت', 'error');
           return;
         }
-        setZipUI('جاري تجميع وضغط ملف ZIP...', pdfs.length, pdfs.length, 88, added, failed, fmtMB(totalBytesDone));
-        const zipBlob = await zip.generateAsync({ type: 'blob' }, (meta) => {
-          setZipUI('جاري ضغط ملف ZIP...', pdfs.length, pdfs.length, 85 + (meta.percent * 0.15), added, failed, fmtMB(totalBytesDone));
-        });
-        setZipUI('اكتمل التجهيز ✓ جاري حفظ الملف', pdfs.length, pdfs.length, 100, added, failed, fmtMB(zipBlob.size || totalBytesDone));
-        const a = document.createElement('a');
-        a.href = URL.createObjectURL(zipBlob);
-        a.download = sanitizeZipName(val === '__all__' ? 'محاضرات_الدفعة' : `محاضرات_${val}`) + '.zip';
-        document.body.appendChild(a);
-        a.click();
-        a.remove();
-        setTimeout(() => URL.revokeObjectURL(a.href), 15000);
+        await flushPart(true, pdfs.length);
+        setZipUI('اكتمل ✓', pdfs.length, pdfs.length, 100, added, failed, fmtMB(totalBytesDone));
         showToast(failed > 0 ? `تم تنزيل ${added} محاضرة (وتعذّر تحميل ${failed})` : `تم تنزيل ${added} محاضرة مرتبة بنجاح ✓`);
       } catch (e) {
         showToast('تعذّر إنشاء ملف ZIP، حاول تنزيل مادة واحدة فقط', 'error');
@@ -6956,8 +6989,10 @@ body:has(#studio-fs-topbar:not(.hidden):not(.opacity-0)) #studio-fs-menu-btn { o
         }, lecId));
         window.__offlineSavedIds.add(lecId);
         showToast('تم الحفظ — تنفتح الآن بسرعة وبدون نت ✓');
-      } catch (_) {
-        showToast('تعذّر التحميل، تأكد من الإنترنت وحاول مرة أخرى.', 'error');
+      } catch (err) {
+        showToast(err?.name === 'QuotaExceededError'
+          ? 'مساحة الجهاز ممتلئة. احذف بعض المحاضرات المحفوظة وحاول مرة أخرى.'
+          : 'تعذّر التحميل، تأكد من الإنترنت وحاول مرة أخرى.', 'error');
       } finally {
         window.__offlineBusyIds.delete(lecId);
         delete window.__offlineProgressMap[lecId];
@@ -7289,6 +7324,20 @@ body:has(#studio-fs-topbar:not(.hidden):not(.opacity-0)) #studio-fs-menu-btn { o
       });
     }
 
+    // نخلي بالذاكرة المحاضرة المفتوحة فقط، حتى ما يطفي Safari الصفحة من كثرة الملفات
+    function releaseOtherPdfs(keepId) {
+      for (const id of Object.keys(pdfMemoryStore)) {
+        if (id === keepId) continue;
+        const lec = (state.lectures || []).find(l => l.id === id);
+        // ما نحرر إلا اللي نكدر نرجعه: محفوظ بالجهاز، أو موجود بالسحابة والنت شغال
+        if (!window.__offlineSavedIds.has(id) && !(lec?.pdfUrl && navigator.onLine)) continue;
+        const rec = pdfMemoryStore[id];
+        delete pdfMemoryStore[id];
+        try { rec.pdfDoc?.destroy()?.catch?.(() => {}); } catch (_) {}
+        if (rec.fileUrl) URL.revokeObjectURL(rec.fileUrl);
+      }
+    }
+
     async function openLectureStudio(lecId) {
       const lec = state.lectures.find(l => l.id === lecId);
       if (!lec) return;
@@ -7297,6 +7346,7 @@ body:has(#studio-fs-topbar:not(.hidden):not(.opacity-0)) #studio-fs-menu-btn { o
       }
       window.__markSeen?.(lec.id);
       currentLecture = lec;
+      releaseOtherPdfs(lec.id);
       currentSlideIdx = 0;
       studioZoom = 1;
       applyZoom();
@@ -12773,7 +12823,9 @@ ${body}`;
       } catch (err) {
         _pastActiveDownloads.delete(key);
         updatePastDlBtnUI(key);
-        showToast('تعذر الحفظ بدون نت — جرّب فتح الملف من نافذة المعاينة', 'error');
+        showToast(err?.name === 'QuotaExceededError'
+          ? 'مساحة الجهاز ممتلئة. احذف بعض الملفات المحفوظة وحاول مرة أخرى.'
+          : 'تعذر الحفظ بدون نت — جرّب فتح الملف من نافذة المعاينة', 'error');
       }
     }
     async function removePastFileOffline(key) {
