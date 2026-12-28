@@ -2156,6 +2156,15 @@ body:has(#studio-fs-topbar:not(.hidden):not(.opacity-0)) #studio-fs-menu-btn { o
         </div>
       </div>
       <div class="flex items-center justify-between gap-2">
+        <span class="text-[11px] font-bold">عرض السطر</span>
+        <div class="flex items-center gap-1">
+          <button type="button" id="tr-ed-width-dec" aria-label="تضييق السطر" class="w-7 h-7 rounded-lg bg-slate-100 dark:bg-slate-800 text-xs font-extrabold">−</button>
+          <span id="tr-ed-width-val" class="text-[11px] font-bold en-text w-10 text-center">46%</span>
+          <button type="button" id="tr-ed-width-inc" aria-label="توسيع السطر" class="w-7 h-7 rounded-lg bg-slate-100 dark:bg-slate-800 text-xs font-extrabold">+</button>
+          <button type="button" id="tr-ed-oneline" class="px-2 h-7 rounded-lg bg-slate-100 dark:bg-slate-800 text-[11px] font-extrabold">سطر واحد</button>
+        </div>
+      </div>
+      <div class="flex items-center justify-between gap-2">
         <button type="button" id="tr-ed-delete-btn" class="px-3 py-1.5 rounded-xl bg-rose-50 dark:bg-rose-950/40 text-rose-600 text-xs font-bold inline-flex items-center gap-1">
           <i data-lucide="trash-2" class="w-3.5 h-3.5"></i> حذف
         </button>
@@ -7288,6 +7297,7 @@ body:has(#studio-fs-topbar:not(.hidden):not(.opacity-0)) #studio-fs-menu-btn { o
       flushPendingSave();
       CANVAS_W = Math.max(320, Math.round(w));
       CANVAS_H = Math.max(240, Math.round(h));
+      requestAnimationFrame(() => renderSlideTranslations());
       liveCanvas.width = CANVAS_W;
       liveCanvas.height = CANVAS_H;
       bgCanvas.width = CANVAS_W;
@@ -11131,11 +11141,12 @@ ${body}`;
       } catch (_) {}
     }
 
-    async function ensureOfflineModel(onProgress) {
-      if (offlineTrPipeline) return offlineTrPipeline;
-      if (isOfflineModelLoading) return null;
-      isOfflineModelLoading = true;
-      try {
+    const TR_MODEL_FLAG = 'ph_tr_model_ready_v1';
+    let offlineTrPromise = null;
+    function ensureOfflineModel(onProgress) {
+      if (offlineTrPipeline) return Promise.resolve(offlineTrPipeline);
+      // طلبين بنفس الوقت ينتظرون نفس التحميل
+      if (!offlineTrPromise) offlineTrPromise = (async () => {
         const mod = await import('https://cdn.jsdelivr.net/npm/@xenova/transformers@2.17.2');
         mod.env.allowLocalModels = false;
         offlineTrPipeline = await mod.pipeline('translation', 'Xenova/opus-mt-en-ar', {
@@ -11143,9 +11154,19 @@ ${body}`;
             if (typeof onProgress === 'function') onProgress(info);
           }
         });
+        try { localStorage.setItem(TR_MODEL_FLAG, '1'); } catch (_) {}
         return offlineTrPipeline;
-      } finally {
-        isOfflineModelLoading = false;
+      })().finally(() => { offlineTrPromise = null; });
+      return offlineTrPromise;
+    }
+    // هل النموذج منزّل سابقاً على هذا الجهاز؟
+    async function isOfflineModelSaved() {
+      try {
+        if (!(await caches.has('transformers-cache'))) return false;
+        const keys = await (await caches.open('transformers-cache')).keys();
+        return keys.some(r => r.url.includes('opus-mt-en-ar') && /decoder.*\.onnx/.test(r.url));
+      } catch (_) {
+        return false;
       }
     }
 
@@ -11278,6 +11299,9 @@ ${body}`;
       }
 
       // 4) Offline Transformers.js model (Xenova/opus-mt-en-ar) if downloaded
+      if (!offlineTrPipeline && await isOfflineModelSaved()) {
+        try { await ensureOfflineModel(); } catch (e) { console.warn('offline model', e); }
+      }
       if (offlineTrPipeline) {
         try {
           const res = await offlineTrPipeline(clean.slice(0, 400));
@@ -11460,8 +11484,10 @@ ${body}`;
           <button type="button" data-tr-reveal="${tr.id}" style="position:absolute; left:${tr.xPct}%; top:${tr.yPct}%;" class="pointer-events-auto w-7 h-7 rounded-full bg-emerald-600/90 hover:bg-emerald-700 text-white text-xs font-extrabold shadow-md border-2 border-white flex items-center justify-center cursor-pointer" title="اضغط لإظهار الترجمة واختبار نفسك">؟</button>`;
         }
         return `
-        <div data-tr-item="${tr.id}" style="position:absolute; left:${tr.xPct}%; top:${tr.yPct}%; font-size:${tr.fontSize || 14}px; color:${tr.color || '#0f766e'}; width:max-content; touch-action:none; -webkit-user-select:none; -webkit-touch-callout:none;" class="pointer-events-auto px-2.5 py-1.5 rounded-lg bg-white/85 shadow-sm border border-slate-200/70 font-bold leading-snug cursor-grab active:cursor-grabbing max-w-[46%] select-none">${escH(tr.text)}</div>`;
+        <div data-tr-item="${tr.id}" style="position:absolute; left:${tr.xPct}%; top:${tr.yPct}%; font-size:${tr.fontSize || 14}px; color:${tr.color || '#0f766e'}; width:max-content; max-width:${tr.w || 46}%;${tr.oneLine ? ' white-space:nowrap; max-width:none;' : ''} touch-action:none; -webkit-user-select:none; -webkit-touch-callout:none;" class="pointer-events-auto px-2.5 py-1.5 rounded-lg bg-white/85 shadow-sm border border-slate-200/70 font-bold leading-snug cursor-grab active:cursor-grabbing select-none">${escH(tr.text)}</div>`;
       }).join('');
+
+      fitSlideTranslations(layer, items);
 
       layer.querySelectorAll('[data-tr-reveal]').forEach(btn => {
         btn.addEventListener('click', (e) => {
@@ -11484,7 +11510,8 @@ ${body}`;
           moved = false;
           startX = e.clientX;
           startY = e.clientY;
-          origXPct = item.xPct;
+          const layerW = el.parentElement.clientWidth;
+          origXPct = layerW ? (el.offsetLeft / layerW) * 100 : item.xPct;
           origYPct = item.yPct;
           try { el.setPointerCapture(e.pointerId); } catch (_) {}
         });
@@ -11526,6 +11553,47 @@ ${body}`;
       });
     }
 
+    // يبقي الترجمة داخل الصفحة: يصغّر الخط للسطر الواحد الطويل، ويزيح المربع إذا طلع من الحافة
+    function fitSlideTranslations(layer, items) {
+      const avail = layer.clientWidth;
+      if (!avail) return;
+      layer.querySelectorAll('[data-tr-item]').forEach(el => {
+        const tr = items.find(x => String(x.id) === el.dataset.trItem);
+        if (!tr) return;
+        if (tr.oneLine) {
+          let size = tr.fontSize || 14;
+          while (el.offsetWidth > avail && size > 8) el.style.fontSize = `${--size}px`;
+          if (el.offsetWidth > avail) {
+            el.style.whiteSpace = 'normal';
+            el.style.maxWidth = '100%';
+          }
+        }
+        if (el.offsetLeft + el.offsetWidth > avail) el.style.left = `${Math.max(0, avail - el.offsetWidth)}px`;
+      });
+    }
+    function showTranslationWidth(item) {
+      document.getElementById('tr-ed-width-val').textContent = item.oneLine ? '—' : `${item.w || 46}%`;
+      const one = document.getElementById('tr-ed-oneline');
+      one.classList.toggle('ring-2', !!item.oneLine);
+      one.classList.toggle('ring-emerald-500', !!item.oneLine);
+    }
+    function changeTranslationWidth(change) {
+      if (!editingTrId || !currentLecture) return;
+      const item = ensureAnnotationBucket(currentLecture.id, currentSlideIdx).translations.find(x => x.id === editingTrId);
+      if (!item) return;
+      change(item);
+      showTranslationWidth(item);
+      saveAnnotationsToStorage();
+      renderSlideTranslations();
+    }
+    const stepWidth = d => changeTranslationWidth(item => {
+      item.oneLine = false;
+      item.w = Math.max(20, Math.min(100, (item.w || 46) + d));
+    });
+    document.getElementById('tr-ed-width-inc')?.addEventListener('click', () => stepWidth(8));
+    document.getElementById('tr-ed-width-dec')?.addEventListener('click', () => stepWidth(-8));
+    document.getElementById('tr-ed-oneline')?.addEventListener('click', () => changeTranslationWidth(item => { item.oneLine = !item.oneLine; }));
+
     function openTranslationItemEditor(id) {
       if (!currentLecture) return;
       const bucket = ensureAnnotationBucket(currentLecture.id, currentSlideIdx);
@@ -11534,6 +11602,7 @@ ${body}`;
       editingTrId = id;
       document.getElementById('tr-ed-text').value = item.text || '';
       document.getElementById('tr-ed-size-val').textContent = item.fontSize || 14;
+      showTranslationWidth(item);
       document.getElementById('tr-item-editor').classList.remove('hidden');
       if (window.lucide) lucide.createIcons();
     }
@@ -17889,8 +17958,8 @@ const pending = snap.docs.map(d => ({ uid: d.id, ...d.data() })).filter(u => win
               </div>
               <div class="flex items-center gap-1.5 shrink-0">
                 ${waUrl ? `<a href="${waUrl}" target="_blank" rel="noopener" class="w-8 h-8 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white flex items-center justify-center" title="واتساب"><i data-lucide="message-circle" class="w-4 h-4"></i></a>` : ''}
-                <button type="button" data-dir-approve="${escH(u.uid)}" data-as-rep="${u.requestedRole === 'rep' ? '1' : ''}" class="px-2.5 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-[11px] font-black">قبول</button>
-                <button type="button" data-dir-reject="${escH(u.uid)}" class="px-2.5 py-1.5 rounded-lg bg-rose-100 hover:bg-rose-200 dark:bg-rose-950/60 text-rose-700 dark:text-rose-300 text-[11px] font-black">رفض</button>
+                ${u.requestedRole === 'rep' && !isAdminRole ? '<span class="text-[10px] font-bold text-slate-500">بانتظار المدير</span>' : `<button type="button" data-dir-approve="${escH(u.uid)}" data-as-rep="${u.requestedRole === 'rep' ? '1' : ''}" class="px-2.5 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-[11px] font-black">قبول</button>
+                <button type="button" data-dir-reject="${escH(u.uid)}" class="px-2.5 py-1.5 rounded-lg bg-rose-100 hover:bg-rose-200 dark:bg-rose-950/60 text-rose-700 dark:text-rose-300 text-[11px] font-black">رفض</button>`}
               </div>
             </div>`;
         }).join('') : '<div class="text-xs text-slate-500 text-center py-4">لا توجد طلبات انضمام معلّقة حالياً.</div>';
@@ -18770,13 +18839,15 @@ loadTransfers().then(l => { tileBadge.textContent = String(n + l.length); tileBa
         .filter(d => filter === 'all' ? true : (d.data.status || 'pending') === filter);
       const btn = (uid, key, val, text, color) => `<button data-uid="${escH(uid)}" data-key="${key}" data-val="${val}" class="px-3 py-1.5 rounded-lg text-white font-bold ${color}">${text}</button>`;
       $('fb-list').innerHTML = filtered.map(({ id, data: u }) => {
-        const canEdit = profile.role === 'admin' || u.role === 'student';
+        // طلب الممثل يقبله المدير فقط، وينقبل ممثل
+        const repRequest = u.requestedRole === 'rep' && (u.role || 'student') === 'student';
+        const canEdit = profile.role === 'admin' || (u.role === 'student' && u.requestedRole !== 'rep');
         const st = u.status || 'pending';
         return `<div class="p-3 rounded-xl border ${st === 'pending' ? 'border-amber-400' : 'border-slate-200 dark:border-slate-700'} space-y-1.5">
           <div class="font-extrabold text-sm">${escH(u.name)} <span class="text-slate-500">• ${escH(USER_LABELS[u.role] || 'طالب')} • ${escH(USER_LABELS[st] || st)}</span></div>
           <div>${escH(u.uniName || '')} • ${escH(u.collegeName)} • ${escH(u.stage)} • ${escH(u.section)} • ${escH(u.phone)}</div>
           ${canEdit ? `<div class="flex gap-2 flex-wrap">
-            ${st !== 'approved' ? btn(id, 'status', 'approved', 'قبول ✓', 'bg-emerald-600') : ''}
+            ${st !== 'approved' ? (repRequest ? btn(id, 'approve_rep', 'approved', 'قبول كممثل ⭐', 'bg-indigo-600') : btn(id, 'status', 'approved', 'قبول ✓', 'bg-emerald-600')) : ''}
             ${st !== 'rejected' ? btn(id, 'status', 'rejected', st === 'approved' ? 'إيقاف' : 'رفض', 'bg-rose-600') : ''}
             ${profile.role === 'admin' && st === 'approved' && u.role !== 'admin' ? btn(id, 'role', u.role === 'rep' ? 'student' : 'rep', u.role === 'rep' ? 'إلغاء التمثيل' : 'تعيين ممثل', 'bg-indigo-600') : ''}
           </div>` : ''}
@@ -18784,9 +18855,10 @@ loadTransfers().then(l => { tileBadge.textContent = String(n + l.length); tileBa
       }).join('') || `<p class="text-center text-slate-500 py-4">${filter === 'pending' ? 'لا توجد طلبات بانتظار الموافقة حالياً.' : 'لا يوجد أعضاء بعد.'}</p>`;
       $('fb-list').querySelectorAll('[data-uid]').forEach(b => b.onclick = async () => {
         try {
-          await db.collection('users').doc(b.dataset.uid).update({ [b.dataset.key]: b.dataset.val });
+          const patch = b.dataset.key === 'approve_rep' ? { role: 'rep', status: 'approved' } : { [b.dataset.key]: b.dataset.val };
+          await db.collection('users').doc(b.dataset.uid).update(patch);
           const item = saAllUsersCache.find(x => x.id === b.dataset.uid);
-          if (item) item.data[b.dataset.key] = b.dataset.val;
+          if (item) Object.assign(item.data, patch);
           updatePendingBadges();
           renderList();
           showToast(b.dataset.val === 'approved' ? 'تم قبول الحساب بنجاح ✓' : 'تم تحديث الحالة');
