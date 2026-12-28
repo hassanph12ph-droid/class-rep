@@ -8104,6 +8104,16 @@ body:has(#studio-fs-topbar:not(.hidden):not(.opacity-0)) #studio-fs-menu-btn { o
     let renderSeq = 0, pdfRenderTask = null;
     // مكتبة الأجهزة القديمة: تنحمل بس إذا فشلت الأساسية
     let legacyPdf = null, usingLegacyPdf = false;
+    let pdfMode = {};
+    try {
+      const m = JSON.parse(localStorage.getItem('pdfMode') || '{}');
+      if (Date.now() - m.at < 7 * 864e5) pdfMode = m;
+    } catch (_) {}
+    function savePdfMode(width) {
+      if (pdfMode.width === width && !!pdfMode.legacy === usingLegacyPdf) return;
+      pdfMode = { width, legacy: usingLegacyPdf, at: Date.now() };
+      try { localStorage.setItem('pdfMode', JSON.stringify(pdfMode)); } catch (_) {}
+    }
     function loadLegacyPdf() {
       if (!legacyPdf) legacyPdf = new Promise((resolve, reject) => {
         const sc = document.createElement('script');
@@ -8119,7 +8129,7 @@ body:has(#studio-fs-topbar:not(.hidden):not(.opacity-0)) #studio-fs-menu-btn { o
       return legacyPdf;
     }
     async function openPdf(data) {
-      if (!window.pdfjsLib) await loadLegacyPdf();
+      if (!window.pdfjsLib || (pdfMode.legacy && !usingLegacyPdf)) await loadLegacyPdf().catch(e => { if (!window.pdfjsLib) throw e; });
       const copy = data.slice(0);
       try {
         return await window.pdfjsLib.getDocument({ data }).promise;
@@ -8151,7 +8161,7 @@ body:has(#studio-fs-topbar:not(.hidden):not(.opacity-0)) #studio-fs-menu-btn { o
       if (pdfRec && slide.pdfPageNum) {
         let lastErr = null;
         // محاولة ثانية بدقة أقل للأجهزة اللي ذاكرتها محدودة
-        for (const targetWidth of [1120, 760]) {
+        for (const targetWidth of (pdfMode.width === 760 ? [760] : [1120, 760])) {
           try {
             const page = await pdfRec.pdfDoc.getPage(slide.pdfPageNum);
             // ما يصير رسمين على نفس اللوحة بنفس الوقت
@@ -8172,10 +8182,20 @@ body:has(#studio-fs-topbar:not(.hidden):not(.opacity-0)) #studio-fs-menu-btn { o
             pdfRenderTask = page.render({ canvasContext: bgCtx, viewport });
             await pdfRenderTask.promise;
             if (seq !== renderSeq) return;
-            try { await renderPdfTextLayer(page, viewport, pdfRec.isTextPdf); } catch (e) { console.warn(e); }
+            try { await renderPdfTextLayer(page, viewport, pdfRec.isTextPdf); }
+            catch (e) {
+              console.warn(e);
+              if (!usingLegacyPdf) {
+                await loadLegacyPdf();
+                pdfRec.pdfDoc = await openPdf(await pdfRec.pdfDoc.getData());
+                if (seq === renderSeq) renderCurrentSlide();
+                return;
+              }
+            }
             if (seq !== renderSeq) return;
             restoreDrawingLayerForCurrentPage();
             fitSlideToScreen();
+            savePdfMode(targetWidth);
             return;
           } catch (err) {
             if (seq !== renderSeq) return;
@@ -8855,7 +8875,7 @@ body:has(#studio-fs-topbar:not(.hidden):not(.opacity-0)) #studio-fs-menu-btn { o
 
           layer.appendChild(span);
         });
-      } catch (_) {}
+      } catch (err) { if (!usingLegacyPdf) throw err; }
     }
 
     function updateSelectionActionBar() {
