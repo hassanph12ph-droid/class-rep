@@ -4629,13 +4629,49 @@ body:has(#studio-fs-topbar:not(.hidden):not(.opacity-0)) #studio-fs-menu-btn { o
       }
     });
     function getSubjectIconSpec(name) {
-      const n = String(name || '').toLowerCase();
-      if (/chem|كيمياء|organic|analytical|عضوية|تحليلية/.test(n)) return { icon: 'flask-conical', cls: 'bg-indigo-100 text-indigo-700 dark:bg-indigo-900/40 dark:text-indigo-300' };
-      if (/pharm|دواء|ادوية|أدوية|pharmacology|pharmaceutics|صيدلانيات/.test(n)) return { icon: 'pill', cls: 'bg-emerald-100 text-emerald-700 dark:bg-emerald-900/40 dark:text-emerald-300' };
-      if (/anat|تشريح|histol|انسجة|أنسجة|physio|فسيو|وظائف/.test(n)) return { icon: 'heart-pulse', cls: 'bg-rose-100 text-rose-700 dark:bg-rose-900/40 dark:text-rose-300' };
-      if (/micro|مايكرو|بكتريا|أحياء|احياء|biology|bio/.test(n)) return { icon: 'microscope', cls: 'bg-amber-100 text-amber-700 dark:bg-amber-900/40 dark:text-amber-300' };
-      if (/phys|فيزياء|math|حساب|calc|stat/.test(n)) return { icon: 'atom', cls: 'bg-sky-100 text-sky-700 dark:bg-sky-900/40 dark:text-sky-300' };
-      return { icon: 'book-open', cls: 'bg-teal-100 text-teal-700 dark:bg-teal-900/40 dark:text-teal-300' };
+      const n = String(name || '').toLowerCase().replace(/[أإآ]/g, 'ا');
+      const rules = [
+        [/حقوق الانسان|human rights|ديمقراط|قانون|\blaw\b|دستور/, 'scale', 'amber'],
+        [/محاسب|account|اقتصاد|econom|مالي|financ|مصارف|bank/, 'coins', 'emerald'],
+        [/حاسوب|حاسبات|كومبيوتر|computer|برمج|program|شبكات|network|software|ذكاء/, 'laptop', 'sky'],
+        [/رياضيات|\bmath|calculus|احصاء|statist|حساب|جبر|algebra/, 'calculator', 'sky'],
+        [/عربي|arabic|نحو|بلاغ|ادب/, 'feather', 'teal'],
+        [/انكليزي|انجليزي|english|لغه|لغة|language|french|ترجمه|ترجمة/, 'languages', 'indigo'],
+        [/اسلام|قران|فقه|عقيد|شريعه|شريعة/, 'moon', 'emerald'],
+        [/biochem|كيمياء|chem|عضوية|تحليلية/, 'flask-conical', 'indigo'],
+        [/pharm|دواء|ادوية|صيدلان|عقاقير/, 'pill', 'emerald'],
+        [/اسنان|dental|dentist/, 'smile', 'sky'],
+        [/anat|تشريح|histol|انسجه|انسجة|physio|فسل|فسيو|وظائف/, 'heart-pulse', 'rose'],
+        [/micro|مايكرو|احياء مجهر|بكتري|parasit|طفيلي|virol/, 'microscope', 'amber'],
+        [/genetic|وراث|biology|احياء|\bbio/, 'dna', 'emerald'],
+        [/تمريض|nurs|تخدير|anesth/, 'syringe', 'rose'],
+        [/طب|medic|surg|جراح|patho|امراض/, 'stethoscope', 'rose'],
+        [/فيزياء|physics/, 'atom', 'sky'],
+        [/كهرب|electr|الكترون/, 'zap', 'amber'],
+        [/ميكانيك|mechanic|thermo|ثرمو/, 'cog', 'indigo'],
+        [/مدني|عماره|عمارة|architect|civil|بناء|انشاء/, 'building-2', 'teal'],
+        [/هندس|engineer|رسم هندسي|drawing/, 'ruler', 'indigo'],
+        [/زراع|agricult|نبات|botan/, 'sprout', 'emerald'],
+        [/بيطر|veterin|حيوان|zool/, 'paw-print', 'amber'],
+        [/اداره|ادارة|manag|business|تسويق|market/, 'briefcase', 'indigo'],
+        [/اعلام|صحاف|media|journal/, 'megaphone', 'rose'],
+        [/تاريخ|history|سياس|politic/, 'landmark', 'amber'],
+        [/جغرافي|geograph|geolog|جيولوج/, 'map', 'teal'],
+        [/نفس|psych|فلسف|philosoph/, 'brain', 'rose'],
+        [/فنون|art\b|تصميم|design/, 'palette', 'rose'],
+        [/رياضه|رياضة|بدني|sport/, 'dumbbell', 'emerald'],
+        [/تربي|educat|تدريس/, 'graduation-cap', 'sky'],
+      ];
+      const colors = {
+        amber: 'bg-amber-100 text-amber-700 dark:bg-amber-900/40 dark:text-amber-300',
+        emerald: 'bg-emerald-100 text-emerald-700 dark:bg-emerald-900/40 dark:text-emerald-300',
+        sky: 'bg-sky-100 text-sky-700 dark:bg-sky-900/40 dark:text-sky-300',
+        teal: 'bg-teal-100 text-teal-700 dark:bg-teal-900/40 dark:text-teal-300',
+        indigo: 'bg-indigo-100 text-indigo-700 dark:bg-indigo-900/40 dark:text-indigo-300',
+        rose: 'bg-rose-100 text-rose-700 dark:bg-rose-900/40 dark:text-rose-300',
+      };
+      const [, icon, color] = rules.find(r => r[0].test(n)) || [null, 'book-open', 'teal'];
+      return { icon, cls: colors[color] };
     }
     // Fills a closed subject <select>; returns true if the previously chosen subject no longer exists
     function fillSubjectSelect(id, subjects) {
@@ -5371,7 +5407,7 @@ body:has(#studio-fs-topbar:not(.hidden):not(.opacity-0)) #studio-fs-menu-btn { o
           if (!window.pdfjsLib) { showToast('مكتبة قراءة PDF غير جاهزة بعد — حاول بعد ثوانٍ', 'error'); e.target.value = ''; return; }
           if (statusEl) statusEl.textContent = 'جاري استخراج النص من ملف PDF...';
           const buf = await file.arrayBuffer();
-          const doc = await pdfjsLib.getDocument({ data: buf }).promise;
+          const doc = await openPdf(buf);
           let allText = '';
           for (let p = 1; p <= doc.numPages; p++) {
             const page = await doc.getPage(p);
@@ -5508,7 +5544,7 @@ body:has(#studio-fs-topbar:not(.hidden):not(.opacity-0)) #studio-fs-menu-btn { o
 
       try {
         const arrayBuffer = await file.arrayBuffer();
-        const pdfDoc = await pdfjsLib.getDocument({ data: arrayBuffer }).promise;
+        const pdfDoc = await openPdf(arrayBuffer);
         const fileUrl = URL.createObjectURL(file);
         const extractedTags = [];
         const pageTexts = [];
@@ -6953,7 +6989,7 @@ body:has(#studio-fs-topbar:not(.hidden):not(.opacity-0)) #studio-fs-menu-btn { o
             setLecDlModal(false);
           }
         }
-        const pdfDoc = await pdfjsLib.getDocument({ data: await saved.blob.arrayBuffer() }).promise;
+        const pdfDoc = await openPdf(await saved.blob.arrayBuffer());
         pdfMemoryStore[lecId] = {
           pdfDoc, fileUrl: URL.createObjectURL(saved.blob), fileName: saved.fileName,
           pageCount: pdfDoc.numPages, pageTexts: saved.pageTexts || [], isTextPdf: !!saved.isTextPdf, pageCache: {}
@@ -7032,7 +7068,7 @@ body:has(#studio-fs-topbar:not(.hidden):not(.opacity-0)) #studio-fs-menu-btn { o
         showToast('جاري قراءة ملف PDF وتجهيز الصفحات...', 'info');
         try {
           const arrayBuffer = await file.arrayBuffer();
-          const pdfDoc = await pdfjsLib.getDocument({ data: arrayBuffer }).promise;
+          const pdfDoc = await openPdf(arrayBuffer);
           const fileUrl = URL.createObjectURL(file);
           const lecId = 'lec-pdf-' + Date.now();
           const pageTexts = [];
@@ -8065,8 +8101,40 @@ body:has(#studio-fs-topbar:not(.hidden):not(.opacity-0)) #studio-fs-menu-btn { o
       if (typeof window.renderFreeTexts === 'function') window.renderFreeTexts();
     }
 
+    let renderSeq = 0, pdfRenderTask = null;
+    // مكتبة الأجهزة القديمة: تنحمل بس إذا فشلت الأساسية
+    let legacyPdf = null, usingLegacyPdf = false;
+    function loadLegacyPdf() {
+      if (!legacyPdf) legacyPdf = new Promise((resolve, reject) => {
+        const sc = document.createElement('script');
+        sc.src = 'https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/legacy/build/pdf.min.js';
+        sc.onload = () => {
+          window.pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/legacy/build/pdf.worker.min.js';
+          usingLegacyPdf = true;
+          resolve();
+        };
+        sc.onerror = () => { legacyPdf = null; sc.remove(); reject(new Error('تعذر تحميل مكتبة PDF، تأكد من النت')); };
+        document.head.appendChild(sc);
+      });
+      return legacyPdf;
+    }
+    async function openPdf(data) {
+      if (!window.pdfjsLib) await loadLegacyPdf();
+      const copy = data.slice(0);
+      try {
+        return await window.pdfjsLib.getDocument({ data }).promise;
+      } catch (err) {
+        if (usingLegacyPdf || err?.name === 'PasswordException' || err?.name === 'InvalidPDFException') throw err;
+        await loadLegacyPdf();
+        return await window.pdfjsLib.getDocument({ data: copy }).promise;
+      }
+    }
+    window.openPdf = openPdf; // تستخدمها بقية ملفات السكربت
+    document.addEventListener('DOMContentLoaded', () => { if (!window.pdfjsLib) loadLegacyPdf().catch(() => {}); });
     async function renderCurrentSlide() {
       if (!currentLecture) return;
+      const seq = ++renderSeq;
+      if (pdfRenderTask) pdfRenderTask.cancel();
       const total = currentLecture.slides.length;
       const slide = currentLecture.slides[currentSlideIdx];
       document.getElementById('studio-page-indicator').textContent = `${currentSlideIdx + 1} / ${total}`;
@@ -8081,27 +8149,49 @@ body:has(#studio-fs-topbar:not(.hidden):not(.opacity-0)) #studio-fs-menu-btn { o
 
       const pdfRec = pdfMemoryStore[currentLecture.id];
       if (pdfRec && slide.pdfPageNum) {
-        try {
-          const page = await pdfRec.pdfDoc.getPage(slide.pdfPageNum);
-          const unscaled = page.getViewport({ scale: 1 });
-          const targetWidth = 1120;
-          const renderScale = Math.min(2.5, targetWidth / unscaled.width);
-          const viewport = page.getViewport({ scale: renderScale });
-          setStageDimensions(viewport.width, viewport.height);
-          bgCtx.save();
-          bgCtx.direction = 'ltr';
-          bgCtx.textAlign = 'left';
-          bgCtx.clearRect(0, 0, CANVAS_W, CANVAS_H);
-          bgCtx.fillStyle = '#ffffff';
-          bgCtx.fillRect(0, 0, CANVAS_W, CANVAS_H);
-          await page.render({ canvasContext: bgCtx, viewport }).promise;
-          bgCtx.restore();
-          await renderPdfTextLayer(page, viewport, pdfRec.isTextPdf);
-          restoreDrawingLayerForCurrentPage();
-          fitSlideToScreen();
-        } catch (err) {
-          showToast('حدث خطأ أثناء عرض صفحة PDF', 'error');
+        let lastErr = null;
+        // محاولة ثانية بدقة أقل للأجهزة اللي ذاكرتها محدودة
+        for (const targetWidth of [1120, 760]) {
+          try {
+            const page = await pdfRec.pdfDoc.getPage(slide.pdfPageNum);
+            // ما يصير رسمين على نفس اللوحة بنفس الوقت
+            while (pdfRenderTask) {
+              const old = pdfRenderTask;
+              old.cancel();
+              try { await old.promise; } catch (_) {}
+              if (pdfRenderTask === old) pdfRenderTask = null;
+            }
+            if (seq !== renderSeq) return;
+            const unscaled = page.getViewport({ scale: 1 });
+            const viewport = page.getViewport({ scale: Math.min(2.5, targetWidth / unscaled.width) });
+            setStageDimensions(viewport.width, viewport.height);
+            bgCtx.direction = 'ltr';
+            bgCtx.textAlign = 'left';
+            bgCtx.fillStyle = '#ffffff';
+            bgCtx.fillRect(0, 0, CANVAS_W, CANVAS_H);
+            pdfRenderTask = page.render({ canvasContext: bgCtx, viewport });
+            await pdfRenderTask.promise;
+            if (seq !== renderSeq) return;
+            try { await renderPdfTextLayer(page, viewport, pdfRec.isTextPdf); } catch (e) { console.warn(e); }
+            if (seq !== renderSeq) return;
+            restoreDrawingLayerForCurrentPage();
+            fitSlideToScreen();
+            return;
+          } catch (err) {
+            if (seq !== renderSeq) return;
+            lastErr = err;
+            console.error(err);
+          }
         }
+        if (!usingLegacyPdf) {
+          try {
+            await loadLegacyPdf();
+            pdfRec.pdfDoc = await openPdf(await pdfRec.pdfDoc.getData());
+            if (seq === renderSeq) renderCurrentSlide();
+            return;
+          } catch (e) { lastErr = e; }
+        }
+        showToast('خطأ بعرض PDF: ' + String(lastErr?.message || lastErr).slice(0, 90), 'error');
         return;
       }
 
@@ -13341,7 +13431,7 @@ ${body}`;
                   const resp = await fetch(rawUrl);
                   if (!resp.ok) throw new Error('fetch_failed');
                   const buf = await resp.arrayBuffer();
-                  const doc = await pdfjsLib.getDocument({ data: buf }).promise;
+                  const doc = await openPdf(buf);
                   holder.innerHTML = '';
                   const maxPages = Math.min(doc.numPages, 6);
                   for (let p = 1; p <= maxPages; p++) {
@@ -13387,7 +13477,7 @@ ${body}`;
                     const blob = await r.blob();
                     if (blob.type && blob.type.includes('pdf') && window.pdfjsLib) {
                       const buf = await blob.arrayBuffer();
-                      const doc = await pdfjsLib.getDocument({ data: buf }).promise;
+                      const doc = await openPdf(buf);
                       const page = await doc.getPage(1);
                       const vp = page.getViewport({ scale: 1.6 });
                       const c = document.createElement('canvas');

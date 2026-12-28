@@ -1,4 +1,4 @@
-const CACHE = 'batch-v51';
+const CACHE = 'batch-v55';
 // Cached static libraries & shell (excludes res.cloudinary.com so heavy PDFs never bloat phone storage)
 const LIBS = [
   'cdn.tailwindcss.com',
