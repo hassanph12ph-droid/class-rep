@@ -169,6 +169,10 @@
   <script>if ('serviceWorker' in navigator) navigator.serviceWorker.register('./sw.js').catch(() => {});</script>
   <style>.student-preview #fb-account-box,.student-preview #view-admin,.student-preview #stage-form,.student-preview #stage-list button{display:none!important}body:has(#lecture-studio:not(.hidden)) #owner-uni-banner,body:has(#lecture-studio:not(.hidden)) #student-reps-pill{display:none!important}</style>
 <style>
+/* شريط ملء الشاشة: يلتف لسطر ثاني بدل ما ينقص */
+#studio-fs-topbar > div { flex-wrap: wrap; justify-content: center; max-width: 100%; }
+#studio-fs-topbar button { min-height: 36px; min-width: 36px; }
+body:has(#studio-fs-topbar:not(.hidden):not(.opacity-0)) #studio-fs-menu-btn { opacity: 0 !important; pointer-events: none !important; }
 #slide-stage.hide-mine #slide-draw-canvas,
 #slide-stage.hide-mine #slide-live-canvas,
 #slide-stage.hide-mine #slide-images-layer,
@@ -8177,7 +8181,7 @@
       let startX = 0, startY = 0, startTime = 0, tracking = false, multiTouch = false;
 
       scrollArea.addEventListener('touchstart', (e) => {
-        if (e.target.closest?.('[data-tr-item], [data-ann-img]')) { tracking = false; return; }
+        if (e.target.closest?.('[data-tr-item], [data-ann-img], [data-ft-item]')) { tracking = false; return; }
         if (isStudioFocusFs || (typeof zoomFactor !== 'undefined' && zoomFactor > 1.02) || currentTool !== 'pan') { tracking = false; return; }
         if (e.touches.length > 1) { multiTouch = true; tracking = false; return; }
         if (!e.touches.length) return;
@@ -8465,6 +8469,7 @@
     let panLastX = 0;
     let panLastY = 0;
     let isPinchingGesture = false;
+    let pinchFrame = 0, pinchNext = null;
     const activeDrawPointers = new Set();
     let strokeCancelSnapshot = null;
 
@@ -8520,10 +8525,15 @@
         const rect = sizer.getBoundingClientRect();
         const midX = (t0.clientX + t1.clientX) / 2 - rect.left;
         const midY = (t0.clientY + t1.clientY) / 2 - rect.top;
-        zoomFactor = newZoom;
-        panX = midX - pinchContentX * zoomFactor;
-        panY = midY - pinchContentY * zoomFactor;
-        applyZoom(false);
+        pinchNext = { zoom: newZoom, x: (t0.clientX + t1.clientX) / 2, y: (t0.clientY + t1.clientY) / 2 };
+        if (!pinchFrame) pinchFrame = requestAnimationFrame(() => {
+          pinchFrame = 0;
+          zoomFactor = pinchNext.zoom;
+          applyZoom(false);
+          const r = sizer.getBoundingClientRect();
+          studioScrollArea.scrollLeft += r.left + pinchContentX * zoomFactor - pinchNext.x;
+          studioScrollArea.scrollTop += r.top + pinchContentY * zoomFactor - pinchNext.y;
+        });
       } else if (e.touches.length === 1 && isPanningOneFinger && zoomFactor > 1.01 && currentTool === 'pan') {
         e.preventDefault();
         const nx = e.touches[0].clientX;
@@ -9479,7 +9489,7 @@
       const nodes = [];
       for (const sh of lectureShares()) {
         const v = views[sh.id] || {};
-        if (!v.drawings && !v.images) continue;
+        if (!v.drawings) continue;
         let parts;
         try { parts = await loadShareParts(sh.id); } catch (_) { continue; }
         parts.filter(p => p.page === page).forEach(p => {
@@ -9488,7 +9498,7 @@
             img.src = p.data;
             img.style.cssText = 'position:absolute;inset:0;width:100%;height:100%';
             nodes.push(img);
-          } else if (p.type === 'img' && v.images) {
+          } else if (p.type === 'img' && false) {
             const img = new Image();
             img.src = p.data;
             img.style.cssText = `position:absolute;left:${+p.x}%;top:${+p.y}%;width:${+p.w}%;pointer-events:auto`;
@@ -9502,68 +9512,108 @@
       layer.replaceChildren(...nodes);
     }
 
+    let sharesOpen = false, openSender = '', menuSender = '';
+    const senderKey = sh => String(sh.fromUid || sh.fromName);
+
     function renderSharedAnnotationsPanel() {
       if (!currentLecture) return;
       watchShares();
       const items = lectureShares();
+      const groups = new Map();
+      items.forEach(sh => {
+        const k = senderKey(sh);
+        if (!groups.has(k)) groups.set(k, []);
+        groups.get(k).push(sh);
+      });
       const topBadge = document.getElementById('studio-shared-badge');
       if (topBadge) {
-        topBadge.textContent = items.length;
-        topBadge.classList.toggle('hidden', items.length === 0);
+        topBadge.textContent = groups.size;
+        topBadge.classList.toggle('hidden', groups.size === 0);
       }
       const count = document.getElementById('drawer-shared-count');
-      if (count) count.textContent = items.length;
+      if (count) count.textContent = groups.size;
       const list = document.getElementById('drawer-shared-list');
       if (!list) return;
-      if (!items.length) {
-        list.innerHTML = '<p class="text-[11px] text-slate-500 text-center py-2">ما وصلك شي لهذه المحاضرة بعد.</p>';
-        return;
-      }
       const views = shareViews();
-      const btn = (id, kind, on, label) => `<button type="button" data-share="${id}" data-kind="${kind}" class="flex-1 py-1.5 rounded-lg text-[10px] font-extrabold border ${on ? 'bg-indigo-600 text-white border-indigo-600' : 'border-indigo-300 text-indigo-700 dark:text-indigo-300'}">${on ? '✓ ' : ''}${label}</button>`;
-      list.innerHTML = items.map(sh => {
-        const v = views[sh.id] || {};
-        const both = sh.hasDrawings && sh.hasImages;
-        const notePics = v.images ? (shareParts[sh.id] || []).filter(p => p.type === 'nimg') : [];
-        return `
-        <div class="p-2.5 rounded-xl bg-white dark:bg-slate-900 border border-indigo-200 dark:border-indigo-900 space-y-1.5 text-[11px]">
-          <div class="flex items-center justify-between gap-1">
-            <b class="truncate">من: ${escH(sh.fromName)}</b>
-            <button type="button" data-share="${sh.id}" data-kind="delete" class="text-rose-600 font-bold">حذف</button>
+      const b = 'py-2 px-3 rounded-lg border border-indigo-300 dark:border-indigo-800 font-extrabold';
+      const rows = [...groups].map(([k, shs]) => {
+        const on = shs.some(x => views[x.id]?.drawings);
+        const draw = shs.some(x => x.hasDrawings);
+        const key = escH(k);
+        const act = (a, label) => `<button type="button" data-act="${a}" data-k="${key}" class="${b}">${label}</button>`;
+        const messages = shs.filter(x => x.message).map(x => `<p>${escH(x.message)}</p>`).join('');
+        return `<div class="p-2 rounded-xl bg-white dark:bg-slate-900 border border-indigo-200 dark:border-indigo-900 space-y-2">
+          <div class="flex items-center gap-2">
+            <button type="button" data-act="open" data-k="${key}" class="flex-1 text-start font-extrabold truncate">${escH(shs[0].fromName)}${on ? ' ✓' : ''}</button>
+            ${shs.some(x => x.hasImages) ? `<button type="button" data-act="pics" data-k="${key}" class="${b}">🖼️</button>` : ''}
+            <button type="button" data-act="menu" data-k="${key}" class="px-3 py-2 text-base font-black" aria-label="خيارات">⋮</button>
           </div>
-          ${sh.message ? `<p>${escH(sh.message)}</p>` : ''}
-          <div class="flex gap-1.5">
-            ${sh.hasDrawings ? btn(sh.id, 'drawings', v.drawings, 'التأشير') : ''}
-            ${sh.hasImages ? btn(sh.id, 'images', v.images, 'الصور') : ''}
-            ${both ? btn(sh.id, 'both', v.drawings && v.images, 'كليهما') : ''}
-          </div>
-          ${notePics.length ? `<div class="grid grid-cols-4 gap-1">${notePics.map(p => `<img src="${escH(p.data)}" data-zoom class="w-full aspect-square object-cover rounded-lg" />`).join('')}</div>` : ''}
+          ${menuSender === k ? `<div class="flex flex-wrap gap-1.5">${draw ? act(on ? 'off' : 'on', on ? 'إلغاء التأشير' : 'تطبيق التأشير') : ''}${act('delete', 'حذف')}</div>` : ''}
+          ${openSender === k ? `${messages}<div class="flex gap-1.5">${draw ? act(on ? 'off' : 'on', on ? 'إلغاء التأشير' : 'تأشير') : ''}${shs.some(x => x.hasImages) ? act('pics', 'صور') : ''}</div>` : ''}
         </div>`;
       }).join('');
-      list.querySelectorAll('[data-zoom]').forEach(img => img.onclick = () => openImageLightbox(img.src));
-      list.querySelectorAll('[data-share]').forEach(b => b.onclick = () => shareAction(b.dataset.share, b.dataset.kind));
+      list.innerHTML = `<button type="button" data-act="toggle" class="w-full py-3 rounded-xl border-2 border-indigo-300 dark:border-indigo-800 text-xs font-extrabold">المشاركات (${groups.size}) ${sharesOpen ? '▲' : '▼'}</button>
+        <div class="space-y-1.5 text-[11px] ${sharesOpen ? '' : 'hidden'}">${rows || '<p class="text-center text-slate-500 py-2">ما وصلك شي لهذه المحاضرة بعد.</p>'}</div>`;
+      list.querySelectorAll('[data-act]').forEach(el => el.onclick = () => shareAction(el.dataset.act, el.dataset.k, el));
     }
 
-    async function shareAction(id, kind) {
-      const c = shareCtx();
-      if (!c) return;
-      if (kind === 'delete') {
-        if (!confirm('حذف هذه المشاركة من عندك؟')) return;
-        c.items.doc(id).update({ to: window.firebase.firestore.FieldValue.arrayRemove(c.uid) })
-          .catch(() => showToast('تعذر الحذف، تأكد من النت', 'error'));
-        return;
+    async function shareAction(act, k, el) {
+      if (act === 'toggle') sharesOpen = !sharesOpen;
+      else if (act === 'open') openSender = openSender === k ? '' : k;
+      else if (act === 'menu') menuSender = menuSender === k ? '' : k;
+      else {
+        const c = shareCtx();
+        if (!c) return;
+        const shs = lectureShares().filter(x => senderKey(x) === k);
+        if (act === 'delete') {
+          if (!confirm('حذف مشاركات هذا الطالب من عندك؟')) return;
+          shs.forEach(sh => c.items.doc(sh.id).update({ to: window.firebase.firestore.FieldValue.arrayRemove(c.uid) })
+            .then(() => setShareView(sh.id, { drawings: false }))
+            .catch(() => showToast('تعذر الحذف، تأكد من النت', 'error')));
+        } else if (act === 'off') {
+          shs.forEach(sh => setShareView(sh.id, { drawings: false, images: false }));
+        } else if (act === 'on') {
+          const other = lectureShares().find(x => senderKey(x) !== k && shareViews()[x.id]?.drawings);
+          if (other) return showToast(`ألغِ أو احذف تأشير ${other.fromName} أولاً`, 'info');
+          try { for (const sh of shs.filter(x => x.hasDrawings)) await loadShareParts(sh.id); }
+          catch (_) { return showToast('تعذر تحميل التأشير، تأكد من النت', 'error'); }
+          shs.filter(x => x.hasDrawings).forEach(sh => setShareView(sh.id, { drawings: true }));
+        } else if (act === 'pics') {
+          if (el.disabled) return;
+          el.disabled = true;
+          let pct = 0;
+          const timer = setInterval(() => { pct = Math.min(95, pct + 5); el.textContent = pct + '%'; }, 150);
+          try {
+            const pics = [];
+            for (const sh of shs.filter(x => x.hasImages)) {
+              pics.push(...(await loadShareParts(sh.id)).filter(p => p.type === 'img' || p.type === 'nimg').map(p => p.data));
+            }
+            if (pics.length) openShareGallery(pics);
+          } catch (_) { showToast('تعذر تحميل الصور، تأكد من النت', 'error'); }
+          clearInterval(timer);
+        }
+        renderReceivedOverlay();
       }
-      const v = shareViews()[id] || {};
-      const patch = kind === 'both'
-        ? { drawings: !(v.drawings && v.images), images: !(v.drawings && v.images) }
-        : { [kind]: !v[kind] };
-      if (Object.values(patch).some(Boolean)) {
-        try { await loadShareParts(id); }
-        catch (_) { showToast('تعذر تحميل المشاركة، تأكد من النت', 'error'); return; }
-      }
-      setShareView(id, patch);
       renderSharedAnnotationsPanel();
-      renderReceivedOverlay();
+    }
+
+    function openShareGallery(pics) {
+      let i = 0, x0 = null;
+      const box = document.createElement('div');
+      box.style.cssText = 'position:fixed;inset:0;z-index:99999;background:rgba(0,0,0,.92);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;touch-action:none;color:#fff';
+      box.innerHTML = '<button data-x style="position:absolute;top:16px;left:16px;font-size:28px;padding:8px">✕</button><img style="max-width:96%;max-height:75%"><div style="display:flex;gap:28px;align-items:center;font-size:28px" dir="ltr"><button data-p style="padding:8px 18px">‹</button><span style="font-size:14px"></span><button data-n style="padding:8px 18px">›</button></div>';
+      const show = d => {
+        i = (i + d + pics.length) % pics.length;
+        box.querySelector('img').src = pics[i];
+        box.querySelector('span').textContent = `${i + 1} / ${pics.length}`;
+      };
+      box.querySelector('[data-x]').onclick = () => box.remove();
+      box.querySelector('[data-p]').onclick = () => show(-1);
+      box.querySelector('[data-n]').onclick = () => show(1);
+      box.onpointerdown = e => { x0 = e.clientX; };
+      box.onpointerup = e => { if (x0 !== null && Math.abs(e.clientX - x0) > 50) show(e.clientX < x0 ? 1 : -1); x0 = null; };
+      document.body.appendChild(box);
+      show(0);
     }
 
     document.getElementById('hide-mine-btn')?.addEventListener('click', (e) => {
@@ -13903,6 +13953,8 @@ ${body}`;
           el.style.fontFamily = 'Cairo, sans-serif';
           el.style.lineHeight = '1.35';
           el.style.cursor = 'grab';
+          el.style.touchAction = 'none';
+          el.setAttribute('data-ft-item', '');
           el.dir = 'auto';
           if (item.bg && item.bg !== 'transparent') {
             el.style.background = item.bg;
