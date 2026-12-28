@@ -170,6 +170,7 @@
   <style>.student-preview #fb-account-box,.student-preview #view-admin,.student-preview #stage-form,.student-preview #stage-list button{display:none!important}body:has(#lecture-studio:not(.hidden)) #owner-uni-banner,body:has(#lecture-studio:not(.hidden)) #student-reps-pill{display:none!important}</style>
 <style>
 #slide-stage.hide-mine #slide-draw-canvas,
+#slide-stage.hide-mine #slide-live-canvas,
 #slide-stage.hide-mine #slide-images-layer,
 #slide-stage.hide-mine #slide-translations-layer,
 #slide-stage.hide-mine #slide-notes-layer,
@@ -7141,6 +7142,30 @@
 
     // Undo / Redo stacks per active slide
     let undoStack = [];
+    // طبقة خفيفة للخط الجاري حتى ما تنعاد الصفحة كلها مع كل حركة
+    const liveCanvas = document.createElement('canvas');
+    liveCanvas.id = 'slide-live-canvas';
+    liveCanvas.className = 'absolute inset-0 w-full h-full';
+    liveCanvas.style.pointerEvents = 'none';
+    liveCanvas.style.zIndex = getComputedStyle(drawCanvas).zIndex;
+    drawCanvas.after(liveCanvas);
+    const liveCtx = liveCanvas.getContext('2d');
+    let pendingSave = null;
+    function flushPendingSave() {
+      if (!pendingSave) return;
+      const { lec, page, timer } = pendingSave;
+      clearTimeout(timer);
+      pendingSave = null;
+      ensureAnnotationBucket(lec, page).imgData = drawCanvas.toDataURL('image/png');
+      saveAnnotationsToStorage(lec);
+    }
+    function scheduleDrawingSave() {
+      if (!currentLecture) return;
+      if (pendingSave) clearTimeout(pendingSave.timer);
+      pendingSave = { lec: currentLecture.id, page: currentSlideIdx, timer: setTimeout(flushPendingSave, 900) };
+    }
+    window.addEventListener('pagehide', flushPendingSave);
+    document.addEventListener('visibilitychange', () => { if (document.hidden) flushPendingSave(); });
     let redoStack = [];
 
     function ensureAnnotationBucket(lecId, slideIdx) {
@@ -7185,8 +7210,11 @@
     }
 
     function setStageDimensions(w, h) {
+      flushPendingSave();
       CANVAS_W = Math.max(320, Math.round(w));
       CANVAS_H = Math.max(240, Math.round(h));
+      liveCanvas.width = CANVAS_W;
+      liveCanvas.height = CANVAS_H;
       bgCanvas.width = CANVAS_W;
       bgCanvas.height = CANVAS_H;
       drawCanvas.width = CANVAS_W;
@@ -8097,6 +8125,10 @@
 
     function saveCurrentDrawingLayer() {
       if (!currentLecture) return;
+      if (pendingSave && pendingSave.lec === currentLecture.id && pendingSave.page === currentSlideIdx) {
+        clearTimeout(pendingSave.timer);
+        pendingSave = null;
+      }
       const pageData = ensureAnnotationBucket(currentLecture.id, currentSlideIdx);
       pageData.imgData = drawCanvas.toDataURL('image/png');
       saveAnnotationsToStorage();
@@ -8440,7 +8472,7 @@
       isPinchingGesture = true;
       if (isDrawing) {
         isDrawing = false;
-        snapshotBeforeShape = null;
+        liveCtx.clearRect(0, 0, CANVAS_W, CANVAS_H);
         if (strokeCancelSnapshot) {
           drawCtx.globalAlpha = 1;
           drawCtx.globalCompositeOperation = 'source-over';
@@ -8906,6 +8938,15 @@
       ctx.stroke();
     }
 
+    let stroke = null;
+    const FREEHAND = ['pen', 'highlighter', 'eraser'];
+    const SHAPES = ['rect', 'arrow', 'mask'];
+
+    function strokePos(e) {
+      const r = stroke.rect;
+      return { x: (e.clientX - r.left) * (CANVAS_W / r.width), y: (e.clientY - r.top) * (CANVAS_H / r.height) };
+    }
+
     drawCanvas.addEventListener('pointerdown', (e) => {
       activeDrawPointers.add(e.pointerId);
       // If 2+ fingers are touching, cancel any accidental mark and let pinch-to-zoom handle it!
@@ -8921,44 +8962,30 @@
         return;
       }
       if (currentTool === 'free-text') {
-        if (typeof window.addFreeTextAt === 'function') {
-          window.addFreeTextAt(pos.x, pos.y);
-        }
+        if (typeof window.addFreeTextAt === 'function') window.addFreeTextAt(pos.x, pos.y);
         return;
       }
+      const tool = currentTool;
+      if (!FREEHAND.includes(tool) && !SHAPES.includes(tool)) return;
 
       isDrawing = true;
       startX = pos.x;
       startY = pos.y;
-      strokeCancelSnapshot = drawCtx.getImageData(0, 0, CANVAS_W, CANVAS_H);
+      const width = tool === 'highlighter' ? Math.max(14, brushSize * 3.5)
+        : tool === 'eraser' ? Math.max(16, brushSize * 3) : brushSize;
+      stroke = { tool, width, rect: drawCanvas.getBoundingClientRect(), last: pos, mid: pos, moved: false };
+      strokeCancelSnapshot = tool === 'eraser' ? drawCtx.getImageData(0, 0, CANVAS_W, CANVAS_H) : null;
       try { drawCanvas.setPointerCapture(e.pointerId); } catch (_) {}
 
-      drawCtx.lineCap = 'round';
-      drawCtx.lineJoin = 'round';
-
-      if (currentTool === 'pen') {
-        drawCtx.globalCompositeOperation = 'source-over';
-        drawCtx.strokeStyle = currentColor;
-        drawCtx.globalAlpha = 1;
-        drawCtx.lineWidth = brushSize;
-        drawCtx.beginPath();
-        drawCtx.moveTo(pos.x, pos.y);
-      } else if (currentTool === 'highlighter') {
-        drawCtx.globalCompositeOperation = 'source-over';
-        drawCtx.strokeStyle = currentColor;
-        drawCtx.globalAlpha = highlighterOpacity;
-        drawCtx.lineWidth = Math.max(14, brushSize * 3.5);
-        drawCtx.beginPath();
-        drawCtx.moveTo(pos.x, pos.y);
-      } else if (currentTool === 'eraser') {
-        drawCtx.globalCompositeOperation = 'destination-out';
-        drawCtx.globalAlpha = 1;
-        drawCtx.lineWidth = Math.max(16, brushSize * 3);
-        drawCtx.beginPath();
-        drawCtx.moveTo(pos.x, pos.y);
-      } else if (currentTool === 'rect' || currentTool === 'arrow' || currentTool === 'mask') {
-        snapshotBeforeShape = strokeCancelSnapshot;
-      }
+      liveCtx.clearRect(0, 0, CANVAS_W, CANVAS_H);
+      liveCanvas.style.opacity = tool === 'highlighter' ? highlighterOpacity : tool === 'mask' ? 0.98 : 1;
+      const ctx = tool === 'eraser' ? drawCtx : liveCtx;
+      ctx.globalCompositeOperation = tool === 'eraser' ? 'destination-out' : 'source-over';
+      ctx.globalAlpha = 1;
+      ctx.strokeStyle = currentColor;
+      ctx.lineWidth = width;
+      ctx.lineCap = 'round';
+      ctx.lineJoin = 'round';
     });
 
     drawCanvas.addEventListener('pointermove', (e) => {
@@ -8966,44 +8993,38 @@
         cancelActiveStrokeForPinch();
         return;
       }
-      if (!isDrawing) return;
-      const pos = getCanvasPos(e);
-      if (currentTool === 'highlighter' && strokeCancelSnapshot) {
-        drawCtx.putImageData(strokeCancelSnapshot, 0, 0);
-        drawCtx.globalCompositeOperation = 'source-over';
-        drawCtx.strokeStyle = currentColor;
-        drawCtx.globalAlpha = highlighterOpacity;
-        drawCtx.lineWidth = Math.max(14, brushSize * 3.5);
-        drawCtx.lineCap = 'round';
-        drawCtx.lineJoin = 'round';
-        drawCtx.lineTo(pos.x, pos.y);
-        drawCtx.stroke();
-      } else if (currentTool === 'pen' || currentTool === 'highlighter' || currentTool === 'eraser') {
-        drawCtx.lineTo(pos.x, pos.y);
-        drawCtx.stroke();
-      } else if (currentTool === 'rect' && snapshotBeforeShape) {
-        drawCtx.putImageData(snapshotBeforeShape, 0, 0);
-        drawCtx.globalCompositeOperation = 'source-over';
-        drawCtx.globalAlpha = 1;
-        drawCtx.strokeStyle = currentColor;
-        drawCtx.lineWidth = brushSize;
-        drawCtx.strokeRect(startX, startY, pos.x - startX, pos.y - startY);
-      } else if (currentTool === 'arrow' && snapshotBeforeShape) {
-        drawCtx.putImageData(snapshotBeforeShape, 0, 0);
-        drawCtx.globalCompositeOperation = 'source-over';
-        drawCtx.globalAlpha = 1;
-        drawCtx.strokeStyle = currentColor;
-        drawCtx.lineWidth = brushSize;
-        drawArrow(drawCtx, startX, startY, pos.x, pos.y, brushSize);
-      } else if (currentTool === 'mask' && snapshotBeforeShape) {
-        drawCtx.putImageData(snapshotBeforeShape, 0, 0);
-        drawCtx.globalCompositeOperation = 'source-over';
-        drawCtx.globalAlpha = 0.98;
-        drawCtx.fillStyle = '#0f766e';
-        drawCtx.fillRect(startX, startY, pos.x - startX, pos.y - startY);
-        drawCtx.strokeStyle = '#134e4a';
-        drawCtx.lineWidth = 1.5;
-        drawCtx.strokeRect(startX, startY, pos.x - startX, pos.y - startY);
+      if (!isDrawing || !stroke) return;
+      stroke.moved = true;
+
+      if (FREEHAND.includes(stroke.tool)) {
+        const ctx = stroke.tool === 'eraser' ? drawCtx : liveCtx;
+        let events = e.getCoalescedEvents ? e.getCoalescedEvents() : [];
+        if (!events.length) events = [e];
+        ctx.beginPath();
+        ctx.moveTo(stroke.mid.x, stroke.mid.y);
+        for (const ev of events) {
+          const p = strokePos(ev);
+          const mid = { x: (stroke.last.x + p.x) / 2, y: (stroke.last.y + p.y) / 2 };
+          ctx.quadraticCurveTo(stroke.last.x, stroke.last.y, mid.x, mid.y);
+          stroke.last = p;
+          stroke.mid = mid;
+        }
+        ctx.stroke();
+        return;
+      }
+
+      const pos = strokePos(e);
+      liveCtx.clearRect(0, 0, CANVAS_W, CANVAS_H);
+      if (stroke.tool === 'rect') {
+        liveCtx.strokeRect(startX, startY, pos.x - startX, pos.y - startY);
+      } else if (stroke.tool === 'arrow') {
+        drawArrow(liveCtx, startX, startY, pos.x, pos.y, brushSize);
+      } else {
+        liveCtx.fillStyle = '#0f766e';
+        liveCtx.fillRect(startX, startY, pos.x - startX, pos.y - startY);
+        liveCtx.strokeStyle = '#134e4a';
+        liveCtx.lineWidth = 1.5;
+        liveCtx.strokeRect(startX, startY, pos.x - startX, pos.y - startY);
       }
     });
 
@@ -9011,22 +9032,37 @@
       if (e && e.pointerId !== undefined) activeDrawPointers.delete(e.pointerId);
       if (isPinchingGesture) {
         isDrawing = false;
-        snapshotBeforeShape = null;
+        stroke = null;
         strokeCancelSnapshot = null;
+        liveCtx.clearRect(0, 0, CANVAS_W, CANVAS_H);
         return;
       }
-      if (!isDrawing) return;
+      if (!isDrawing || !stroke) return;
       isDrawing = false;
-      drawCtx.closePath();
-      drawCtx.globalAlpha = 1;
-      drawCtx.globalCompositeOperation = 'source-over';
-      snapshotBeforeShape = null;
+      const done = stroke;
+      stroke = null;
       strokeCancelSnapshot = null;
+      if (!done.moved) return;
+
+      if (FREEHAND.includes(done.tool)) {
+        const ctx = done.tool === 'eraser' ? drawCtx : liveCtx;
+        ctx.beginPath();
+        ctx.moveTo(done.mid.x, done.mid.y);
+        ctx.lineTo(done.last.x, done.last.y);
+        ctx.stroke();
+      }
+      drawCtx.globalCompositeOperation = 'source-over';
+      if (done.tool !== 'eraser') {
+        drawCtx.globalAlpha = Number(liveCanvas.style.opacity);
+        drawCtx.drawImage(liveCanvas, 0, 0);
+        liveCtx.clearRect(0, 0, CANVAS_W, CANVAS_H);
+      }
+      drawCtx.globalAlpha = 1;
 
       undoStack.push(drawCtx.getImageData(0, 0, CANVAS_W, CANVAS_H));
-      if (undoStack.length > 25) undoStack.shift();
+      if (undoStack.length > 9) undoStack.shift();
       redoStack = [];
-      saveCurrentDrawingLayer();
+      scheduleDrawingSave();
       updateUndoRedoButtons();
     }
     drawCanvas.addEventListener('pointerup', finishStroke);
@@ -9070,6 +9106,7 @@
     document.getElementById('studio-quick-redo-btn').addEventListener('click', doRedo);
     document.getElementById('studio-clear-btn').addEventListener('click', () => {
       openConfirm('مسح تدوينات الصفحة', 'هل تريد مسح جميع الرسومات والملاحظات اللاصقة في هذه الصفحة فقط؟', () => {
+        if (pendingSave) { clearTimeout(pendingSave.timer); pendingSave = null; }
         drawCtx.clearRect(0, 0, CANVAS_W, CANVAS_H);
         const pageData = ensureAnnotationBucket(currentLecture.id, currentSlideIdx);
         pageData.imgData = null;
