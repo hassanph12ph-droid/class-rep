@@ -18227,7 +18227,7 @@ return (i && g(reps[i - 1]) === g(r) ? '' : `<div class="pt-2 text-[11px] font-b
         window.__renderCollegeCreditBanner(txt);
       }, () => {}));
     } catch (_) {}
-    const fail = e => { console.error(e); if (window.__loggingOut) return; showToast(errorText(e), 'error'); };
+    const fail = e => { console.error(e); if (window.__loggingOut || e?.code === 'unavailable' || !navigator.onLine) return; showToast(errorText(e), 'error'); };
     const unpublished = l => l.isPdfSession && !l.pdfUrl;
     const outgoing = key => {
       let value = state[key];
@@ -18437,6 +18437,7 @@ return (i && g(reps[i - 1]) === g(r) ? '' : `<div class="pt-2 text-[11px] font-b
         let itemsMap = new Map();
         let migratingOld = false;
         let migratingItems = false;
+        let oldDone = false;
 
         const recomputeLectures = () => {
           const mergedMap = new Map();
@@ -18455,6 +18456,15 @@ return (i && g(reps[i - 1]) === g(r) ? '' : `<div class="pt-2 text-[11px] font-b
               mergedMap.set(id, { ...clean, id: clean.id || id });
             }
           });
+          // إذا السيرفر بعد ما أكد القائمة كاملة (بدون نت مثلاً) ما نمسح المحاضرات المحفوظة بالجهاز
+          const fromServer = oldDone && legacyLoaded && !legacyFromCache && (!lecItemsAllowed || (itemsLoaded && !itemsFromCache));
+          if (!fromServer) {
+            (state.lectures || []).forEach(x => {
+              if (!x?.id || unpublished(x) || mergedMap.has(x.id)) return;
+              if (legacyRemoved.has(x.id) || itemsMap.get(x.id)?._deleted) return;
+              mergedMap.set(x.id, x);
+            });
+          }
           const merged = [...mergedMap.values()];
           const pending = (state.lectures || []).filter(unpublished);
           const cleanJson = JSON.stringify(merged);
@@ -18490,9 +18500,9 @@ return (i && g(reps[i - 1]) === g(r) ? '' : `<div class="pt-2 text-[11px] font-b
           }
         };
 
-        oldLecturesPromise.then(res => { oldArr = res; if (legacyLoaded || itemsLoaded) recomputeLectures(); }).catch(() => {});
+        oldLecturesPromise.then(res => { oldArr = res; oldDone = true; if (legacyLoaded || itemsLoaded) recomputeLectures(); }).catch(() => {});
 
-        stopSync.push(sharedLecCol.doc('lectures').onSnapshot(snap => {
+        stopSync.push(sharedLecCol.doc('lectures').onSnapshot({ includeMetadataChanges: true }, snap => {
           const data = snap.data() || {};
           legacyList = dedupeById(safeParseList(data.json || '[]'));
           legacyRemoved = new Set(Array.isArray(data.removed) ? data.removed : []);
@@ -18505,7 +18515,7 @@ return (i && g(reps[i - 1]) === g(r) ? '' : `<div class="pt-2 text-[11px] font-b
           if (e?.code !== 'permission-denied') fail(e);
         }));
 
-        stopSync.push(sharedLecItemsCol.onSnapshot(snap => {
+        stopSync.push(sharedLecItemsCol.onSnapshot({ includeMetadataChanges: true }, snap => {
           const next = new Map();
           snap.docs.forEach(d => next.set(d.id, d.data()));
           itemsMap = next;
@@ -19146,8 +19156,9 @@ loadTransfers().then(l => { tileBadge.textContent = String(n + l.length); tileBa
     firebase.initializeApp(cfg);
     auth = firebase.auth();
     db = firebase.firestore();
+    // لازم قبل أي طلب من قاعدة البيانات، وإلا Firebase يرفض الحفظ المحلي
+    db.enablePersistence?.({ synchronizeTabs: true })?.catch(e => console.warn('persistence', e?.code || e?.message));
     loadPlatformMetaFromCloud();
-    db.enablePersistence?.({ synchronizeTabs: true })?.catch(() => {});
 
     // فتح فوري بدون انتظار إذا كان المستخدم مسجّل سابقاً وغير متصل بالإنترنت
     if (!navigator.onLine && openFromCachedOffline()) {
