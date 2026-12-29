@@ -509,7 +509,6 @@ body:has(#studio-fs-topbar:not(.hidden):not(.opacity-0)) #studio-fs-menu-btn { o
         </div>
         <div class="flex flex-wrap items-center gap-2">
           <div id="sch-group-tabs" class="inline-flex bg-white dark:bg-slate-900 p-1 rounded-xl border border-slate-200 dark:border-slate-800 shadow-sm flex-wrap gap-1"></div>
-          <button type="button" id="sch-add-group-btn" class="hidden px-3 py-2 rounded-xl bg-sky-600 hover:bg-sky-700 text-white text-xs font-extrabold">+ كروب</button>
           <label id="sch-upload-media-btn" class="hidden cursor-pointer px-3 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-extrabold inline-flex items-center gap-1.5 shadow-sm transition">
             <i data-lucide="upload" class="w-4 h-4"></i>
             <span>رفع صورة / PDF</span>
@@ -6632,11 +6631,11 @@ function bindLectureCardButtons(container) {
             <div class="min-w-0">
               <div class="font-extrabold truncate">${escH(rep.name)}</div>
               <div class="text-[11px] text-slate-500 dark:text-slate-400">${escH(rep.role)} ${rep.handle ? `• <span class="en-text">${escH(rep.handle)}</span>` : ''}</div>
-              <div class="text-[11px] font-bold text-emerald-700 dark:text-emerald-400 en-text mt-0.5">${rep.phone ? 'واتساب: ' + rep.phone : 'بدون رقم واتساب — اضغط تعديل لإضافة الرقم'}</div>
+              <div class="text-[11px] font-bold text-emerald-700 dark:text-emerald-400 en-text mt-0.5">${rep.phone ? 'واتساب: ' + escH(rep.phone) : 'بدون رقم واتساب — اضغط تعديل لإضافة الرقم'}</div>
             </div>
             <div class="flex items-center gap-1 shrink-0">
-              <button data-edit-rep="${rep.id}" class="text-brand-600 hover:text-brand-800 p-1" title="تعديل الممثل ورقم الهاتف"><i data-lucide="pencil" class="w-3.5 h-3.5"></i></button>
-              <button data-del-rep="${rep.id}" class="text-rose-500 hover:text-rose-700 p-1" title="حذف"><i data-lucide="trash-2" class="w-3.5 h-3.5"></i></button>
+              <button data-edit-rep="${escH(rep.id)}" class="text-brand-600 hover:text-brand-800 p-1" title="تعديل الممثل ورقم الهاتف"><i data-lucide="pencil" class="w-3.5 h-3.5"></i></button>
+              <button data-del-rep="${escH(rep.id)}" class="text-rose-500 hover:text-rose-700 p-1" title="حذف"><i data-lucide="trash-2" class="w-3.5 h-3.5"></i></button>
             </div>
           </div>`).join('');
         repsList.querySelectorAll('[data-edit-rep]').forEach(btn => {
@@ -6686,7 +6685,7 @@ function bindLectureCardButtons(container) {
               </div>
               <div class="flex items-center gap-1.5 shrink-0">
                 <span class="en-text text-slate-400">${escH(fb.date)}</span>
-                <button data-del-fb="${fb.id}" class="text-rose-500 hover:text-rose-700 p-1" title="حذف الرسالة"><i data-lucide="trash-2" class="w-3.5 h-3.5"></i></button>
+                <button data-del-fb="${escH(fb.id)}" class="text-rose-500 hover:text-rose-700 p-1" title="حذف الرسالة"><i data-lucide="trash-2" class="w-3.5 h-3.5"></i></button>
               </div>
             </div>
             <p class="text-xs text-slate-800 dark:text-slate-100 leading-relaxed">${escH(fb.message)}</p>
@@ -6702,16 +6701,16 @@ function bindLectureCardButtons(container) {
             ` : ''}
 
             <div class="flex items-center gap-2">
-              <button type="button" data-toggle-reply="${fb.id}" class="px-3 py-1.5 rounded-lg bg-brand-50 dark:bg-brand-900/40 text-brand-700 dark:text-brand-300 text-[11px] font-bold inline-flex items-center gap-1 hover:bg-brand-100">
+              <button type="button" data-toggle-reply="${escH(fb.id)}" class="px-3 py-1.5 rounded-lg bg-brand-50 dark:bg-brand-900/40 text-brand-700 dark:text-brand-300 text-[11px] font-bold inline-flex items-center gap-1 hover:bg-brand-100">
                 <i data-lucide="reply" class="w-3.5 h-3.5"></i>
                 ${fb.reply ? 'تعديل الرد' : 'رد على الطالب'}
               </button>
             </div>
 
-            <form data-reply-form="${fb.id}" class="hidden space-y-2 pt-1">
+            <form data-reply-form="${escH(fb.id)}" class="hidden space-y-2 pt-1">
               <textarea name="replyText" rows="2" required placeholder="اكتب ردك للطالب..." class="w-full px-3 py-2 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-xs focus:outline-none focus:ring-2 focus:ring-brand-500">${escH(fb.reply || '')}</textarea>
               <div class="flex items-center justify-end gap-2">
-                <button type="button" data-cancel-reply="${fb.id}" class="px-3 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 text-[11px] font-bold">إلغاء</button>
+                <button type="button" data-cancel-reply="${escH(fb.id)}" class="px-3 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 text-[11px] font-bold">إلغاء</button>
                 <button type="submit" class="px-3.5 py-1.5 rounded-lg bg-brand-600 hover:bg-brand-700 text-white text-[11px] font-bold inline-flex items-center gap-1">
                   <i data-lucide="send" class="w-3 h-3"></i>
                   إرسال الرد
@@ -10237,7 +10236,7 @@ function bindLectureCardButtons(container) {
     function populateRepSenderDropdowns() {
       const reps = Array.isArray(state.reps) ? state.reps : [];
       const optsHtml = reps.length
-        ? reps.map(r => `<option value="${r.id}">${escH(r.name)} — ${r.phone ? r.phone : 'بدون رقم'}</option>`).join('')
+        ? reps.map(r => `<option value="${escH(r.id)}">${escH(r.name)} — ${r.phone ? escH(r.phone) : 'بدون رقم'}</option>`).join('')
         : `<option value="">أضف ممثلاً من قسم الشعب والممثلين</option>`;
       ['adm-stu-sender-rep', 'stu-msg-sender-rep'].forEach(id => {
         const el = document.getElementById(id);
@@ -12653,7 +12652,7 @@ ${body}`;
                 ${r.kind === 'file'
                   ? `<a href="${safeUrl(r.url)}" download="${escH(r.fileName || r.title)}" class="flex-1 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-extrabold text-center inline-flex items-center justify-center gap-1.5"><i data-lucide="download" class="w-3.5 h-3.5"></i>تحميل الملف</a>`
                   : `<a href="${safeUrl(r.url)}" target="_blank" rel="noopener noreferrer" class="flex-1 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-extrabold text-center inline-flex items-center justify-center gap-1.5"><i data-lucide="external-link" class="w-3.5 h-3.5"></i>فتح المصدر</a>`}
-                ${isAdminUnlocked ? `<button type="button" data-del-res="${r.id}" class="p-2 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-600 dark:bg-rose-900/30" title="حذف"><i data-lucide="trash-2" class="w-4 h-4"></i></button>` : ''}
+                ${isAdminUnlocked ? `<button type="button" data-del-res="${escH(r.id)}" class="p-2 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-600 dark:bg-rose-900/30" title="حذف"><i data-lucide="trash-2" class="w-4 h-4"></i></button>` : ''}
               </div>
             </article>`).join('');
         grid.querySelectorAll('[data-del-res]').forEach(b => {
@@ -12687,8 +12686,8 @@ ${body}`;
               <div class="text-[11px] text-slate-500">${escH(r.subject)} • ${escH(r.stage)} • بواسطة: ${escH(r.addedBy)}</div>
               <div class="flex flex-wrap gap-2">
                 <a href="${safeUrl(r.url)}" ${r.kind === 'file' ? `download="${escH(r.fileName || r.title)}"` : 'target="_blank" rel="noopener noreferrer"'} class="px-3 py-1.5 rounded-lg bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 font-bold">معاينة</a>
-                <button type="button" data-adm-app-res="${r.id}" class="px-3 py-1.5 rounded-lg bg-emerald-600 text-white font-extrabold">قبول ونشر</button>
-                <button type="button" data-adm-del-res="${r.id}" class="px-3 py-1.5 rounded-lg bg-rose-600 text-white font-extrabold">رفض / حذف</button>
+                <button type="button" data-adm-app-res="${escH(r.id)}" class="px-3 py-1.5 rounded-lg bg-emerald-600 text-white font-extrabold">قبول ونشر</button>
+                <button type="button" data-adm-del-res="${escH(r.id)}" class="px-3 py-1.5 rounded-lg bg-rose-600 text-white font-extrabold">رفض / حذف</button>
               </div>
             </div>`).join('');
         pList.querySelectorAll('[data-adm-app-res]').forEach(b => b.addEventListener('click', () => {
@@ -12716,7 +12715,7 @@ ${body}`;
               <div class="font-extrabold truncate en-text text-right">${escH(r.title)}</div>
               <div class="text-[11px] text-slate-500">${escH(r.subject)} • ${escH(r.stage)}</div>
             </div>
-            <button type="button" data-adm-del-res="${r.id}" class="text-rose-500 p-1 shrink-0" title="حذف"><i data-lucide="trash-2" class="w-3.5 h-3.5"></i></button>
+            <button type="button" data-adm-del-res="${escH(r.id)}" class="text-rose-500 p-1 shrink-0" title="حذف"><i data-lucide="trash-2" class="w-3.5 h-3.5"></i></button>
           </div>`).join('');
         aList.querySelectorAll('[data-adm-del-res]').forEach(b => b.addEventListener('click', () => {
           state.resources = state.resources.filter(x => x.id !== b.dataset.admDelRes);
@@ -13557,8 +13556,8 @@ ${body}`;
               <div class="text-[11px] text-slate-500">${QZ_TYPE_LABELS[x.type] || x.type} • ${escH(x.subject)} • ${escH(x.lecture)}</div>
             </div>
             <div class="flex items-center gap-1 shrink-0">
-              <button type="button" data-adm-edit-q="${x.id}" class="p-1 text-indigo-600" title="تعديل"><i data-lucide="pencil" class="w-3.5 h-3.5"></i></button>
-              <button type="button" data-adm-del-q="${x.id}" class="p-1 text-rose-500" title="حذف"><i data-lucide="trash-2" class="w-3.5 h-3.5"></i></button>
+              <button type="button" data-adm-edit-q="${escH(x.id)}" class="p-1 text-indigo-600" title="تعديل"><i data-lucide="pencil" class="w-3.5 h-3.5"></i></button>
+              <button type="button" data-adm-del-q="${escH(x.id)}" class="p-1 text-rose-500" title="حذف"><i data-lucide="trash-2" class="w-3.5 h-3.5"></i></button>
             </div>
           </div>`).join('');
         qList.querySelectorAll('[data-adm-edit-q]').forEach(b => b.addEventListener('click', () => {
@@ -13598,7 +13597,7 @@ ${body}`;
               <div class="font-extrabold truncate">${escH(x.q || x.subject)}</div>
               <div class="text-[11px] text-slate-500">${escH(x.subject)} • ${escH(x.year)} • ${escH(x.attempt)}</div>
             </div>
-            <button type="button" data-adm-del-pe="${x.id}" class="p-1 text-rose-500 shrink-0"><i data-lucide="trash-2" class="w-3.5 h-3.5"></i></button>
+            <button type="button" data-adm-del-pe="${escH(x.id)}" class="p-1 text-rose-500 shrink-0"><i data-lucide="trash-2" class="w-3.5 h-3.5"></i></button>
           </div>`).join('');
         pList.querySelectorAll('[data-adm-del-pe]').forEach(b => b.addEventListener('click', () => deletePast(b.dataset.admDelPe)));
       }
@@ -13686,6 +13685,10 @@ ${body}`;
       const isAdm = !!(window.__isOwner || role === 'admin');
       if (isAdm) {
         const list = [...new Set([...existing, 'A', 'B'])];
+        // الشعب الرسمية اللي تحددها الإدارة للكلية تطلع كتبويبات بالجدول
+        const me = window.__getProfile?.();
+        const col = window.__getPlatformUniversities?.().find(u => u.id === me?.uniId)?.colleges?.find(c => c.id === me?.collegeId);
+        (col?.stageSections?.[me?.stage] || col?.sections || []).forEach(sec => list.push(schKeyFromSection(sec)));
         (state.sections || []).forEach(sec => {
           if (typeof normalizeAnnSectionTokens === 'function') {
             normalizeAnnSectionTokens(sec?.name).forEach(t => { if (t !== 'ALL') list.push(schKeyFromSection(t)); });
@@ -15703,7 +15706,7 @@ lastGroup = group;
   function registerScreen(existing, asRep = false) {
     const regUnis = getAllUnis().filter(u => u.active !== false);
     const baseUnis = regUnis.length ? regUnis : DEFAULT_UNIS;
-    const opts = baseUnis.map(u => `<option value="${u.id}">${u.name}</option>`).join('')
+    const opts = baseUnis.map(u => `<option value="${escH(u.id)}">${escH(u.name)}</option>`).join('')
       + '<option value="__other__">+ جامعة أخرى (غير موجودة — طلب إضافة)</option>';
     show(`<h2 class="text-lg font-black text-center">${asRep ? 'طلب حساب ممثل شعبة ⭐' : 'حساب طالب جديد'}</h2>
       ${asRep ? '<p class="text-[11px] font-bold text-indigo-700 dark:text-indigo-300 text-center bg-indigo-50 dark:bg-indigo-950/40 rounded-xl p-2">بعد إرسال الطلب سيظهر لك زر مراسلة المدير على واتساب للموافقة على حسابك.</p>' : ''}
@@ -15760,7 +15763,7 @@ lastGroup = group;
       if ($('fb-custom-college')) $('fb-custom-college').required = isOther;
       if (!isOther) {
         const uObj = baseUnis.find(u => u.id === $('fb-uni').value) || DEFAULT_UNIS[0];
-        $('fb-college').innerHTML = (uObj.colleges || [{ id: 'col-main', name: 'كلية الصيدلة' }]).map(c => `<option value="${c.id}">${c.name}</option>`).join('');
+        $('fb-college').innerHTML = (uObj.colleges || [{ id: 'col-main', name: 'كلية الصيدلة' }]).map(c => `<option value="${escH(c.id)}">${escH(c.name)}</option>`).join('');
       }
       fillSections();
     };
@@ -18234,7 +18237,8 @@ if (repsCnt) repsCnt.textContent = String(reps.length);
                   <i data-lucide="message-circle" class="w-4 h-4"></i>
                 </a>`
               : `<span class="w-9 h-9 rounded-xl bg-slate-200/70 dark:bg-slate-700/60 text-slate-400 flex items-center justify-center shrink-0" title="غير متوفر"><i data-lucide="message-circle-off" class="w-4 h-4"></i></span>`}
-          </div>`;
+          ${isAdminRole && u.role !== 'admin' && u.uid !== auth.currentUser?.uid ? `<button type="button" data-dir-del="${escH(u.uid)}" class="px-2.5 h-9 rounded-xl bg-rose-100 dark:bg-rose-950/60 text-rose-700 dark:text-rose-300 text-[10px] font-black shrink-0">حذف نهائي</button>` : ''}
+</div>`;
       };
 
       repsEl.innerHTML = reps.length
@@ -18291,6 +18295,24 @@ return (i && g(reps[i - 1]) === g(r) ? '' : `<div class="pt-2 text-[11px] font-b
         window.__renderBatchDirectory();
       }));
 
+      // الحذف النهائي للإدارة فقط، ومعاه قائمة المرفوضين حتى تتنظف
+      if (isAdminRole) {
+        const rejected = scopeUsers.filter(u => u.status === 'rejected' && window.__inCurrentCollege(u));
+        if (rejected.length) stuEl.insertAdjacentHTML('beforeend', `<div class="pt-3 text-xs font-black text-rose-600">المرفوضين (${rejected.length})</div>` + rejected.map(u => renderPersonRow(u, u.role === 'rep')).join(''));
+        [...repsEl.querySelectorAll('[data-dir-del]'), ...stuEl.querySelectorAll('[data-dir-del]')].forEach(b => b.onclick = async () => {
+          const u = scopeUsers.find(x => x.uid === b.dataset.dirDel);
+          if (!u || !confirm(`حذف "${u.name || 'بدون اسم'}" نهائياً من قاعدة البيانات؟`)) return;
+          b.disabled = true;
+          try {
+            await db.collection('users').doc(u.uid).delete();
+            // يشيله هم من قائمة أسماء المشاركة
+            await db.collection('directory').doc(`${u.uniId}__${u.collegeId}__${u.stage}`).collection('people').doc(u.uid).delete().catch(e => console.warn(e));
+            showToast('تم الحذف النهائي ✓');
+            window.__loadSaRequests?.(true);
+            window.__renderBatchDirectory();
+          } catch (e) { b.disabled = false; showToast(errorText(e), 'error'); }
+        });
+      }
       if (window.lucide) lucide.createIcons();
     } catch (e) {
       console.error('Batch directory load failed:', e);
