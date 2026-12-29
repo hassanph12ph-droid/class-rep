@@ -18884,8 +18884,10 @@ function updatePendingBadges() {
     const pendingCount = saAllUsersCache.filter(d => d.data.status === 'pending').length;
     const badge = $('sa-pending-badge');
     if (badge) {
-      badge.textContent = String(pendingCount);
-      badge.classList.toggle('hidden', pendingCount === 0);
+      // عداد لوحة الإدارة يعد طلبات الممثلين فقط، مثل القائمة اللي تحته
+      const repCount = saAllUsersCache.filter(d => (d.data.status || 'pending') === 'pending' && (d.data.requestedRole === 'rep' || d.data.role === 'rep')).length;
+      badge.textContent = String(repCount);
+      badge.classList.toggle('hidden', repCount === 0);
     }
     const memBtn = $('fb-members');
     if (memBtn) {
@@ -18997,19 +18999,23 @@ loadTransfers().then(l => { tileBadge.textContent = String(n + l.length); tileBa
     if (listEl && !silent) listEl.innerHTML = '<div class="text-xs text-slate-500 text-center py-6">جاري تحميل الطلبات...</div>';
     try {
       let q = db.collection('users');
+      window.__saLoadError = null;
       if (profile.role !== 'admin') {
-        const assignedSecs = Array.isArray(profile.sections) && profile.sections.length ? profile.sections : [profile.section];
         q = q.where('uniId', '==', profile.uniId).where('collegeId', '==', profile.collegeId).where('stage', '==', profile.stage);
-        if (assignedSecs.length === 1) q = q.where('section', '==', assignedSecs[0]);
-        else q = q.where('section', 'in', assignedSecs.slice(0, 10));
       }
       const snap = await q.get();
+      // الممثل: نفرز الشعب هنا بعد القراءة حتى ما يفرق شكل كتابة الشعبة
+      const secKey = v => String(v || '').replace(/شعبة/g, '').trim().toUpperCase();
+      const mySecs = (window.__currentUserSections || []).map(secKey);
+      window.__saReadCount = snap.docs.length;
       saAllUsersCache = snap.docs
+        .filter(d => profile.role === 'admin' || mySecs.includes(secKey(d.data().section)))
         .map(d => ({ id: d.id, data: d.data() || {} }))
         .sort((a, b) => (a.data.status === 'pending' ? 0 : 1) - (b.data.status === 'pending' ? 0 : 1));
       updatePendingBadges();
       renderSaRequestsList();
     } catch (e) {
+      window.__saLoadError = e;
       if (listEl && !silent) listEl.innerHTML = `<div class="p-4 rounded-xl bg-rose-50 dark:bg-rose-900/30 text-rose-700 dark:text-rose-300 text-xs font-bold">${escH(errorText(e))}</div>`;
     }
   }
@@ -19088,6 +19094,13 @@ loadTransfers().then(l => { tileBadge.textContent = String(n + l.length); tileBa
 
     await loadSaRequests(true);
     renderList();
+    // يبين للممثل سبب فراغ القائمة
+    if (profile.role !== 'admin') {
+      const info = window.__saLoadError
+        ? 'خطأ بالتحميل: ' + errorText(window.__saLoadError)
+        : `مرحلتك: ${profile.stage} • شعبك: ${(window.__currentUserSections || []).join('، ')} • حسابات المرحلة: ${window.__saReadCount} • بشعبك: ${saAllUsersCache.length}`;
+      $('fb-list').insertAdjacentHTML('beforebegin', `<p class="text-center text-[11px] text-slate-500">${escH(info)}</p>`);
+    }
   }
 
   const PROFILE_CACHE_PREFIX = 'ph_cached_profile_v1_';
