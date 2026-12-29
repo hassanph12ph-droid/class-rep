@@ -15354,6 +15354,7 @@ lastGroup = group;
       }
       window.__renderSuperAdmin = renderSuperAdmin;
       window.__getPlatformUniversities = () => meta.universities;
+      window.__setPlatformUniversities = list => { meta.universities = list; };
       document.getElementById('sa-open-cloud-btn')?.addEventListener('click', () => {
         window.__openCloudDataManager?.();
       });
@@ -15644,8 +15645,8 @@ lastGroup = group;
         </button>
       </div>`);
 
-    $('fb-to-register').onclick = () => registerScreen(null, false);
-    $('fb-to-rep-register').onclick = () => registerScreen(null, true);
+    $('fb-to-register').onclick = ev => openRegister(ev.currentTarget, false);
+    $('fb-to-rep-register').onclick = ev => openRegister(ev.currentTarget, true);
     $('fb-reset').onclick = async () => {
       const val = ($('fb-identifier')?.value || '').trim();
       if (!val || !val.includes('@')) return showToast('اكتب الإيميل أولاً لاستعادة كلمة السر', 'error');
@@ -15688,6 +15689,15 @@ lastGroup = group;
     const secs = Array.isArray(d.sections) && d.sections.length ? d.sections.join('، ') : (d.section || '');
     const msg = `السلام عليكم، قدّمت طلب حساب ممثل شعبة في المنصة:\nالاسم: ${d.name || ''}\nالجامعة: ${d.uniName || ''}\nالكلية: ${d.collegeName || ''}\nالمرحلة: ${d.stage || ''}\nالشعب: ${secs}\nالرقم: ${d.phone || ''}\nالإيميل: ${d.email || ''}\nأرجو الموافقة على الحساب.`;
     return `https://wa.me/${OWNER_WA_NUM}?text=${encodeURIComponent(msg)}`;
+  }
+
+  // ننتظر قائمة الجامعات من السيرفر قبل فتح النموذج، حتى ما ياخذ الحساب الجديد معرفات قديمة
+  async function openRegister(btn, asRep) {
+    btn.disabled = true;
+    const ok = await loadPlatformMetaFromCloud();
+    btn.disabled = false;
+    if (!ok) return showToast('تعذّر تحميل قائمة الجامعات، تأكد من الإنترنت وحاول مرة ثانية', 'error');
+    if (btn.isConnected) registerScreen(null, asRep);
   }
 
   function registerScreen(existing, asRep = false) {
@@ -19288,6 +19298,7 @@ window.__loadUserAnnotationsFromCloud = async (uid) => {
       if (localStorage.getItem('ph_logged_out')) return;
       if (!snap.exists) {
         try { localStorage.removeItem(cacheKey); } catch (_) {}
+        await loadPlatformMetaFromCloud();
         return registerScreen(user);
       }
       const fresh = snap.data();
@@ -19342,15 +19353,17 @@ window.__loadUserAnnotationsFromCloud = async (uid) => {
   };
   // Load latest universities/colleges from Firestore for registration & gate
   async function loadPlatformMetaFromCloud() {
-    if (!db) return;
+    if (!db) return false;
     try {
       const snap = await db.collection('config').doc('platform_meta').get();
       if (snap.exists && Array.isArray(snap.data()?.universities) && snap.data().universities.length) {
         const m = JSON.parse(localStorage.getItem(META_KEY) || 'null') || { superAdminPin: '9999', universities: DEFAULT_UNIS, reps: [] };
         m.universities = snap.data().universities;
         try { localStorage.setItem(META_KEY, JSON.stringify(m)); } catch (_) {}
+        window.__setPlatformUniversities?.(m.universities);
       }
-    } catch (_) {}
+    } catch (_) { return false; }
+    return true;
   }
 
   window.__createFirebaseRepAccount = async ({ name, uniId, college, stage, sections, identifier, password }) => {
