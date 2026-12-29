@@ -4265,12 +4265,90 @@ body:has(#studio-fs-topbar:not(.hidden):not(.opacity-0)) #studio-fs-menu-btn { o
               return `<button type="button" data-offline-lec="${lec.id}" title="تحميل للفتح بدون نت" class="p-2 rounded-xl bg-slate-100 hover:bg-brand-50 text-slate-700 hover:text-brand-700 dark:bg-slate-800 dark:hover:bg-brand-900/30 dark:text-slate-200 border border-slate-200 dark:border-slate-700 inline-flex items-center justify-center shrink-0 transition"><i data-lucide="download" class="w-4 h-4"></i></button>`;
             })() : ''}
             ${hasNotes ? `<span title="تحتوي على تدويناتك المحفوظة" class="p-2 rounded-xl bg-emerald-50 text-emerald-700 dark:bg-emerald-900/40 dark:text-emerald-300"><i data-lucide="bookmark-check" class="w-4 h-4"></i></span>` : ''}
-            ${isAdminUnlocked ? `<button data-delete-lecture="${lec.id}" title="حذف المحاضرة" class="p-2 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-600 dark:bg-rose-900/30"><i data-lucide="trash-2" class="w-4 h-4"></i></button>` : ''}
+            <button type="button" data-lec-menu="${lec.id}" title="خيارات" class="p-2 px-3 rounded-xl bg-slate-100 dark:bg-slate-800 font-black">⋮</button>
+          ${isAdminUnlocked ? `<button data-delete-lecture="${lec.id}" title="حذف المحاضرة" class="p-2 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-600 dark:bg-rose-900/30"><i data-lucide="trash-2" class="w-4 h-4"></i></button>` : ''}
           </div>
         </article>`;
     }
 
-    function bindLectureCardButtons(container) {
+    async function exportNotes(lecs, name) {
+  const out = [];
+  for (const l of lecs) {
+    const ann = annotations[l.id];
+    if (!ann) continue;
+    const images = {};
+    for (const m of ann.noteImages || []) {
+      const r = await noteImgDbRequest('readonly', st => st.get(noteImgKey(l.id, m.id))).catch(() => null);
+      if (r?.dataUrl) images[m.id] = r.dataUrl;
+    }
+    out.push({ id: l.id, title: l.title, subject: l.subject, ann, images });
+  }
+  if (!out.length) return showToast('لا توجد تأشيرات أو ملاحظات للنسخ', 'error');
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([JSON.stringify({ app: 'ph-notes', v: 1, lectures: out })], { type: 'application/json' }));
+  a.download = `notes-${String(name).replace(/[\\/:*?"<>|]/g, '_')}.json`;
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 5000);
+}
+function importNotes(allowed) {
+  const input = document.createElement('input');
+  input.type = 'file';
+  input.accept = '.json,application/json';
+  input.onchange = async () => {
+    try {
+      // تنظيف النصوص من رموز HTML لأن الملف قد يأتي من شخص آخر
+      const file = JSON.parse(await input.files[0].text(), (k, v) => typeof v === 'string' && k !== 'sideNotes' ? v.replace(/[<>"]/g, '') : v);
+      if (file.app !== 'ph-notes') throw new Error('bad');
+      const pairs = file.lectures.map(x => [x, allowed.find(l => l.id === x.id) || allowed.find(l => l.title === x.title && l.subject === x.subject)]).filter(p => p[1] && p[0].ann?.pages);
+      if (!pairs.length) return showToast('الملف لا يطابق هذه المحاضرة أو المادة', 'error');
+      const run = async () => {
+        for (const [x, l] of pairs) {
+          for (const [id, dataUrl] of Object.entries(x.images || {}))
+            await noteImgDbRequest('readwrite', st => st.put({ dataUrl, createdAt: Date.now() }, noteImgKey(l.id, id)));
+          markAnn(l.id);
+          annotations[l.id] = await addAnn(annotations[l.id], x.ann);
+          saveAnnotationsToStorage(l.id);
+        }
+        renderAll();
+        showToast(`تم استيراد ${pairs.length} محاضرة ✓`);
+      };
+      await run();
+    } catch (_) { showToast('ملف غير صالح', 'error'); }
+  };
+  input.click();
+}
+document.addEventListener('click', e => {
+  const btn = e.target.closest('[data-lec-menu]');
+  if (!btn) return;
+  const lec = state.lectures.find(l => l.id === btn.dataset.lecMenu);
+  if (!lec) return;
+  const subject = state.lectures.filter(l => l.subject === lec.subject);
+  const box = document.createElement('div');
+  box.dir = 'rtl';
+  box.style.cssText = 'position:fixed;inset:0;z-index:9999;background:#0007;display:flex;align-items:flex-end;justify-content:center';
+  const items = [
+    ['نسخ تأشيرات هذه المحاضرة', () => exportNotes([lec], lec.title)],
+    ['استيراد إلى هذه المحاضرة', () => importNotes([lec])],
+    ['نسخ تأشيرات المادة كلها', () => exportNotes(subject, lec.subject)],
+    ['استيراد إلى المادة', () => importNotes(subject)],
+    ['إلغاء', () => {}]
+  ];
+  const sheet = document.createElement('div');
+  sheet.className = 'bg-white dark:bg-slate-900 w-full max-w-sm rounded-t-2xl p-3';
+  sheet.style.paddingBottom = 'calc(12px + env(safe-area-inset-bottom))';
+  for (const [text, fn] of items) {
+    const b = document.createElement('button');
+    b.className = 'block w-full text-right p-3 text-sm font-bold';
+    b.textContent = text;
+    b.onclick = () => { box.remove(); fn(); };
+    sheet.appendChild(b);
+  }
+  box.appendChild(sheet);
+  box.onclick = ev => { if (ev.target === box) box.remove(); };
+  document.body.appendChild(box);
+});
+
+function bindLectureCardButtons(container) {
       container.querySelectorAll('[data-open-lecture]').forEach(btn => {
         btn.addEventListener('click', () => openLectureStudio(btn.dataset.openLecture));
       });
@@ -7240,7 +7318,10 @@ body:has(#studio-fs-topbar:not(.hidden):not(.opacity-0)) #studio-fs-menu-btn { o
       const { lec, page, timer } = pendingSave;
       clearTimeout(timer);
       pendingSave = null;
-      ensureAnnotationBucket(lec, page).imgData = drawCanvas.toDataURL('image/png');
+      const url = drawCanvas.toDataURL('image/png');
+      if (drawBase === null || url === drawBase) return;
+      drawBase = url;
+      ensureAnnotationBucket(lec, page).imgData = url;
       saveAnnotationsToStorage(lec);
     }
     function scheduleDrawingSave() {
@@ -7265,9 +7346,71 @@ body:has(#studio-fs-topbar:not(.hidden):not(.opacity-0)) #studio-fs-menu-btn { o
     window.__getAnnotationsObj = () => annotations;
     window.__setAnnotationsObj = (obj) => { annotations = (obj && typeof obj === 'object') ? obj : {}; };
     window.__getActiveLectureId = () => (typeof currentLecture !== 'undefined' && currentLecture) ? currentLecture.id : null;
+    let drawBase = null;
+    const annBase = {};
+    const hasContent = p => !!p && (!!p.imgData || Object.values(p).some(v => Array.isArray(v) && v.length));
+    const pageSig = p => hasContent(p) ? JSON.stringify({ ...p, t: undefined }) : '';
+    const metaSig = b => JSON.stringify([b?.sideNotes || '', (b?.noteImages || []).map(m => [m.id, m.url])]);
+    function markAnn(id) {
+      const b = annotations[id];
+      annBase[id] = { pages: Object.fromEntries(Object.entries(b?.pages || {}).map(([i, p]) => [i, pageSig(p)])), meta: metaSig(b) };
+    }
+    function stampAnn(id) {
+      const b = annotations[id], base = annBase[id] || { pages: {}, meta: metaSig() }, now = Date.now();
+      let changed = false;
+      for (const [i, p] of Object.entries(b.pages || {})) if (pageSig(p) !== (base.pages[i] || '')) { p.t = now; changed = true; }
+      if (metaSig(b) !== base.meta) { b.metaT = now; changed = true; }
+      if (changed) b.updatedAt = now;
+      markAnn(id);
+      return changed;
+    }
+    // 4: الدمج لكل صفحة، الأحدث يغلب بنفس الصفحة فقط
+    function mergeAnn(a, b) {
+      if (!a || !b) return a || b;
+      const pages = {};
+      for (const i of new Set([...Object.keys(a.pages || {}), ...Object.keys(b.pages || {})])) {
+        const x = a.pages?.[i], y = b.pages?.[i];
+        const ts = (p, o) => !p ? -1 : p.t || (hasContent(p) ? Number(o.updatedAt || 0) : 0);
+        const tx = ts(x, a), ty = ts(y, b);
+        pages[i] = { ...(ty > tx ? y : x), t: Math.max(tx, ty) };
+      }
+      const mt = o => Number(o.metaT || o.updatedAt || 0);
+      const m = mt(b) > mt(a) ? b : a;
+      return { sideNotes: m.sideNotes || '', noteImages: m.noteImages || [], metaT: mt(m), pages, updatedAt: Math.max(Number(a.updatedAt || 0), Number(b.updatedAt || 0)) };
+    }
+    // 6: الاستيراد يضيف ولا يمسح
+    async function addAnn(mine, other) {
+      if (!mine) return other;
+      const out = JSON.parse(JSON.stringify(mine));
+      out.pages = out.pages || {};
+      const union = (x = [], y = []) => [...new Map([...x, ...y].map(v => [v.id || JSON.stringify(v), v])).values()];
+      const load = src => new Promise((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = no; i.src = src; });
+      for (const [i, p] of Object.entries(other.pages || {})) {
+        const q = out.pages[i];
+        if (!hasContent(q)) { out.pages[i] = p; continue; }
+        for (const [k, v] of Object.entries(p)) if (Array.isArray(v)) q[k] = union(q[k], v);
+        if (p.imgData && p.imgData !== q.imgData) {
+          if (!q.imgData) q.imgData = p.imgData;
+          else {
+            const a = await load(q.imgData), b = await load(p.imgData), c = document.createElement('canvas');
+            c.width = a.width; c.height = a.height;
+            const cx = c.getContext('2d');
+            cx.drawImage(a, 0, 0); cx.drawImage(b, 0, 0, a.width, a.height);
+            q.imgData = c.toDataURL('image/png');
+          }
+        }
+      }
+      const extra = other.sideNotes || '';
+      if (extra && !(out.sideNotes || '').includes(extra)) out.sideNotes = [out.sideNotes, extra].filter(Boolean).join('\n');
+      out.noteImages = union(out.noteImages, other.noteImages);
+      return out;
+    }
+    window.__annMerge = mergeAnn;
+    window.__annMark = markAnn;
+
     function saveAnnotationsToStorage(targetLecId) {
       const lid = targetLecId || ((typeof currentLecture !== 'undefined' && currentLecture) ? currentLecture.id : null);
-      if (lid && annotations[lid]) annotations[lid].updatedAt = Date.now();
+      const changed = !!(lid && annotations[lid]) && stampAnn(lid);
       const saved = window.__annReady
         .then(() => window.__kv.set(ANNOTATIONS_KEY, annotations))
         .then(async () => {
@@ -7276,14 +7419,14 @@ body:has(#studio-fs-topbar:not(.hidden):not(.opacity-0)) #studio-fs-menu-btn { o
           return true;
         })
         .catch(() => saveStateSafe(ANNOTATIONS_KEY, annotations));
-      if (lid && annotations[lid] && typeof window.__scheduleUserAnnotationSync === 'function') {
+      if (changed && typeof window.__scheduleUserAnnotationSync === 'function') {
         window.__scheduleUserAnnotationSync(lid);
       }
       const status = document.getElementById('studio-save-status');
       if (status) saved.then(ok => {
         if (ok) {
           status.innerHTML = window.__userUid
-            ? `<i data-lucide="cloud-check" class="w-3 h-3 text-emerald-600"></i> محفوظ بحسابك`
+            ? `<i data-lucide="cloud-check" class="w-3 h-3 text-emerald-600"></i> محفوظ بالهاتف`
             : `<i data-lucide="check-check" class="w-3 h-3"></i> محفوظ`;
         } else {
           status.innerHTML = `<i data-lucide="alert-circle" class="w-3 h-3 text-amber-500"></i> غير محفوظ`;
@@ -7355,6 +7498,8 @@ body:has(#studio-fs-topbar:not(.hidden):not(.opacity-0)) #studio-fs-menu-btn { o
         showToast(lec.pdfUrl ? 'تعذّر تحميل المحاضرة من السحابة، تأكد من الإنترنت وحاول مرة أخرى' : 'ملف PDF غير مرفوع بعد لهذه المحاضرة', 'error');
       }
       window.__markSeen?.(lec.id);
+      await window.__pullAnnotation?.(lec.id);
+      markAnn(lec.id);
       currentLecture = lec;
       releaseOtherPdfs(lec.id);
       currentSlideIdx = 0;
@@ -7411,6 +7556,7 @@ body:has(#studio-fs-topbar:not(.hidden):not(.opacity-0)) #studio-fs-menu-btn { o
       document.getElementById('lecture-studio').classList.add('hidden');
       document.body.classList.remove('overflow-hidden');
       renderAll();
+      window.__flushAnnotationSync?.();
     }
     document.getElementById('close-studio-btn').addEventListener('click', closeLectureStudio);
 
@@ -8145,15 +8291,18 @@ body:has(#studio-fs-topbar:not(.hidden):not(.opacity-0)) #studio-fs-menu-btn { o
       undoStack = [];
       redoStack = [];
       const pageData = ensureAnnotationBucket(currentLecture.id, currentSlideIdx);
+      drawBase = null;
       if (pageData.imgData) {
         const img = new Image();
         img.onload = () => {
           drawCtx.drawImage(img, 0, 0, CANVAS_W, CANVAS_H);
+          drawBase = drawCanvas.toDataURL('image/png');
           undoStack.push(drawCtx.getImageData(0, 0, CANVAS_W, CANVAS_H));
           updateUndoRedoButtons();
         };
         img.src = pageData.imgData;
       } else {
+        drawBase = drawCanvas.toDataURL('image/png');
         undoStack.push(drawCtx.getImageData(0, 0, CANVAS_W, CANVAS_H));
         updateUndoRedoButtons();
       }
@@ -8304,7 +8453,8 @@ body:has(#studio-fs-topbar:not(.hidden):not(.opacity-0)) #studio-fs-menu-btn { o
         pendingSave = null;
       }
       const pageData = ensureAnnotationBucket(currentLecture.id, currentSlideIdx);
-      pageData.imgData = drawCanvas.toDataURL('image/png');
+      const url = drawCanvas.toDataURL('image/png');
+      if (drawBase !== null && url !== drawBase) { drawBase = url; pageData.imgData = url; }
       saveAnnotationsToStorage();
     }
 
@@ -18915,61 +19065,96 @@ loadTransfers().then(l => { tileBadge.textContent = String(n + l.length); tileBa
   }
 
   const __annSyncTimers = {};
-  window.__scheduleUserAnnotationSync = (lecId) => {
-    const uid = window.__userUid;
-    if (!uid || !db || !lecId) return;
-    clearTimeout(__annSyncTimers[lecId]);
-    __annSyncTimers[lecId] = setTimeout(async () => {
-      try {
-        const all = typeof window.__getAnnotationsObj === 'function' ? window.__getAnnotationsObj() : {};
-        const bucket = all[lecId];
-        if (!bucket) return;
-        const json = JSON.stringify(bucket);
-        if (json.length > 850000) return; // keep safely below Firestore 1MB doc limit
-        await db.collection('users').doc(uid).collection('annotations').doc(String(lecId)).set({
-          data: json,
-          updatedAt: bucket.updatedAt || Date.now()
-        }, { merge: true });
-      } catch (err) {
-        console.warn('Annotation cloud sync failed:', err);
-      }
-    }, 1200);
-  };
+async function r2Ann(path, opts = {}) {
+  const base = String(cloudinary?.r2WorkerUrl || localStorage.getItem('ph_r2_url') || '').replace(/\/+$/, '');
+  if (!base) throw new Error('r2_not_configured');
+  localStorage.setItem('ph_r2_url', base);
+  const token = await auth.currentUser.getIdToken();
+  const res = await fetch(base + '/ann' + path, { ...opts, headers: { Authorization: 'Bearer ' + token } });
+  if (!res.ok) throw new Error('r2_' + res.status);
+  return res.json();
+}
+const __annDirty = new Set();
+async function fetchAnn(lecId) {
+  try { return await r2Ann('/' + encodeURIComponent(lecId), { signal: AbortSignal.timeout(4000) }); }
+  catch (e) { if (e.message === 'r2_404') return null; throw e; }
+}
+async function pushAnn(uid, lecId, bucket) {
+  const merged = window.__annMerge(bucket, await fetchAnn(lecId));
+  if (window.__userUid !== uid) return;
+  await r2Ann('/' + encodeURIComponent(lecId) + '?ts=' + Date.now(), { method: 'PUT', body: JSON.stringify(merged) });
+  const el = document.getElementById('studio-save-status');
+  if (document.getElementById('lecture-studio')?.classList.contains('hidden')) showToast('انرفعت التأشيرات لحسابك ✓');
+  else if (el) el.textContent = 'محفوظ بحسابك ✓';
+}
+window.__pullAnnotation = async (lecId) => {
+  if (!window.__userUid || !navigator.onLine) return;
+  try {
+    const remote = await fetchAnn(lecId);
+    if (!remote) return;
+    const all = window.__getAnnotationsObj();
+    all[lecId] = window.__annMerge(all[lecId], remote);
+    await window.__kv.set('ph_user_ann_v1_' + window.__userUid, all);
+  } catch (e) { console.warn('Annotation pull failed:', e); }
+};
+window.__flushAnnotationSync = () => {
+  const uid = window.__userUid;
+  if (!uid) return;
+  for (const lecId of [...__annDirty]) {
+    const bucket = window.__getAnnotationsObj?.()[lecId];
+    __annDirty.delete(lecId);
+    if (!bucket) continue;
+    pushAnn(uid, lecId, bucket)
+      .catch(err => { __annDirty.add(lecId); console.warn('R2 annotation sync failed:', err); });
+  }
+};
+// داخل المحاضرة نسجّل التغيير فقط، والرفع عند الخروج منها
+window.__scheduleUserAnnotationSync = (lecId) => {
+  if (!window.__userUid || !lecId) return;
+  __annDirty.add(lecId);
+  clearTimeout(__annSyncTimers.flush);
+  __annSyncTimers.flush = setTimeout(() => {
+    if (document.getElementById('lecture-studio')?.classList.contains('hidden')) window.__flushAnnotationSync();
+  }, 1500);
+};
+// إذا ترك التطبيق وهو بعده داخل المحاضرة
+document.addEventListener('visibilitychange', () => { if (document.hidden) window.__flushAnnotationSync(); });
 
-  window.__loadUserAnnotationsFromCloud = async (uid) => {
+window.__loadUserAnnotationsFromCloud = async (uid) => {
     if (!uid || !db || typeof window.__getAnnotationsObj !== 'function' || typeof window.__setAnnotationsObj !== 'function') return;
     const localKey = 'ph_user_ann_v1_' + uid;
     let userLocal = {};
     try { await window.__annReady; userLocal = (await window.__kv.get(localKey)) || JSON.parse(localStorage.getItem(localKey) || '{}') || {}; } catch (_) {}
     // If switching to a user with no cached annotations yet, keep current local ones only if none existed for this account
     const currentLocal = window.__getAnnotationsObj() || {};
-    const merged = Object.keys(userLocal).length ? { ...userLocal } : { ...currentLocal };
+    const owner = localStorage.getItem('ph_ann_owner');
+      const merged = Object.keys(userLocal).length ? { ...userLocal } : (!owner || owner === uid) ? { ...currentLocal } : {};
+      localStorage.setItem('ph_ann_owner', uid);
+      __annDirty.clear();
     window.__setAnnotationsObj(merged);
     try {
-      const snap = await db.collection('users').doc(uid).collection('annotations').get();
+      for (let i = 0; i < 20 && !(cloudinary?.r2WorkerUrl || localStorage.getItem('ph_r2_url')); i++) await new Promise(r => setTimeout(r, 500));
       let changed = false;
-      const seen = new Set();
-      snap.forEach((docSnap) => {
-        const lecId = docSnap.id;
-        seen.add(lecId);
-        const rec = docSnap.data() || {};
-        const cloudTs = Number(rec.updatedAt || 0);
-        const localTs = Number(merged[lecId]?.updatedAt || 0);
-        if (!merged[lecId] || cloudTs > localTs) {
-          try {
-            merged[lecId] = JSON.parse(rec.data || '{}');
-            merged[lecId].updatedAt = cloudTs;
-            changed = true;
-          } catch (_) {}
-        } else if (localTs > cloudTs) {
-          window.__scheduleUserAnnotationSync(lecId);
-        }
-      });
-      // Push any local-only lectures up to the user's Firestore account
-      Object.keys(merged).forEach((lecId) => {
-        if (!seen.has(lecId) && merged[lecId]) {
-          window.__scheduleUserAnnotationSync(lecId);
-        }
+      const cloud = new Map((await r2Ann('')).items.map(x => [x.id, x.updatedAt]));
+      const take = (id, data, ts) => {
+        if (window.__getActiveLectureId?.() === id && !document.getElementById('lecture-studio').classList.contains('hidden')) return;
+        data.updatedAt = data.updatedAt || ts; merged[id] = window.__annMerge(merged[id], data); window.__annMark(id); changed = true;
+      };
+      // البيانات القديمة في Firestore تُقرأ فقط حتى تنتقل إلى R2
+      try {
+        const old = await db.collection('users').doc(uid).collection('annotations').get();
+        old.forEach(d => {
+          const r = d.data() || {}, ts = Number(r.updatedAt || 0);
+          if ((cloud.get(d.id) || 0) >= ts || (merged[d.id] && Number(merged[d.id].updatedAt || 0) >= ts)) return;
+          try { take(d.id, JSON.parse(r.data || '{}'), ts); } catch (_) {}
+        });
+      } catch (_) {}
+      for (const [id, ts] of cloud) {
+        if (merged[id] && Number(merged[id].updatedAt || 0) >= ts) continue;
+        try { take(id, await r2Ann('/' + encodeURIComponent(id)), ts); } catch (_) {}
+      }
+      Object.keys(merged).forEach(id => {
+        if (merged[id] && Number(merged[id].updatedAt || 0) > (cloud.get(id) || 0)) window.__scheduleUserAnnotationSync(id);
       });
       window.__setAnnotationsObj(merged);
       try { await window.__kv.set(localKey, merged); } catch (_) {}
