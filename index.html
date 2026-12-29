@@ -7318,14 +7318,13 @@ function bindLectureCardButtons(container) {
       const { lec, page, timer } = pendingSave;
       clearTimeout(timer);
       pendingSave = null;
-      const url = drawCanvas.toDataURL('image/png');
-      if (drawBase === null || url === drawBase) return;
-      drawBase = url;
-      ensureAnnotationBucket(lec, page).imgData = url;
+      drawDirty = false;
+      ensureAnnotationBucket(lec, page).imgData = drawCanvas.toDataURL('image/png');
       saveAnnotationsToStorage(lec);
     }
     function scheduleDrawingSave() {
       if (!currentLecture) return;
+      drawDirty = true;
       if (pendingSave) clearTimeout(pendingSave.timer);
       pendingSave = { lec: currentLecture.id, page: currentSlideIdx, timer: setTimeout(flushPendingSave, 900) };
     }
@@ -7346,10 +7345,11 @@ function bindLectureCardButtons(container) {
     window.__getAnnotationsObj = () => annotations;
     window.__setAnnotationsObj = (obj) => { annotations = (obj && typeof obj === 'object') ? obj : {}; };
     window.__getActiveLectureId = () => (typeof currentLecture !== 'undefined' && currentLecture) ? currentLecture.id : null;
-    let drawBase = null;
+    let drawDirty = false;
     const annBase = {};
     const hasContent = p => !!p && (!!p.imgData || Object.values(p).some(v => Array.isArray(v) && v.length));
-    const pageSig = p => hasContent(p) ? JSON.stringify({ ...p, t: undefined }) : '';
+    const pageSig = p => hasContent(p) ? JSON.stringify(p, (k, v) => k === 't' ? undefined : (typeof v === 'string' && v.length > 200 ? v.length + v.slice(-80) : v)) : '';
+    const annChanged = id => { const b = annotations[id], base = annBase[id]; return !!b && (!base || metaSig(b) !== base.meta || Object.entries(b.pages || {}).some(([i, p]) => pageSig(p) !== (base.pages[i] || ''))); };
     const metaSig = b => JSON.stringify([b?.sideNotes || '', (b?.noteImages || []).map(m => [m.id, m.url])]);
     function markAnn(id) {
       const b = annotations[id];
@@ -7407,15 +7407,46 @@ function bindLectureCardButtons(container) {
     }
     window.__annMerge = mergeAnn;
     window.__annMark = markAnn;
+    // صور الملاحظات الجانبية تنتقل داخل ملف الطالب الخاص
+    window.__noteRead = async (lecId, metas) => {
+      const out = {};
+      for (const m of metas || []) {
+        const r = await noteImgDbRequest('readonly', st => st.get(noteImgKey(lecId, m.id))).catch(() => null);
+        if (r?.dataUrl) out[m.id] = r.dataUrl;
+      }
+      return out;
+    };
+    window.__noteStore = async (lecId, data) => {
+      for (const [id, dataUrl] of Object.entries(data || {})) {
+        if (!String(dataUrl).startsWith('data:image/')) continue;
+        await noteImgDbRequest('readwrite', st => st.put({ dataUrl, createdAt: Date.now() }, noteImgKey(lecId, id))).catch(() => {});
+      }
+    };
+
+    // الكتابة بذاكرة الهاتف تتأجل حتى لا تثقل التقليب؛ تنفذ عند الخروج أو ترك التطبيق
+    let localWrite = null;
+    function waitLocalWrite() {
+      if (!localWrite) {
+        let go;
+        const promise = new Promise(r => { go = r; });
+        localWrite = { promise, run: () => { if (!localWrite) return; clearTimeout(localWrite.timer); localWrite = null; go(); } };
+      }
+      clearTimeout(localWrite.timer);
+      localWrite.timer = setTimeout(localWrite.run, 1000);
+      return localWrite.promise;
+    }
+    const writeLocalNow = () => localWrite?.run();
+    window.addEventListener('pagehide', writeLocalNow);
+    // تأخير صغير حتى يُلتقط آخر رسم قبل الكتابة
+    document.addEventListener('visibilitychange', () => { if (document.hidden) setTimeout(writeLocalNow, 0); });
 
     function saveAnnotationsToStorage(targetLecId) {
       const lid = targetLecId || ((typeof currentLecture !== 'undefined' && currentLecture) ? currentLecture.id : null);
       const changed = !!(lid && annotations[lid]) && stampAnn(lid);
-      const saved = window.__annReady
-        .then(() => window.__kv.set(ANNOTATIONS_KEY, annotations))
+      const saved = waitLocalWrite().then(() => window.__annReady)
+        .then(() => window.__kv.set(window.__userUid ? 'ph_user_ann_v1_' + window.__userUid : ANNOTATIONS_KEY, annotations))
         .then(async () => {
           localStorage.removeItem(ANNOTATIONS_KEY);
-          if (window.__userUid) await window.__kv.set('ph_user_ann_v1_' + window.__userUid, annotations);
           return true;
         })
         .catch(() => saveStateSafe(ANNOTATIONS_KEY, annotations));
@@ -7498,8 +7529,10 @@ function bindLectureCardButtons(container) {
         showToast(lec.pdfUrl ? 'تعذّر تحميل المحاضرة من السحابة، تأكد من الإنترنت وحاول مرة أخرى' : 'ملف PDF غير مرفوع بعد لهذه المحاضرة', 'error');
       }
       window.__markSeen?.(lec.id);
-      await window.__pullAnnotation?.(lec.id);
       markAnn(lec.id);
+      window.__pullAnnotation?.(lec.id).then(newer => {
+        if (newer && currentLecture?.id === lec.id && !pendingSave && !drawDirty) { renderCurrentSlide(); renderNoteImages(lec.id); }
+      });
       currentLecture = lec;
       releaseOtherPdfs(lec.id);
       currentSlideIdx = 0;
@@ -7556,6 +7589,7 @@ function bindLectureCardButtons(container) {
       document.getElementById('lecture-studio').classList.add('hidden');
       document.body.classList.remove('overflow-hidden');
       renderAll();
+      writeLocalNow();
       window.__flushAnnotationSync?.();
     }
     document.getElementById('close-studio-btn').addEventListener('click', closeLectureStudio);
@@ -7570,7 +7604,7 @@ function bindLectureCardButtons(container) {
     });
 
     // Side notes image attachments (max 5 images/lecture, max 2 MB each, stored in IndexedDB)
-    const MAX_NOTE_IMAGES = 5;
+    const MAX_NOTE_IMAGES = 3;
     const MAX_NOTE_IMAGE_BYTES = 2 * 1024 * 1024;
     function noteImgDbRequest(mode, run) {
       return new Promise((resolve, reject) => {
@@ -7639,7 +7673,7 @@ function bindLectureCardButtons(container) {
       if (addBtn) {
         const full = list.length >= MAX_NOTE_IMAGES;
         addBtn.classList.toggle('opacity-50', full);
-        addBtn.title = full ? 'وصلت للحد الأقصى (5 صور)' : 'إرفاق صورة (حد 2 ميغا)';
+        addBtn.title = full ? 'وصلت للحد الأقصى (3 صور)' : 'إرفاق صورة (حد 2 ميغا)';
       }
       grid.innerHTML = '';
       if (!list.length) {
@@ -7714,7 +7748,7 @@ function bindLectureCardButtons(container) {
       ensureAnnotationBucket(currentLecture.id, 0);
       const curLen = (annotations[currentLecture.id].noteImages || []).length;
       if (curLen >= MAX_NOTE_IMAGES) {
-        if (typeof showToast === 'function') showToast('وصلت للحد الأقصى: 5 صور لكل محاضرة', 'error');
+        if (typeof showToast === 'function') showToast('وصلت للحد الأقصى: 3 صور لكل محاضرة', 'error');
         return;
       }
       document.getElementById('notes-img-inp')?.click();
@@ -7743,24 +7777,12 @@ function bindLectureCardButtons(container) {
         try {
           let dataUrl = '';
           let finalSize = file.size;
-          if (file.size > MAX_NOTE_IMAGE_BYTES && typeof compressImageFile === 'function') {
-            dataUrl = await compressImageFile(file, 1400, 0.80);
-            finalSize = Math.round((dataUrl.length * 3) / 4);
-            if (finalSize > MAX_NOTE_IMAGE_BYTES) {
-              dataUrl = await compressImageFile(file, 1000, 0.68);
-              finalSize = Math.round((dataUrl.length * 3) / 4);
-            }
-            if (finalSize > MAX_NOTE_IMAGE_BYTES) {
-              skippedSize++;
-              continue;
-            }
-            compressedCount++;
-          } else if (file.size > MAX_NOTE_IMAGE_BYTES) {
-            skippedSize++;
-            continue;
-          } else {
-            dataUrl = await readFileAsDataUrl(file);
-          }
+          dataUrl = await compressImageFile(file, 1800, 0.82);
+          if (dataUrl.length * 0.75 > MAX_NOTE_IMAGE_BYTES) dataUrl = await compressImageFile(file, 1400, 0.75);
+          finalSize = Math.round(dataUrl.length * 0.75);
+          if (file.size <= finalSize) { dataUrl = await readFileAsDataUrl(file); finalSize = file.size; }
+          else compressedCount++;
+          if (finalSize > MAX_NOTE_IMAGE_BYTES) { skippedSize++; continue; }
           const id = 'nimg_' + Date.now().toString(36) + '_' + Math.random().toString(36).slice(2, 7);
           const meta = { id, name: file.name || 'image', size: finalSize, url: '' };
           await noteImgDbRequest('readwrite', st => st.put({ dataUrl, name: meta.name, size: finalSize, createdAt: Date.now() }, noteImgKey(lecId, id)));
@@ -7783,7 +7805,7 @@ function bindLectureCardButtons(container) {
         if (typeof showToast === 'function') showToast(`تم تجاهل ${skippedSize === 1 ? 'صورة' : skippedSize + ' صور'}: الحجم يتجاوز 2 ميغا`, 'error');
       }
       if (skippedLimit > 0) {
-        if (typeof showToast === 'function') showToast('الحد الأقصى 5 صور للمحاضرة الواحدة', 'error');
+        if (typeof showToast === 'function') showToast('الحد الأقصى 3 صور للمحاضرة الواحدة', 'error');
       }
       if (skippedType > 0) {
         if (typeof showToast === 'function') showToast('الرجاء اختيار ملفات صور فقط', 'error');
@@ -8291,18 +8313,16 @@ function bindLectureCardButtons(container) {
       undoStack = [];
       redoStack = [];
       const pageData = ensureAnnotationBucket(currentLecture.id, currentSlideIdx);
-      drawBase = null;
+      drawDirty = false;
       if (pageData.imgData) {
         const img = new Image();
         img.onload = () => {
           drawCtx.drawImage(img, 0, 0, CANVAS_W, CANVAS_H);
-          drawBase = drawCanvas.toDataURL('image/png');
           undoStack.push(drawCtx.getImageData(0, 0, CANVAS_W, CANVAS_H));
           updateUndoRedoButtons();
         };
         img.src = pageData.imgData;
       } else {
-        drawBase = drawCanvas.toDataURL('image/png');
         undoStack.push(drawCtx.getImageData(0, 0, CANVAS_W, CANVAS_H));
         updateUndoRedoButtons();
       }
@@ -8453,8 +8473,8 @@ function bindLectureCardButtons(container) {
         pendingSave = null;
       }
       const pageData = ensureAnnotationBucket(currentLecture.id, currentSlideIdx);
-      const url = drawCanvas.toDataURL('image/png');
-      if (drawBase !== null && url !== drawBase) { drawBase = url; pageData.imgData = url; }
+      if (drawDirty) { drawDirty = false; pageData.imgData = drawCanvas.toDataURL('image/png'); }
+      else if (!annChanged(currentLecture.id)) return;
       saveAnnotationsToStorage();
     }
 
@@ -9417,6 +9437,7 @@ function bindLectureCardButtons(container) {
       const popped = undoStack.pop();
       redoStack.push(popped);
       drawCtx.putImageData(undoStack[undoStack.length - 1], 0, 0);
+      drawDirty = true;
       saveCurrentDrawingLayer();
       updateUndoRedoButtons();
     }
@@ -9426,6 +9447,7 @@ function bindLectureCardButtons(container) {
       const next = redoStack.pop();
       undoStack.push(next);
       drawCtx.putImageData(next, 0, 0);
+      drawDirty = true;
       saveCurrentDrawingLayer();
       updateUndoRedoButtons();
     }
@@ -19080,7 +19102,10 @@ async function fetchAnn(lecId) {
   catch (e) { if (e.message === 'r2_404') return null; throw e; }
 }
 async function pushAnn(uid, lecId, bucket) {
-  const merged = window.__annMerge(bucket, await fetchAnn(lecId));
+  const remote = await fetchAnn(lecId);
+  const merged = { ...window.__annMerge(bucket, remote) };
+  const images = { ...remote?.noteData, ...await window.__noteRead(lecId, merged.noteImages) };
+  merged.noteData = Object.fromEntries((merged.noteImages || []).filter(m => images[m.id]).map(m => [m.id, images[m.id]]));
   if (window.__userUid !== uid) return;
   await r2Ann('/' + encodeURIComponent(lecId) + '?ts=' + Date.now(), { method: 'PUT', body: JSON.stringify(merged) });
   const el = document.getElementById('studio-save-status');
@@ -19092,9 +19117,14 @@ window.__pullAnnotation = async (lecId) => {
   try {
     const remote = await fetchAnn(lecId);
     if (!remote) return;
+    await window.__noteStore(lecId, remote.noteData);
+    delete remote.noteData;
     const all = window.__getAnnotationsObj();
+    const newer = Number(remote.updatedAt || 0) > Number(all[lecId]?.updatedAt || 0);
     all[lecId] = window.__annMerge(all[lecId], remote);
+    window.__annMark(lecId);
     await window.__kv.set('ph_user_ann_v1_' + window.__userUid, all);
+    return newer;
   } catch (e) { console.warn('Annotation pull failed:', e); }
 };
 window.__flushAnnotationSync = () => {
@@ -19105,7 +19135,7 @@ window.__flushAnnotationSync = () => {
     __annDirty.delete(lecId);
     if (!bucket) continue;
     pushAnn(uid, lecId, bucket)
-      .catch(err => { __annDirty.add(lecId); console.warn('R2 annotation sync failed:', err); });
+      .catch(err => { __annDirty.add(lecId); console.warn('R2 annotation sync failed:', err); showToast('لم ترتفع التأشيرات لحسابك (' + err.message + ')', 'error'); });
   }
 };
 // داخل المحاضرة نسجّل التغيير فقط، والرفع عند الخروج منها
@@ -19151,7 +19181,12 @@ window.__loadUserAnnotationsFromCloud = async (uid) => {
       } catch (_) {}
       for (const [id, ts] of cloud) {
         if (merged[id] && Number(merged[id].updatedAt || 0) >= ts) continue;
-        try { take(id, await r2Ann('/' + encodeURIComponent(id)), ts); } catch (_) {}
+        try {
+          const data = await r2Ann('/' + encodeURIComponent(id));
+          await window.__noteStore(id, data.noteData);
+          delete data.noteData;
+          take(id, data, ts);
+        } catch (_) {}
       }
       Object.keys(merged).forEach(id => {
         if (merged[id] && Number(merged[id].updatedAt || 0) > (cloud.get(id) || 0)) window.__scheduleUserAnnotationSync(id);
