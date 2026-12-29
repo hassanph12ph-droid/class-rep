@@ -9815,11 +9815,45 @@ function bindLectureCardButtons(container) {
     }
     const lectureShares = () => currentLecture ? received.filter(x => x.lecId === currentLecture.id || x.lecTitle === currentLecture.title) : [];
 
+    // حط رابط الـ Worker الجديد هنا. إذا بقى فارغ يشتغل على Firestore مثل قبل
+    const SHARE_WORKER_URL = 'https://classrep-share.hassanwww769.workers.dev';
+
+    async function shareApi(method, c, id, body) {
+      const token = await window.firebase.auth().currentUser.getIdToken();
+      const headers = { Authorization: `Bearer ${token}` };
+      if (body) headers['Content-Type'] = 'application/json';
+      const res = await fetch(`${SHARE_WORKER_URL.replace(/\/+$/, '')}/shares/${encodeURIComponent(c.key)}/${id}`, { method, headers, body });
+      if (!res.ok) throw Object.assign(new Error(`share ${res.status}`), { code: res.status === 403 ? 'permission-denied' : 'share-failed' });
+      return res;
+    }
+
+    async function removeShare(c, sh) {
+      const ref = c.items.doc(sh.id);
+      // transaction حتى اذا اثنين حذفوا بنفس اللحظة ما تبقى مشاركة يتيمة
+      const last = await c.db.runTransaction(async t => {
+        const snap = await t.get(ref);
+        const to = snap.exists ? snap.data().to || [] : [];
+        if (!to.includes(c.uid)) return false;
+        if (to.length === 1) return true;
+        t.update(ref, { to: window.firebase.firestore.FieldValue.arrayRemove(c.uid) });
+        return false;
+      });
+      if (!last) return;
+      if (sh.r2) return shareApi('DELETE', c, sh.id);
+      // المشاركات القديمة المخزونة بـ Firestore
+      const parts = await ref.collection('parts').get();
+      const batch = c.db.batch();
+      parts.forEach(d => batch.delete(d.ref));
+      batch.delete(ref);
+      await batch.commit();
+    }
+
     async function loadShareParts(id) {
       if (shareParts[id]) return shareParts[id];
       const c = shareCtx();
-      const snap = await c.items.doc(id).collection('parts').get();
-      const list = snap.docs.map(d => d.data());
+      const list = received.find(x => x.id === id)?.r2
+        ? await (await shareApi('GET', c, id)).json()
+        : (await c.items.doc(id).collection('parts').get()).docs.map(d => d.data());
       if (!list.length) throw new Error('empty');
       return (shareParts[id] = list);
     }
@@ -9909,7 +9943,7 @@ function bindLectureCardButtons(container) {
         const shs = lectureShares().filter(x => senderKey(x) === k);
         if (act === 'delete') {
           if (!confirm('حذف مشاركات هذا الطالب من عندك؟')) return;
-          shs.forEach(sh => c.items.doc(sh.id).update({ to: window.firebase.firestore.FieldValue.arrayRemove(c.uid) })
+          shs.forEach(sh => removeShare(c, sh)
             .then(() => setShareView(sh.id, { drawings: false }))
             .catch(() => showToast('تعذر الحذف، تأكد من النت', 'error')));
         } else if (act === 'off') {
@@ -10144,9 +10178,11 @@ function bindLectureCardButtons(container) {
           createdAt: Date.now(),
           hasDrawings: parts.some(p => p.type === 'draw'),
           hasImages: parts.some(p => p.type !== 'draw'),
-          ready: false
+          ready: false,
+          r2: !!SHARE_WORKER_URL
         });
-        for (let i = 0; i < parts.length; i++) await doc.collection('parts').doc(String(i)).set(parts[i]);
+        if (SHARE_WORKER_URL) await shareApi('PUT', c, doc.id, JSON.stringify(parts));
+        else for (let i = 0; i < parts.length; i++) await doc.collection('parts').doc(String(i)).set(parts[i]);
         await doc.update({ ready: true });
         e.target.reset();
         closeShareModal();
