@@ -437,10 +437,6 @@ body:has(#studio-fs-topbar:not(.hidden):not(.opacity-0)) #studio-fs-menu-btn { o
             <div id="lecture-active-subject-meta" class="text-[11px] font-bold text-slate-500 dark:text-slate-400"></div>
           </div>
         </div>
-        <button type="button" id="open-subject-zip-btn" class="px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-extrabold inline-flex items-center gap-1.5 shadow-sm transition active:scale-95 shrink-0">
-          <i data-lucide="folder-down" class="w-4 h-4"></i>
-          <span>تنزيل ZIP للمادة</span>
-        </button>
       </div>
 
       <!-- Two-Step Theory / Practical View (when a subject is opened) -->
@@ -463,13 +459,25 @@ body:has(#studio-fs-topbar:not(.hidden):not(.opacity-0)) #studio-fs-menu-btn { o
             <span id="lec-mode-count-practical" class="px-2.5 py-0.5 rounded-full bg-indigo-100 dark:bg-indigo-900/50 text-indigo-800 dark:text-indigo-300 text-xs font-black">0 محاضرة</span>
             <div class="text-[10px] font-bold text-slate-400">اضغط لعرضها مرتّبة بالأرقام</div>
           </button>
+          <button type="button" id="lec-mode-btn-summaries" data-lec-mode="ملخصات" class="col-span-2 group rounded-2xl border-2 border-amber-200 dark:border-amber-800/70 bg-white dark:bg-slate-900 hover:border-amber-500 px-5 py-4 flex items-center justify-between gap-3 shadow-sm transition active:scale-[0.99]">
+            <div class="flex items-center gap-3 min-w-0">
+              <div class="w-12 h-12 rounded-2xl bg-amber-100 dark:bg-amber-900/50 text-amber-700 dark:text-amber-300 flex items-center justify-center shadow-sm shrink-0">
+                <i data-lucide="file-text" class="w-6 h-6"></i>
+              </div>
+              <div class="text-right min-w-0">
+                <div class="text-base font-black text-slate-900 dark:text-white">الملخصات</div>
+                <div class="text-[11px] font-bold text-slate-400 truncate">ملخصات الطلبة المعتمدة والمرتّبة بالأرقام</div>
+              </div>
+            </div>
+            <span id="lec-mode-count-summaries" class="px-3 py-1 rounded-full bg-amber-100 dark:bg-amber-900/50 text-amber-800 dark:text-amber-300 text-xs font-black shrink-0">0 ملخص</span>
+          </button>
         </div>
 
-        <!-- Step 2: Dedicated Back Bar when inside Theory or Practical Page -->
+        <!-- Step 2: Dedicated Back Bar when inside Theory, Practical, or Summaries Page -->
         <div id="lecture-kind-back-bar" class="hidden flex items-center justify-between gap-2 bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-3 shadow-sm">
           <button type="button" id="lecture-kind-back-btn" class="px-3 py-1.5 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-xs font-extrabold inline-flex items-center gap-1.5 transition shrink-0">
             <i data-lucide="arrow-right" class="w-3.5 h-3.5"></i>
-            <span>رجوع (نظري / عملي)</span>
+            <span>رجوع (نظري / عملي / ملخصات)</span>
           </button>
           <span id="lecture-kind-active-label" class="text-xs sm:text-sm font-black text-slate-800 dark:text-white truncate"></span>
         </div>
@@ -493,6 +501,22 @@ body:has(#studio-fs-topbar:not(.hidden):not(.opacity-0)) #studio-fs-menu-btn { o
             <span id="lecture-practical-count" class="px-2 py-0.5 rounded-full bg-indigo-100 dark:bg-indigo-900/50 text-indigo-800 dark:text-indigo-300 text-[11px] font-black en-text">0</span>
           </div>
           <div id="lecture-practical-list" class="grid grid-cols-1 md:grid-cols-2 gap-3"></div>
+        </div>
+        <div id="lecture-summaries-col" class="hidden bg-white/70 dark:bg-slate-900/60 rounded-2xl border border-amber-200 dark:border-amber-800/70 p-3.5 space-y-3">
+          <div class="flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-amber-100 dark:border-amber-900/60">
+            <span class="text-xs sm:text-sm font-black text-amber-800 dark:text-amber-300 inline-flex items-center gap-1.5">
+              <i data-lucide="file-text" class="w-4 h-4"></i>
+              <span>ملخصات المادة — مرتّبة حسب الرقم</span>
+            </span>
+            <div class="flex items-center gap-2">
+              <span id="lecture-summaries-count" class="px-2 py-0.5 rounded-full bg-amber-100 dark:bg-amber-900/50 text-amber-800 dark:text-amber-300 text-[11px] font-black en-text">0</span>
+              <button type="button" id="lec-quick-upload-sum-btn" class="px-3 py-1 rounded-xl bg-amber-600 hover:bg-amber-700 text-white text-[11px] font-extrabold inline-flex items-center gap-1 transition active:scale-95">
+                <i data-lucide="upload" class="w-3.5 h-3.5"></i>
+                <span>رفع ملخص</span>
+              </button>
+            </div>
+          </div>
+          <div id="lecture-summaries-list" class="grid grid-cols-1 md:grid-cols-2 gap-3"></div>
         </div>
       </div>
 
@@ -2817,7 +2841,17 @@ body:has(#studio-fs-topbar:not(.hidden):not(.opacity-0)) #studio-fs-menu-btn { o
         </div>
         <div>
           <label class="block text-xs font-bold mb-1">المادة</label>
-          <input id="sum-inp-subject" required type="text" placeholder="مثال: Pharmacology" class="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs" />
+          <select id="sum-inp-subject" required class="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs font-bold">
+            <option value="">اختر المادة...</option>
+          </select>
+          <p id="sum-subject-hint" class="hidden text-[11px] text-amber-600 dark:text-amber-400 mt-1 font-bold">لا توجد مواد مضافة بعد — اطلب من ممثل الدفعة إضافة المادة أولاً.</p>
+        </div>
+        <div>
+          <label class="block text-xs font-bold mb-1">رقم الملخص</label>
+          <select id="sum-inp-num" required class="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs font-bold">
+            <option value="">اختر المادة أولاً...</option>
+          </select>
+          <p id="sum-num-hint" class="text-[11px] text-slate-500 mt-1">الأرقام المعتمدة أو قيد المراجعة تُقفل تلقائياً لنفس المادة لمنع التكرار.</p>
         </div>
         <div>
           <label class="block text-xs font-bold mb-1">نوع الملخص</label>
@@ -4917,18 +4951,33 @@ function bindLectureCardButtons(container) {
           return String(a?.id || '').localeCompare(String(b?.id || ''));
         });
 
-        const subLecs = (state.lectures || []).filter(l => (l.subject || '').trim().toLowerCase() === effectiveSub.trim().toLowerCase());
+        const subNorm = effectiveSub.trim().toLowerCase();
+        const subLecs = (state.lectures || []).filter(l => (l.subject || '').trim().toLowerCase() === subNorm);
         const theoryLecs = sortByLecNum(subLecs.filter(l => l.type !== 'عملي'));
         const practicalLecs = sortByLecNum(subLecs.filter(l => l.type === 'عملي'));
+        const subApprovedSums = (state.studentSummaries || [])
+          .filter(s => s && s.status === 'approved' && (s.subject || '').trim().toLowerCase() === subNorm)
+          .sort((a, b) => {
+            const na = Number(a.num) > 0 ? Number(a.num) : Infinity;
+            const nb = Number(b.num) > 0 ? Number(b.num) : Infinity;
+            if (na !== nb) return na - nb;
+            return String(a.date || '').localeCompare(String(b.date || ''));
+          });
 
         if (activeTitle) activeTitle.textContent = effectiveSub;
-        if (activeMeta) activeMeta.textContent = `نظري: ${theoryLecs.length} • عملي: ${practicalLecs.length}`;
+        if (activeMeta) activeMeta.textContent = `نظري: ${theoryLecs.length} • عملي: ${practicalLecs.length} • ملخصات: ${subApprovedSums.length}`;
         if (theoryCount) theoryCount.textContent = String(theoryLecs.length);
         if (practicalCount) practicalCount.textContent = String(practicalLecs.length);
+        const summariesCol = document.getElementById('lecture-summaries-col');
+        const summariesList = document.getElementById('lecture-summaries-list');
+        const summariesCountEl = document.getElementById('lecture-summaries-count');
+        if (summariesCountEl) summariesCountEl.textContent = String(subApprovedSums.length);
         const modeCountTheory = document.getElementById('lec-mode-count-theory');
         const modeCountPractical = document.getElementById('lec-mode-count-practical');
+        const modeCountSummaries = document.getElementById('lec-mode-count-summaries');
         if (modeCountTheory) modeCountTheory.textContent = `${theoryLecs.length} محاضرة`;
         if (modeCountPractical) modeCountPractical.textContent = `${practicalLecs.length} محاضرة`;
+        if (modeCountSummaries) modeCountSummaries.textContent = `${subApprovedSums.length} ملخص`;
 
         if (window.__lastLectureSubForMode !== effectiveSub) {
           window.__lastLectureSubForMode = effectiveSub;
@@ -4943,19 +4992,25 @@ function bindLectureCardButtons(container) {
         const activeKind = window.__activeLectureKind;
 
         if (!activeKind) {
-          // Step 1: Show only the two big icon cards (Theory / Practical)
+          // Step 1: Show the 3 icon cards (Theory / Practical / Summaries)
           modeSwitcher?.classList.remove('hidden');
           kindBackBar?.classList.add('hidden');
           theoryCol?.classList.add('hidden');
           practicalCol?.classList.add('hidden');
+          summariesCol?.classList.add('hidden');
         } else {
-          // Step 2: Dedicated page showing only the chosen type, ordered by lecture number
+          // Step 2: Dedicated page showing only the chosen type
           const isPracticalMode = activeKind === 'عملي';
+          const isSummariesMode = activeKind === 'ملخصات';
           modeSwitcher?.classList.add('hidden');
           kindBackBar?.classList.remove('hidden');
-          if (kindActiveLabel) kindActiveLabel.textContent = `${isPracticalMode ? 'العملي / المختبر' : 'النظري'} • ${effectiveSub}`;
-          theoryCol?.classList.toggle('hidden', isPracticalMode);
+          if (kindActiveLabel) {
+            const labelTxt = isSummariesMode ? 'الملخصات المعتمدة' : (isPracticalMode ? 'العملي / المختبر' : 'النظري');
+            kindActiveLabel.textContent = `${labelTxt} • ${effectiveSub}`;
+          }
+          theoryCol?.classList.toggle('hidden', isPracticalMode || isSummariesMode);
           practicalCol?.classList.toggle('hidden', !isPracticalMode);
+          summariesCol?.classList.toggle('hidden', !isSummariesMode);
         }
 
         if (theoryList) {
@@ -4969,6 +5024,30 @@ function bindLectureCardButtons(container) {
             ? practicalLecs.map(lec => lectureCardHtml(lec)).join('')
             : `<div class="col-span-full rounded-xl border border-dashed border-slate-300 dark:border-slate-700 p-6 text-center text-xs font-bold text-slate-400">لا توجد محاضرات عملية بعد.</div>`;
           bindLectureCardButtons(practicalList);
+        }
+        if (summariesList) {
+          summariesList.innerHTML = subApprovedSums.length
+            ? subApprovedSums.map(s => {
+              const numBadge = Number(s.num) > 0
+                ? `<span class="px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 dark:bg-amber-900/50 dark:text-amber-300 text-[10px] font-black en-text">#${Number(s.num)}</span>`
+                : '';
+              const kindBadge = typeof sumKindBadge === 'function' ? sumKindBadge(s.kind) : '';
+              return `<article class="bg-white dark:bg-slate-900 rounded-2xl border border-amber-200/80 dark:border-amber-800/60 p-4 shadow-sm flex flex-col justify-between gap-3">
+                <div class="space-y-1.5">
+                  <div class="flex items-center justify-between gap-2">
+                    <div class="flex items-center gap-1.5">${numBadge}${kindBadge}</div>
+                    <span class="text-[11px] text-slate-400 en-text">${escH(s.date || '')}</span>
+                  </div>
+                  <h4 class="font-extrabold text-sm leading-snug text-slate-900 dark:text-white">${escH(s.title)}</h4>
+                  <div class="text-xs text-slate-500 dark:text-slate-400">بواسطة: ${escH(s.authorName || 'طالب')}</div>
+                </div>
+                <button type="button" data-lec-prev-sum="${s.id}" class="w-full py-2 rounded-xl bg-amber-600 hover:bg-amber-700 text-white text-xs font-extrabold transition">معاينة / فتح الملخص</button>
+              </article>`;
+            }).join('')
+            : `<div class="col-span-full rounded-xl border border-dashed border-amber-300 dark:border-amber-800 p-6 text-center text-xs font-bold text-slate-400">لا توجد ملخصات معتمدة لهذه المادة بعد — اضغط «رفع ملخص» لإرسال أول ملخص.</div>`;
+          summariesList.querySelectorAll('[data-lec-prev-sum]').forEach(b => b.addEventListener('click', () => {
+            if (typeof openPreviewSummaryModal === 'function') openPreviewSummaryModal(b.dataset.lecPrevSum);
+          }));
         }
         if (window.lucide) lucide.createIcons();
         return;
@@ -5022,14 +5101,17 @@ function bindLectureCardButtons(container) {
       document.getElementById(id).addEventListener('input', renderLectures);
       document.getElementById(id).addEventListener('change', renderLectures);
     });
-    ['lec-mode-btn-theory', 'lec-mode-btn-practical'].forEach(id => {
+    ['lec-mode-btn-theory', 'lec-mode-btn-practical', 'lec-mode-btn-summaries'].forEach(id => {
       document.getElementById(id)?.addEventListener('click', () => {
-        const mode = id === 'lec-mode-btn-practical' ? 'عملي' : 'نظري';
+        const mode = id === 'lec-mode-btn-practical' ? 'عملي' : (id === 'lec-mode-btn-summaries' ? 'ملخصات' : 'نظري');
         window.__activeLectureKind = mode;
         const typeSel = document.getElementById('lecture-type-filter');
         if (typeSel && typeSel.value !== 'all' && typeSel.value !== mode) typeSel.value = 'all';
         renderLectures();
       });
+    });
+    document.getElementById('lec-quick-upload-sum-btn')?.addEventListener('click', () => {
+      if (typeof openSubmitSummaryModal === 'function') openSubmitSummaryModal(activeLectureSubject || '');
     });
 
     document.getElementById('open-admin-add-lecture-btn').addEventListener('click', () => {
@@ -6874,205 +6956,6 @@ function bindLectureCardButtons(container) {
       } catch (_) {}
     }
     refreshOfflineSavedIds();
-
-    let __lecZipRunning = false;
-    function loadJsZipLib() {
-      if (window.JSZip) return Promise.resolve(window.JSZip);
-      return new Promise((resolve, reject) => {
-        const s = document.createElement('script');
-        s.src = 'https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js';
-        s.onload = () => window.JSZip ? resolve(window.JSZip) : reject(new Error('jszip_missing'));
-        s.onerror = () => reject(new Error('jszip_load_failed'));
-        document.head.appendChild(s);
-      });
-    }
-    function sanitizeZipName(s) {
-      return String(s || 'file').replace(/[\\/:*?"<>|]+/g, '_').replace(/\s+/g, ' ').trim().slice(0, 70) || 'file';
-    }
-    var __lecZipSubject = '';
-    var __lecZipType = 'both';
-    function getFilteredZipPdfs() {
-      const targetSub = String(__lecZipSubject || '').trim().toLowerCase();
-      return (state.lectures || []).filter(l => {
-        if (!l.isPdfSession) return false;
-        const lSub = String(l.subject || 'عام').trim().toLowerCase();
-        if (targetSub && lSub !== targetSub) return false;
-        if (__lecZipType === 'نظري') return l.type !== 'عملي';
-        if (__lecZipType === 'عملي') return l.type === 'عملي';
-        return true;
-      });
-    }
-    function updateLecZipCountInfo() {
-      const info = document.getElementById('lec-zip-count-info');
-      const chipsWrap = document.getElementById('lec-zip-type-chips');
-      const subLabel = document.getElementById('lec-zip-subject-label');
-      if (subLabel) subLabel.textContent = __lecZipSubject ? `مادة: ${__lecZipSubject}` : 'اختر النوع المطلوب';
-      if (chipsWrap) {
-        chipsWrap.querySelectorAll('[data-zip-type]').forEach(btn => {
-          const active = btn.dataset.zipType === __lecZipType;
-          btn.className = active
-            ? 'py-2.5 px-2 rounded-xl text-xs font-extrabold border transition bg-emerald-600 text-white border-emerald-600 shadow-sm'
-            : 'py-2.5 px-2 rounded-xl text-xs font-extrabold border transition bg-slate-50 dark:bg-slate-800 text-slate-700 dark:text-slate-200 border-slate-200 dark:border-slate-700';
-        });
-      }
-      if (!info) return;
-      const pdfs = getFilteredZipPdfs();
-      const label = __lecZipType === 'both' ? 'نظري وعملي' : `${__lecZipType} فقط`;
-      info.textContent = `المتوفر للتنزيل (${label}): ${pdfs.length} محاضرة PDF`;
-    }
-    document.querySelectorAll('#lec-zip-type-chips [data-zip-type]').forEach(btn => {
-      btn.addEventListener('click', () => {
-        __lecZipType = btn.dataset.zipType || 'both';
-        updateLecZipCountInfo();
-      });
-    });
-    document.getElementById('open-subject-zip-btn')?.addEventListener('click', () => {
-      const modal = document.getElementById('lec-zip-modal');
-      if (!modal) return;
-      __lecZipSubject = (typeof activeLectureSubject !== 'undefined' && activeLectureSubject) ? activeLectureSubject : '';
-      if (!__lecZipSubject) return showToast('افتح مادة أولاً لتنزيل ملف ZIP الخاص بها', 'info');
-      __lecZipType = 'both';
-      updateLecZipCountInfo();
-      document.getElementById('lec-zip-progress-wrap')?.classList.add('hidden');
-      modal.classList.remove('hidden');
-      if (window.lucide) lucide.createIcons();
-    });
-    const closeZipModal = () => { if (!__lecZipRunning) document.getElementById('lec-zip-modal')?.classList.add('hidden'); };
-    document.getElementById('lec-zip-close-btn')?.addEventListener('click', closeZipModal);
-    document.getElementById('lec-zip-cancel-btn')?.addEventListener('click', closeZipModal);
-    document.getElementById('lec-zip-start-btn')?.addEventListener('click', async () => {
-      if (__lecZipRunning) return;
-      const val = __lecZipSubject || '__all__';
-      const pdfs = getFilteredZipPdfs();
-      if (!pdfs.length) return showToast('لا توجد محاضرات PDF مطابقة للاختيار', 'error');
-
-      __lecZipRunning = true;
-      const startBtn = document.getElementById('lec-zip-start-btn');
-      const progWrap = document.getElementById('lec-zip-progress-wrap');
-      const statusEl = document.getElementById('lec-zip-status');
-      const pctEl = document.getElementById('lec-zip-pct');
-      const barEl = document.getElementById('lec-zip-bar');
-      const counterEl = document.getElementById('lec-zip-counter');
-      const metaEl = document.getElementById('lec-zip-file-meta');
-      const okBadge = document.getElementById('lec-zip-ok-badge');
-      const failBadge = document.getElementById('lec-zip-fail-badge');
-      if (startBtn) {
-        startBtn.disabled = true;
-        startBtn.classList.add('opacity-70');
-      }
-      if (progWrap) progWrap.classList.remove('hidden');
-      let totalBytesDone = 0;
-      const fmtMB = b => `${(b / (1024 * 1024)).toFixed(1)} MB`;
-      const setZipUI = (msg, done, total, pct, okCnt = 0, failCnt = 0, curFileTxt = '') => {
-        if (statusEl) statusEl.textContent = msg;
-        if (counterEl) counterEl.textContent = `محاضرة ${done} من ${total}`;
-        const p = Math.max(0, Math.min(100, Math.round(pct)));
-        if (pctEl) pctEl.textContent = `${p}%`;
-        if (barEl) barEl.style.width = `${p}%`;
-        if (metaEl) metaEl.textContent = curFileTxt || fmtMB(totalBytesDone);
-        if (okBadge) okBadge.textContent = `✓ ${okCnt}`;
-        if (failBadge) {
-          failBadge.textContent = `✕ ${failCnt}`;
-          failBadge.classList.toggle('hidden', failCnt === 0);
-        }
-      };
-
-      try {
-        setZipUI('جاري تجهيز أداة الضغط...', 0, pdfs.length, 2, 0, 0, '0.0 MB');
-        const JSZip = await loadJsZipLib();
-        const PART_LIMIT = 150 * 1024 * 1024;
-        const baseName = sanitizeZipName(val === '__all__' ? 'محاضرات_الدفعة' : `محاضرات_${val}`);
-        let zip = new JSZip();
-        let partNum = 1, partBytes = 0, partFiles = 0;
-        const usedNames = new Set();
-        const saveZip = (blob, name) => {
-          const a = document.createElement('a');
-          a.href = URL.createObjectURL(blob);
-          a.download = name;
-          document.body.appendChild(a);
-          a.click();
-          a.remove();
-          setTimeout(() => URL.revokeObjectURL(a.href), 60000);
-        };
-        // آيفون يحتاج ضغطة من المستخدم لكل ملف، فننتظرها قبل ما نكمل
-        const waitForSave = (blob, num) => new Promise(resolve => {
-          const btn = document.createElement('button');
-          btn.type = 'button';
-          btn.className = 'w-full mt-2 px-4 py-2 rounded-xl bg-brand-700 text-white text-sm font-bold';
-          btn.textContent = `حفظ الجزء ${num} (${fmtMB(blob.size)})`;
-          btn.addEventListener('click', () => {
-            saveZip(blob, `${baseName}_جزء${num}.zip`);
-            btn.remove();
-            resolve();
-          });
-          progWrap.appendChild(btn);
-        });
-        const flushPart = async (isLast, done) => {
-          setZipUI(`جاري تجهيز الجزء ${partNum}...`, done, pdfs.length, (done / pdfs.length) * 85, added, failed);
-          const blob = await zip.generateAsync({ type: 'blob' });
-          zip = new JSZip();
-          partBytes = 0; partFiles = 0;
-          if (isLast && partNum === 1) {
-            saveZip(blob, `${baseName}.zip`);
-          } else {
-            setZipUI(`الجزء ${partNum} جاهز، اضغط للحفظ`, done, pdfs.length, (done / pdfs.length) * 100, added, failed);
-            await waitForSave(blob, partNum);
-          }
-          partNum++;
-        };
-        let added = 0;
-        let failed = 0;
-        for (let i = 0; i < pdfs.length; i++) {
-          const lec = pdfs[i];
-          const basePct = (i / pdfs.length) * 85;
-          const slicePct = 85 / pdfs.length;
-          setZipUI(`جاري تنزيل: ${lec.title || 'محاضرة'}`, i + 1, pdfs.length, basePct, added, failed, fmtMB(totalBytesDone));
-          let blob = null;
-          try {
-            const saved = await pdfDbRequest('readonly', st => st.get(lec.id)).catch(() => null);
-            if (saved?.blob) {
-              blob = saved.blob;
-              totalBytesDone += blob.size || 0;
-              setZipUI(`من الحفظ المحلي: ${lec.title || 'محاضرة'}`, i + 1, pdfs.length, basePct + slicePct * 0.9, added, failed, fmtMB(totalBytesDone));
-            } else if (lec.pdfUrl) {
-              blob = await fetchBlobWithProgress(lec.pdfUrl, (loaded, total) => {
-                const frac = total > 0 ? Math.min(1, loaded / total) : 0.5;
-                const sizeTxt = total > 0 ? `${fmtMB(loaded)} / ${fmtMB(total)}` : fmtMB(loaded);
-                setZipUI(`جاري تنزيل: ${lec.title || 'محاضرة'}`, i + 1, pdfs.length, basePct + slicePct * frac, added, failed, sizeTxt);
-              });
-              if (blob) totalBytesDone += blob.size || 0;
-            }
-          } catch (_) {}
-          if (blob) {
-            const subj = sanitizeZipName(lec.subject || 'عام');
-            const isLab = /عملي|مختبر|lab|practical/i.test(`${lec.category || ''} ${lec.type || ''} ${lec.title || ''}`);
-            const kind = isLab ? 'عملي' : 'نظري';
-            let fname = sanitizeZipName(lec.title || `lecture_${i + 1}`);
-            if (usedNames.has(`${subj}/${kind}/${fname}`)) fname += `_${i + 1}`;
-            usedNames.add(`${subj}/${kind}/${fname}`);
-            if (partFiles && partBytes + blob.size > PART_LIMIT) await flushPart(false, i);
-            zip.folder(subj).folder(kind).file(fname + '.pdf', blob);
-            partBytes += blob.size; partFiles++;
-            added++;
-          } else {
-            failed++;
-          }
-          setZipUI(`اكتملت: ${lec.title || 'محاضرة'}`, i + 1, pdfs.length, ((i + 1) / pdfs.length) * 85, added, failed, fmtMB(totalBytesDone));
-        }
-        if (!added) {
-          showToast('تعذّر تحميل أي ملف PDF حالياً، تأكد من الإنترنت', 'error');
-          return;
-        }
-        await flushPart(true, pdfs.length);
-        setZipUI('اكتمل ✓', pdfs.length, pdfs.length, 100, added, failed, fmtMB(totalBytesDone));
-        showToast(failed > 0 ? `تم تنزيل ${added} محاضرة (وتعذّر تحميل ${failed})` : `تم تنزيل ${added} محاضرة مرتبة بنجاح ✓`);
-      } catch (e) {
-        showToast('تعذّر إنشاء ملف ZIP، حاول تنزيل مادة واحدة فقط', 'error');
-      } finally {
-        __lecZipRunning = false;
-        if (startBtn) { startBtn.disabled = false; startBtn.classList.remove('opacity-70'); }
-      }
-    });
 
     window.__toggleOfflineLecture = async (lecId) => {
       const lec = (state.lectures || []).find(l => l.id === lecId);
@@ -12298,9 +12181,101 @@ ${body}`;
     document.getElementById('lec-tab-btn-lectures')?.addEventListener('click', () => switchLecturesSubTab('lectures'));
     document.getElementById('lec-tab-btn-summaries')?.addEventListener('click', () => switchLecturesSubTab('summaries'));
 
-    function openSubmitSummaryModal() {
+    function getAvailableSummarySubjects() {
+      const set = new Set();
+      (state.lectures || []).forEach(l => {
+        const s = String(l?.subject || '').trim();
+        if (s) set.add(s);
+      });
+      if (Array.isArray(state.subjects)) {
+        state.subjects.forEach(s => {
+          const name = typeof s === 'string' ? s.trim() : String(s?.name || '').trim();
+          if (name) set.add(name);
+        });
+      }
+      return [...set].sort((a, b) => a.localeCompare(b, 'ar'));
+    }
+
+    function getTakenSummaryNumbers(subject) {
+      const norm = String(subject || '').trim().toLowerCase();
+      const map = new Map(); // num -> 'approved' | 'pending'
+      if (!norm) return map;
+      (state.studentSummaries || []).forEach(s => {
+        if (!s || (s.subject || '').trim().toLowerCase() !== norm) return;
+        if (s.status !== 'approved' && s.status !== 'pending') return;
+        const n = Number(s.num);
+        if (n > 0) {
+          // approved overrides pending if ever duplicated
+          if (!map.has(n) || s.status === 'approved') map.set(n, s.status);
+        }
+      });
+      return map;
+    }
+
+    function syncSummaryNumberOptions() {
+      const subSel = document.getElementById('sum-inp-subject');
+      const numSel = document.getElementById('sum-inp-num');
+      const hintEl = document.getElementById('sum-num-hint');
+      if (!numSel) return;
+      const subject = (subSel?.value || '').trim();
+      if (!subject) {
+        numSel.innerHTML = `<option value="">اختر المادة أولاً...</option>`;
+        numSel.disabled = true;
+        if (hintEl) hintEl.textContent = 'الأرقام المعتمدة أو قيد المراجعة تُقفل تلقائياً لنفس المادة لمنع التكرار.';
+        return;
+      }
+      numSel.disabled = false;
+      const taken = getTakenSummaryNumbers(subject);
+      let firstFree = null;
+      const opts = [];
+      for (let i = 1; i <= 30; i++) {
+        const st = taken.get(i);
+        if (st === 'approved') {
+          opts.push(`<option value="${i}" disabled>ملخص رقم ${i} (معتمد ✓)</option>`);
+        } else if (st === 'pending') {
+          opts.push(`<option value="${i}" disabled>ملخص رقم ${i} (قيد المراجعة ⏳)</option>`);
+        } else {
+          if (firstFree === null) firstFree = i;
+          opts.push(`<option value="${i}">ملخص رقم ${i}</option>`);
+        }
+      }
+      numSel.innerHTML = opts.join('');
+      if (firstFree !== null) numSel.value = String(firstFree);
+      if (hintEl) {
+        hintEl.textContent = taken.size > 0
+          ? `تم قفل ${taken.size} رقم مستخدم حالياً في «${subject}» — تم اختيار أول رقم متاح (${firstFree || 'لا يوجد'}).`
+          : `كل الأرقام متاحة حالياً في «${subject}» — تم اختيار رقم ${firstFree || 1}.`;
+      }
+    }
+
+    function populateSummaryModalSubjects(preferredSubject = '') {
+      const subSel = document.getElementById('sum-inp-subject');
+      const subHint = document.getElementById('sum-subject-hint');
+      if (!subSel) return;
+      const subjects = getAvailableSummarySubjects();
+      if (subjects.length === 0) {
+        subSel.innerHTML = `<option value="">لا توجد مواد مضافة بعد</option>`;
+        subSel.disabled = true;
+        subHint?.classList.remove('hidden');
+      } else {
+        subSel.disabled = false;
+        subHint?.classList.add('hidden');
+        subSel.innerHTML = `<option value="">اختر المادة...</option>` +
+          subjects.map(s => `<option value="${escH(s)}">${escH(s)}</option>`).join('');
+        const target = preferredSubject && subjects.some(s => s.toLowerCase() === preferredSubject.trim().toLowerCase())
+          ? subjects.find(s => s.toLowerCase() === preferredSubject.trim().toLowerCase())
+          : (typeof activeLectureSubject === 'string' && activeLectureSubject && subjects.some(s => s.toLowerCase() === activeLectureSubject.trim().toLowerCase())
+            ? subjects.find(s => s.toLowerCase() === activeLectureSubject.trim().toLowerCase())
+            : '');
+        if (target) subSel.value = target;
+      }
+      syncSummaryNumberOptions();
+    }
+
+    function openSubmitSummaryModal(preferredSubject = '') {
       const m = document.getElementById('submit-summary-modal');
       if (!m) return;
+      populateSummaryModalSubjects(typeof preferredSubject === 'string' ? preferredSubject : '');
       m.classList.remove('hidden');
       m.classList.add('flex');
       syncSummaryKindInputs();
@@ -12319,18 +12294,34 @@ ${body}`;
       const fileInp = document.getElementById('sum-inp-file');
       if (fileInp) fileInp.accept = kind === 'pdf' ? 'application/pdf,.pdf' : 'image/*';
     }
-    document.getElementById('open-submit-summary-btn')?.addEventListener('click', openSubmitSummaryModal);
-    document.getElementById('acc-submit-summary-btn')?.addEventListener('click', openSubmitSummaryModal);
+    document.getElementById('open-submit-summary-btn')?.addEventListener('click', () => openSubmitSummaryModal());
+    document.getElementById('acc-submit-summary-btn')?.addEventListener('click', () => openSubmitSummaryModal());
     document.getElementById('sum-modal-close-btn')?.addEventListener('click', closeSubmitSummaryModal);
     document.getElementById('sum-modal-cancel-btn')?.addEventListener('click', closeSubmitSummaryModal);
     document.getElementById('sum-inp-kind')?.addEventListener('change', syncSummaryKindInputs);
+    document.getElementById('sum-inp-subject')?.addEventListener('change', syncSummaryNumberOptions);
 
     document.getElementById('submit-summary-form')?.addEventListener('submit', async (e) => {
       e.preventDefault();
       const title = document.getElementById('sum-inp-title').value.trim();
       const subject = document.getElementById('sum-inp-subject').value.trim();
+      const numVal = Number(document.getElementById('sum-inp-num')?.value || 0);
       const kind = document.getElementById('sum-inp-kind').value;
-      if (!title || !subject) return;
+      if (!title || !subject) {
+        showToast('اختر المادة وأدخل عنوان الملخص', 'error');
+        return;
+      }
+      if (!numVal || numVal < 1) {
+        showToast('اختر رقم ملخص متاح لهذه المادة', 'error');
+        return;
+      }
+      const takenMap = getTakenSummaryNumbers(subject);
+      if (takenMap.has(numVal)) {
+        const reasonTxt = takenMap.get(numVal) === 'approved' ? 'معتمد مسبقاً' : 'قيد المراجعة حالياً';
+        showToast(`ملخص رقم ${numVal} في مادة ${subject} ${reasonTxt} — اختر رقماً آخر`, 'error');
+        syncSummaryNumberOptions();
+        return;
+      }
 
       let content = '';
       let fileName = '';
@@ -12366,6 +12357,7 @@ ${body}`;
       const prof = getCurrentStudentProfile();
       state.studentSummaries.unshift({
         id: 'sum-' + Date.now(),
+        num: numVal,
         title,
         subject,
         kind,
@@ -12388,7 +12380,7 @@ ${body}`;
       const item = (state.studentSummaries || []).find(s => s.id === id);
       if (!item) return;
       document.getElementById('prev-sum-title').textContent = item.title;
-      document.getElementById('prev-sum-meta').textContent = `${item.subject} • بواسطة: ${item.authorName} • ${item.date}`;
+      document.getElementById('prev-sum-meta').textContent = `${Number(item.num) > 0 ? `#${Number(item.num)} • ` : ''}${item.subject} • بواسطة: ${item.authorName} • ${item.date}`;
       const body = document.getElementById('prev-sum-body');
       if (item.kind === 'image') {
         body.innerHTML = `<img src="${escH(item.content)}" alt="${escH(item.title)}" class="max-w-full mx-auto rounded-xl shadow" />`;
@@ -12412,6 +12404,7 @@ ${body}`;
           saveState();
           closePreviewSummaryModal();
           renderStudentSummaries();
+          if (typeof renderLectures === 'function') renderLectures();
           showToast('تم قبول الملخص ونشره للدفعة');
         });
         document.getElementById('prev-sum-reject-btn')?.addEventListener('click', () => {
@@ -12457,7 +12450,8 @@ ${body}`;
         item.rejectReason = reason;
         saveState();
         renderStudentSummaries();
-        showToast('تم رفض الملخص وإرسال السبب للطالب');
+        if (typeof renderLectures === 'function') renderLectures();
+        showToast('تم رفض الملخص وإرسال السبب للطالب — أصبح الرقم متاحاً من جديد');
       }
       closeRejectSummaryModal();
     });
@@ -12501,7 +12495,7 @@ ${body}`;
             <article class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-4 shadow-sm flex flex-col justify-between gap-3">
               <div class="space-y-1.5">
                 <div class="flex items-center justify-between gap-2">
-                  ${sumKindBadge(s.kind)}
+                  <div class="flex items-center gap-1.5">${Number(s.num) > 0 ? `<span class="px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 dark:bg-amber-900/50 dark:text-amber-300 text-[10px] font-black en-text">#${Number(s.num)}</span>` : ''}${sumKindBadge(s.kind)}</div>
                   <span class="text-[11px] text-slate-400 en-text">${escH(s.date)}</span>
                 </div>
                 <h4 class="font-extrabold text-sm leading-snug">${escH(s.title)}</h4>
@@ -12531,7 +12525,7 @@ ${body}`;
                 <div class="font-extrabold truncate">${escH(s.title)}</div>
                 ${stBadge}
               </div>
-              <div class="text-[11px] text-slate-500">${escH(s.subject)} • <span class="en-text">${escH(s.date)}</span></div>
+              <div class="text-[11px] text-slate-500">${Number(s.num) > 0 ? `<span class="font-black text-amber-700 dark:text-amber-400 en-text">#${Number(s.num)}</span> • ` : ''}${escH(s.subject)} • <span class="en-text">${escH(s.date)}</span></div>
               ${s.status === 'rejected' && s.rejectReason ? `<div class="p-2 rounded-lg bg-rose-50 dark:bg-rose-950/30 border border-rose-200 dark:border-rose-800 text-rose-700 dark:text-rose-300 text-[11px] font-bold">سبب الرفض: ${escH(s.rejectReason)}</div>` : ''}
             </div>`;
           }).join('');
@@ -12557,7 +12551,7 @@ ${body}`;
               <div class="flex items-start justify-between gap-2">
                 <div>
                   <div class="font-extrabold">${escH(s.title)}</div>
-                  <div class="text-[11px] text-slate-500 mt-0.5">${escH(s.subject)} • بواسطة: ${escH(s.authorName)} • ${escH(s.date)}</div>
+                  <div class="text-[11px] text-slate-500 mt-0.5">${Number(s.num) > 0 ? `<span class="font-black text-amber-700 dark:text-amber-400 en-text">#${Number(s.num)}</span> • ` : ''}${escH(s.subject)} • بواسطة: ${escH(s.authorName)} • ${escH(s.date)}</div>
                 </div>
                 ${sumKindBadge(s.kind)}
               </div>
@@ -12575,6 +12569,7 @@ ${body}`;
           item.rejectReason = '';
           saveState();
           renderStudentSummaries();
+          if (typeof renderLectures === 'function') renderLectures();
           showToast('تم قبول الملخص ونشره للدفعة');
         }));
         pList.querySelectorAll('[data-adm-reject-sum]').forEach(b => b.addEventListener('click', () => openRejectSummaryModal(b.dataset.admRejectSum)));
@@ -12588,7 +12583,7 @@ ${body}`;
             <div class="flex items-start justify-between gap-2 p-3 rounded-xl bg-slate-50 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-700 text-xs">
               <div class="min-w-0 space-y-0.5">
                 <div class="font-extrabold truncate">${escH(s.title)} <span class="text-[10px] mr-1 ${s.status === 'approved' ? 'text-emerald-600' : 'text-rose-600'}">(${s.status === 'approved' ? 'مقبول' : 'مرفوض'})</span></div>
-                <div class="text-[11px] text-slate-500">${escH(s.subject)} • ${escH(s.authorName)}</div>
+                <div class="text-[11px] text-slate-500">${Number(s.num) > 0 ? `<span class="font-black text-amber-700 dark:text-amber-400 en-text">#${Number(s.num)}</span> • ` : ''}${escH(s.subject)} • ${escH(s.authorName)}</div>
                 ${s.status === 'rejected' && s.rejectReason ? `<div class="text-[11px] text-rose-600">السبب: ${escH(s.rejectReason)}</div>` : ''}
               </div>
               <div class="flex items-center gap-1 shrink-0">
@@ -12601,6 +12596,7 @@ ${body}`;
           state.studentSummaries = state.studentSummaries.filter(x => x.id !== b.dataset.admDelSum);
           saveState();
           renderStudentSummaries();
+          if (typeof renderLectures === 'function') renderLectures();
           showToast('تم حذف الملخص');
         }));
       }
@@ -15046,10 +15042,19 @@ const old = meta.reps || [];
 const merged = live.map(u => {
 const prev = old.find(r => r.firebaseUid === u.uid || (u.email && r.email === u.email)) || {};
 return { ...prev, id: prev.id || u.uid, firebaseUid: u.uid, name: u.name || prev.name, email: u.email || '', phone: u.phone || prev.phone || '',
-uniId: u.uniId, college: u.collegeName || prev.college, collegeId: u.collegeId, stage: u.stage,
+uniId: u.uniId, uniName: u.uniName || prev.uniName || '', college: u.collegeName || prev.college, collegeId: u.collegeId, stage: u.stage,
 sections: u.sections?.length ? u.sections : [u.section].filter(Boolean), section: u.section };
 });
-const keep = old.filter(r => !ids.has(r.firebaseUid) && (!r.firebaseUid || snap.metadata.fromCache));
+const livePhones = new Set(merged.map(r => String(r.phone || '').replace(/\D/g, '')).filter(Boolean));
+const keep = old.filter(r => {
+  if (r.firebaseUid && ids.has(r.firebaseUid)) return false;
+  if (!r.firebaseUid) {
+    const pDigits = String(r.phone || '').replace(/\D/g, '');
+    if (pDigits && livePhones.has(pDigits)) return false;
+    return true;
+  }
+  return !!snap.metadata.fromCache;
+});
 meta.reps = [...merged, ...keep];
 saveMeta();
 renderSuperAdmin();
@@ -15305,20 +15310,40 @@ ${u.name}`);
         const repsList = document.getElementById('sa-reps-list');
         if (repsList) {
           let lastGroup = '';
-const uniName = id => meta.universities.find(x => x.id === id)?.name || id || '';
-const sortedReps = meta.reps.map(r => ({ r, k: window.__repKey({ ...r, uniName: uniName(r.uniId) }) })).sort((a, b) => a.k.localeCompare(b.k, 'ar')).map(x => x.r);
+const uniName = (id, rep) => {
+  const fromMeta = meta.universities.find(x => x.id === id)?.name;
+  if (fromMeta) return fromMeta;
+  if (rep && rep.uniName) return rep.uniName;
+  const fromDefault = (DEFAULT_META.universities || []).find(x => x.id === id)?.name;
+  if (fromDefault) return fromDefault;
+  // محاولة مطابقة الاسم مع أي جامعة موجودة حتى لو تغيّر المعرّف
+  return id || '';
+};
+const seenRepKeys = new Set();
+const dedupedReps = (meta.reps || []).filter(r => {
+  const uidKey = r.firebaseUid ? `uid:${r.firebaseUid}` : '';
+  const phoneDigits = String(r.phone || '').replace(/\D/g, '');
+  const uName = uniName(r.uniId, r);
+  const comboKey = phoneDigits ? `ph:${phoneDigits}|${uName}|${r.college || ''}|${r.stage || ''}` : '';
+  if (uidKey && seenRepKeys.has(uidKey)) return false;
+  if (comboKey && seenRepKeys.has(comboKey)) return false;
+  if (uidKey) seenRepKeys.add(uidKey);
+  if (comboKey) seenRepKeys.add(comboKey);
+  return true;
+});
+const sortedReps = dedupedReps.map(r => ({ r, k: window.__repKey({ ...r, uniName: uniName(r.uniId, r) }) })).sort((a, b) => a.k.localeCompare(b.k, 'ar')).map(x => x.r);
 repsList.innerHTML = sortedReps.length ? sortedReps.map(r => {
-const group = `${uniName(r.uniId)} • ${r.college || ''} • ${r.stage || ''}`;
+const displayUni = uniName(r.uniId, r);
+const group = `${displayUni} • ${r.college || ''} • ${r.stage || ''}`;
 const head = group === lastGroup ? '' : `<div class="pt-2 text-xs font-black text-indigo-600">${esc(group)}</div>`;
 lastGroup = group;
-            const u = meta.universities.find(x => x.id === r.uniId);
             const secs = Array.isArray(r.sections) && r.sections.length ? r.sections : (r.section ? [r.section] : ['شعبة A']);
             return `${head}
               <div class="bg-white dark:bg-slate-900 p-3.5 rounded-2xl border border-slate-200 dark:border-slate-800 space-y-2">
                 <div class="flex items-start justify-between gap-2">
                   <div class="min-w-0">
                     <div class="text-sm font-extrabold text-slate-900 dark:text-white truncate">${esc(r.name)}</div>
-                    <div class="text-[11px] text-slate-500 truncate">${esc(u?.name || '')} • ${esc(r.college || 'كلية الصيدلة')} • ${esc(r.stage || 'المرحلة الثالثة')}</div>
+                    <div class="text-[11px] text-slate-500 truncate">${esc(displayUni)} • ${esc(r.college || 'كلية الصيدلة')} • ${esc(r.stage || 'المرحلة الثالثة')}</div>
                     <div class="text-[10px] text-brand-600 dark:text-brand-400 font-bold mt-0.5 flex items-center gap-1.5 flex-wrap">
                     <span>${esc(r.phone || '-')}</span>
                     ${r.firebaseUid ? '<span class="px-1.5 py-0.5 rounded-full bg-emerald-100 dark:bg-emerald-900/40 text-emerald-700 dark:text-emerald-300 font-black">Firebase ✓</span>' : '<span class="px-1.5 py-0.5 rounded-full bg-amber-100 dark:bg-amber-900/40 text-amber-800 dark:text-amber-300 font-bold">محلي</span>'}
@@ -18264,7 +18289,7 @@ function enterUniversityAsAdmin(uniId, uniName, collegeId, collegeName, stage, s
         });
 
       // المدير يشوف كل الطلبات من كل الكليات، والممثل طلبات شعبه
-const pending = snap.docs.map(d => ({ uid: d.id, ...d.data() })).filter(u => window.__isJoinRequest(u) && window.__inCurrentCollege(u));
+const pending = snap.docs.map(d => ({ uid: d.id, ...d.data() })).filter(u => window.__isJoinRequest(u) && window.__inCurrentCollege(u) && (isAdminRole || u.requestedRole !== 'rep'));
       const approvedUsers = scopeUsers.filter(u => u.status === 'approved');
       const reps = (isAdminRole ? approvedUsers.filter(window.__inCurrentCollege) : approvedUsers)
 .filter(u => u.role === 'rep').sort((a, b) => window.__repKey(a).localeCompare(window.__repKey(b), 'ar'));
@@ -18309,17 +18334,6 @@ window.__loadSaRequests?.(true);
             window.__renderBatchDirectory();
           } catch (e) { showToast(errorText(e), 'error'); }
         }));
-      }
-
-      // سطر فحص للممثل: يبين شنو قرأ الحساب ولماذا لا يظهر الطلب
-      if (pendList && !isAdminRole) {
-        const waiting = snap.docs.map(d => d.data()).filter(u => (u.status || 'pending') === 'pending');
-        const lines = [
-          `حسابك: ${profile.role} • ${profile.uniName || profile.uniId} • ${profile.collegeName || profile.collegeId} • ${profile.stage} • ${(window.__currentUserSections || []).join('، ')}`,
-          `قرأنا ${snap.docs.length} حساب بمرحلتك، منهم ${waiting.length} بالانتظار${snap.metadata?.fromCache ? ' (من ذاكرة الجهاز، مو من النت)' : ''}`,
-          ...waiting.map(u => `${u.name || ''}: ${u.section || 'بدون شعبة'} • ${u.role || 'student'}${u.requestedRole === 'rep' ? ' • طلب ممثل' : ''}`)
-        ];
-        pendList.insertAdjacentHTML('afterbegin', `<div class="p-2.5 rounded-xl border border-dashed border-slate-400 text-[11px] font-bold space-y-1">${lines.map(l => `<p>${escH(l)}</p>`).join('')}</div>`);
       }
 
       renderTransfers(pending.length).catch(e => showToast(errorText(e), 'error'));
@@ -19719,60 +19733,6 @@ window.__loadUserAnnotationsFromCloud = async (uid) => {
     </div>
   </div>
 
-  <!-- Organized Lectures ZIP Download Modal -->
-  <div id="lec-zip-modal" class="hidden fixed inset-0 z-[205] bg-slate-950/60 backdrop-blur-xs flex items-center justify-center p-4" dir="rtl">
-    <div class="w-full max-w-md bg-white dark:bg-slate-900 rounded-3xl border border-slate-200 dark:border-slate-800 shadow-2xl p-5 space-y-4">
-      <div class="flex items-center justify-between gap-2">
-        <div class="flex items-center gap-2">
-          <div class="w-9 h-9 rounded-xl bg-emerald-100 dark:bg-emerald-950/50 text-emerald-700 dark:text-emerald-300 flex items-center justify-center">
-            <i data-lucide="folder-down" class="w-5 h-5"></i>
-          </div>
-          <div>
-            <h3 class="text-sm font-black text-slate-900 dark:text-white">تنزيل محاضرات المادة (ZIP)</h3>
-            <p id="lec-zip-subject-label" class="text-[11px] font-bold text-emerald-700 dark:text-emerald-300">اختر النوع المطلوب</p>
-          </div>
-        </div>
-        <button type="button" id="lec-zip-close-btn" class="p-1.5 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800">
-          <i data-lucide="x" class="w-4 h-4"></i>
-        </button>
-      </div>
-      <div class="space-y-2">
-        <label class="text-xs font-extrabold text-slate-700 dark:text-slate-200">هل تريد تنزيل النظري أم العملي أم كليهما؟</label>
-        <div id="lec-zip-type-chips" class="grid grid-cols-3 gap-2">
-          <button type="button" data-zip-type="both" class="py-2.5 px-2 rounded-xl text-xs font-extrabold border transition bg-emerald-600 text-white border-emerald-600 shadow-sm">كليهما</button>
-          <button type="button" data-zip-type="نظري" class="py-2.5 px-2 rounded-xl text-xs font-extrabold border transition bg-slate-50 dark:bg-slate-800 text-slate-700 dark:text-slate-200 border-slate-200 dark:border-slate-700">نظري فقط</button>
-          <button type="button" data-zip-type="عملي" class="py-2.5 px-2 rounded-xl text-xs font-extrabold border transition bg-slate-50 dark:bg-slate-800 text-slate-700 dark:text-slate-200 border-slate-200 dark:border-slate-700">عملي فقط</button>
-        </div>
-        <p id="lec-zip-count-info" class="text-[11px] font-bold text-slate-500"></p>
-      </div>
-      <div id="lec-zip-progress-wrap" class="hidden space-y-3 p-3.5 rounded-2xl bg-emerald-50/70 dark:bg-emerald-950/25 border border-emerald-200 dark:border-emerald-800/70">
-        <div class="flex items-center justify-between gap-2">
-          <div class="min-w-0">
-            <div id="lec-zip-counter" class="text-sm font-black text-slate-900 dark:text-white">0 من 0 محاضرة</div>
-            <div id="lec-zip-status" class="text-[11px] font-bold text-slate-600 dark:text-slate-300 truncate mt-0.5">جاري التحضير...</div>
-          </div>
-          <div id="lec-zip-pct" class="text-xl font-black en-text text-emerald-600 dark:text-emerald-400 shrink-0">0%</div>
-        </div>
-        <div class="w-full h-3 rounded-full bg-white dark:bg-slate-800 border border-emerald-200/70 dark:border-emerald-900/60 overflow-hidden">
-          <div id="lec-zip-bar" class="h-full bg-emerald-600 rounded-full transition-all duration-150" style="width: 0%;"></div>
-        </div>
-        <div class="flex items-center justify-between gap-2 text-[11px] font-extrabold">
-          <span id="lec-zip-file-meta" class="text-slate-500 dark:text-slate-400 en-text">0.0 MB</span>
-          <div class="flex items-center gap-1.5">
-            <span id="lec-zip-ok-badge" class="px-2 py-0.5 rounded-full bg-emerald-100 dark:bg-emerald-900/50 text-emerald-800 dark:text-emerald-300 en-text">✓ 0</span>
-            <span id="lec-zip-fail-badge" class="hidden px-2 py-0.5 rounded-full bg-rose-100 dark:bg-rose-900/50 text-rose-700 dark:text-rose-300 en-text">✕ 0</span>
-          </div>
-        </div>
-      </div>
-      <div class="flex items-center gap-2">
-        <button type="button" id="lec-zip-start-btn" class="flex-1 py-2.5 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-black inline-flex items-center justify-center gap-1.5 transition active:scale-95">
-          <i data-lucide="download" class="w-4 h-4"></i>
-          <span>بدء التنزيل</span>
-        </button>
-        <button type="button" id="lec-zip-cancel-btn" class="py-2.5 px-4 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 text-xs font-extrabold">إغلاق</button>
-      </div>
-    </div>
-  </div>
 <script>
 (() => {
   if (!window.firebase) return;
