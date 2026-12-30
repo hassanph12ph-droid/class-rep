@@ -1,4 +1,4 @@
-const CACHE = 'batch-v68';
+const CACHE = 'batch-v69';
 // Cached static libraries & shell (excludes res.cloudinary.com so heavy PDFs never bloat phone storage)
 const LIBS = [
   'cdn.tailwindcss.com',
@@ -117,7 +117,7 @@ self.addEventListener('push', e => {
     await self.registration.showNotification(title, {
       body,
       icon: './icon-192.png',
-      badge: './icon-192.png',
+      badge: './badge-96.png',
       dir: 'rtl',
       lang: 'ar',
       tag,
