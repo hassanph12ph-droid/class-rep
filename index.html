@@ -5605,6 +5605,7 @@ function bindLectureCardButtons(container) {
       document.getElementById('urgent-banner').classList.remove('hidden');
       saveState();
       renderAll();
+      window.__autoPushBatch?.({ title: 'تنويه عاجل', body: txt });
       showToast('تم تحديث شريط التنويه العاجل لجميع الطلبة');
     });
 
@@ -5817,6 +5818,7 @@ function bindLectureCardButtons(container) {
         });
         persistPdf(lecId, pendingAdminPdf.file, pendingAdminPdf.pageTexts || [], !!pendingAdminPdf.isTextPdf).then(ok => { if (ok) window.__cloudPush?.(); });
         saveState();
+        window.__autoPushBatch?.({ title: `محاضرة جديدة — ${subject}`, body: `${title} (${type})` });
         resetAdminPdfPicker();
         e.target.reset();
         renderAll();
@@ -5847,6 +5849,7 @@ function bindLectureCardButtons(container) {
         title, subject, doctor, type, num: lecNum, date, slides
       });
       saveState();
+      window.__autoPushBatch?.({ title: `محاضرة جديدة — ${subject}`, body: `${title} (${type})` });
       e.target.reset();
       renderAll();
       showToast('تم نشر المحاضرة الجديدة بنجاح');
@@ -6102,9 +6105,10 @@ function bindLectureCardButtons(container) {
       const sections = examSelectedSections.size ? [...examSelectedSections] : ['ALL'];
       const lectureIds = [...examSelectedLectureIds];
       const lectureTitles = lectureIds.map(id => (state.lectures || []).find(l => l.id === id)?.title || '').filter(Boolean);
+      const _examTitle = rawTitle || `${subject} (${type})`;
       state.exams.push({
         id: 'ex-' + Date.now(),
-        title: rawTitle || `${subject} (${type})`,
+        title: _examTitle,
         subject,
         type,
         date,
@@ -6114,6 +6118,7 @@ function bindLectureCardButtons(container) {
         lectureTitles
       });
       saveState();
+      window.__autoPushBatch?.({ title: `موعد امتحان: ${subject}`, body: `${_examTitle}${date ? ' — ' + date : ''}`, section: sections.length === 1 && sections[0] !== 'ALL' ? sections[0] : '' });
       e.target.reset();
       examSelectedSections = new Set(['ALL']);
       examSelectedLectureIds = new Set();
@@ -6160,6 +6165,9 @@ function bindLectureCardButtons(container) {
         requestedFromSection: fromSec
       });
       saveState();
+      if (!isRequest) {
+        window.__autoPushBatch?.({ title: 'تصويت جديد', body: question, section: targetSections.length === 1 && targetSections[0] !== 'ALL' ? targetSections[0] : '' });
+      }
       e.target.reset();
       pollSelectedTargetSection = 'ALL';
       renderAll();
@@ -6768,6 +6776,9 @@ function bindLectureCardButtons(container) {
               fb.replyDate = todayStr();
               saveState();
               renderAdminPanel();
+              if (fb.ownerId) {
+                window.__autoPushStudent?.(fb.ownerId, { title: 'تم الرد على استفسارك', body: txt });
+              }
               showToast('تم حفظ وإرسال ردك على استفسار الطالب ✓');
             }
           });
@@ -11013,13 +11024,65 @@ function bindLectureCardButtons(container) {
       return annMatchesSections(ann, userTokens);
     }
 
+    var annFsStudents = [];
+    var annFsStudentsKey = '';
+    var annFsLoading = false;
+    async function loadAnnFirestoreStudents(force = false) {
+      const p = (typeof window.__getProfile === 'function' && window.__getProfile()) || {};
+      const uniId = p.uniId || p.universityId || '';
+      const collegeId = p.collegeId || p.colId || '';
+      const stage = p.stage || '';
+      const key = `${uniId}__${collegeId}__${stage}`;
+      if (!uniId || !collegeId || !stage || !window.firebase?.firestore) {
+        annFsStudents = [];
+        return annFsStudents;
+      }
+      if (!force && annFsStudentsKey === key && annFsStudents.length) return annFsStudents;
+      if (annFsLoading) return annFsStudents;
+      annFsLoading = true;
+      try {
+        const snap = await window.firebase.firestore().collection('users')
+          .where('uniId', '==', uniId)
+          .where('collegeId', '==', collegeId)
+          .where('stage', '==', stage)
+          .get();
+        const list = [];
+        snap.forEach(doc => {
+          const d = doc.data() || {};
+          if (d.status !== 'approved') return;
+          list.push({
+            id: doc.id,
+            uid: doc.id,
+            name: d.name || d.email || doc.id,
+            phone: d.phone || '',
+            section: d.section || (Array.isArray(d.sections) ? d.sections[0] : '') || '',
+            account: d.email || ''
+          });
+        });
+        list.sort((a, b) => String(a.section).localeCompare(String(b.section), 'ar') || String(a.name).localeCompare(String(b.name), 'ar'));
+        annFsStudents = list;
+        annFsStudentsKey = key;
+      } catch (_) {
+        // Fallback: keep empty list on permission error
+        annFsStudents = [];
+      } finally {
+        annFsLoading = false;
+      }
+      return annFsStudents;
+    }
+
     function renderAnnPrivatePicker() {
       const cat = document.getElementById('adm-ann-cat')?.value || 'عام';
       const box = document.getElementById('adm-ann-private-box');
       if (box) box.classList.toggle('hidden', cat !== 'خاص');
       if (cat !== 'خاص') return;
 
-      const students = Array.isArray(state.students) ? state.students : [];
+      const p = (typeof window.__getProfile === 'function' && window.__getProfile()) || {};
+      const batchKey = `${p.uniId || p.universityId || ''}__${p.collegeId || p.colId || ''}__${p.stage || ''}`;
+      if (annFsStudentsKey !== batchKey && !annFsLoading) {
+        loadAnnFirestoreStudents().then(() => renderAnnPrivatePicker());
+      }
+      const students = annFsStudents.length ? annFsStudents : (Array.isArray(state.students) ? state.students : []);
       const q = (document.getElementById('adm-ann-stu-search')?.value || '').trim().toLowerCase();
       const filtered = students.filter(s => {
         if (!q) return true;
@@ -11054,7 +11117,7 @@ function bindLectureCardButtons(container) {
       const listWrap = document.getElementById('adm-ann-stu-list');
       if (listWrap) {
         if (filtered.length === 0) {
-          listWrap.innerHTML = `<p class="text-[11px] text-slate-500 text-center py-3">لا يوجد طلبة مطابقون للبحث.</p>`;
+          listWrap.innerHTML = `<p class="text-[11px] text-slate-500 text-center py-3">${annFsLoading ? 'جاري تحميل طلبة المرحلة...' : 'لا يوجد طلبة مطابقون للبحث.'}</p>`;
         } else {
           listWrap.innerHTML = filtered.map(s => {
             const checked = annSelectedStudentIds.has(s.id);
@@ -11248,8 +11311,9 @@ ${ann.body}`;
       }
 
       const targetIds = category === 'خاص' ? [...annSelectedStudentIds] : [];
+      const _allPickable = annFsStudents.length ? annFsStudents : (state.students || []);
       const targetNames = category === 'خاص'
-        ? (state.students || []).filter(s => annSelectedStudentIds.has(s.id)).map(s => s.name)
+        ? _allPickable.filter(s => annSelectedStudentIds.has(s.id)).map(s => s.name)
         : [];
 
       let targetSections = [];
@@ -11293,6 +11357,14 @@ ${ann.body}`;
       if (!Array.isArray(state.announcements)) state.announcements = [];
       state.announcements.unshift(newAnn);
       saveState();
+      if (category === 'خاص') {
+        targetIds.forEach(tUid => {
+          window.__autoPushStudent?.(tUid, { title: `تبليغ خاص: ${title}`, body });
+        });
+      } else if (!isRequest) {
+        const pushSec = targetSections.length === 1 && targetSections[0] !== 'ALL' ? targetSections[0] : '';
+        window.__autoPushBatch?.({ title: category === 'عاجل' ? `عاجل: ${title}` : `تبليغ ممثل: ${title}`, body, section: pushSec });
+      }
 
       if (sendWa && !isRequest) {
         annWaCurrentRecipients = getAnnouncementRecipients(newAnn);
@@ -12721,6 +12793,7 @@ ${body}`;
             item.status = 'approved';
             saveState();
             renderResources();
+            window.__autoPushBatch?.({ title: 'مصدر/ملخص جديد', body: item.title || item.subject || 'تم نشر مصدر جديد للدفعة' });
             showToast('تم قبول المصدر ونشره للدفعة');
           }
         }));
@@ -13960,6 +14033,7 @@ ${body}`;
         renderCustomSchedule();
         if (window.lucide) lucide.createIcons();
         const secLbl = /^[A-Za-z]$/.test(activeSchGroup) ? `شعبة ${activeSchGroup}` : activeSchGroup;
+        window.__autoPushBatch?.({ title: 'تحديث جدول المحاضرات', body: `تم تحديث جدول ${secLbl}`, section: /^[A-Za-z]$/.test(activeSchGroup) ? `شعبة ${activeSchGroup}` : activeSchGroup });
         showToast(`تم رفع جدول ${secLbl} وحفظه ✓`);
       } catch (err) {
         showToast(err?.message || 'تعذّر رفع الجدول', 'error');
@@ -15845,6 +15919,7 @@ lastGroup = group;
         const cred = existing?.uid ? { user: existing } : await auth.createUserWithEmailAndPassword(data.email, $('fb-pass').value);
         data.email = cred.user.email;
         await db.collection('users').doc(cred.user.uid).set(data);
+        window.__autoNotifyStaff?.('register', { body: `طلب انضمام: ${data.name || ''} — ${data.stage || ''}` });
         registering = false;
         await enter(cred.user);
       } catch (e) {
@@ -16297,9 +16372,14 @@ show(list);
       Object.keys(localStorage).filter(k => k.startsWith('ph_cached_profile_v1_')).forEach(k => localStorage.removeItem(k));
       localStorage.removeItem('pharmacy_owner_override_scope_v1');
       sessionStorage.removeItem('pharmacy_owner_override_scope_v1');
+      localStorage.removeItem('ph_ann_owner');
     } catch (_) {}
+    try { window.__clearAnnotationsForLogout?.(); } catch (_) {}
     showToast('جاري تسجيل الخروج...');
     window.__loggingOut = true;
+    try {
+      await Promise.race([Promise.resolve(window.__unsubscribePushOnLogout?.()), new Promise(r => setTimeout(r, 1500))]);
+    } catch (_) {}
     try {
       const out = auth.signOut().then(() => localStorage.removeItem('ph_logged_out'));
       await Promise.race([out, new Promise(r => setTimeout(r, 3000))]);
@@ -19209,6 +19289,7 @@ async function fetchAnn(lecId) {
   catch (e) { if (e.message === 'r2_404') return null; throw e; }
 }
 async function pushAnn(uid, lecId, bucket) {
+  if (!uid || window.__userUid !== uid || localStorage.getItem('ph_ann_owner') !== uid) return;
   const remote = await fetchAnn(lecId);
   const merged = { ...window.__annMerge(bucket, remote) };
   const images = { ...remote?.noteData, ...await window.__noteRead(lecId, merged.noteImages) };
@@ -19233,6 +19314,14 @@ window.__pullAnnotation = async (lecId) => {
     await window.__kv.set('ph_user_ann_v1_' + window.__userUid, all);
     return newer;
   } catch (e) { console.warn('Annotation pull failed:', e); }
+};
+window.__clearAnnotationsForLogout = () => {
+  try {
+    clearTimeout(__annSyncTimers.flush);
+    __annDirty.clear();
+    localStorage.removeItem('ph_ann_owner');
+    if (typeof window.__setAnnotationsObj === 'function') window.__setAnnotationsObj({});
+  } catch (_) {}
 };
 window.__flushAnnotationSync = () => {
   const uid = window.__userUid;
@@ -19265,9 +19354,11 @@ window.__loadUserAnnotationsFromCloud = async (uid) => {
     // If switching to a user with no cached annotations yet, keep current local ones only if none existed for this account
     const currentLocal = window.__getAnnotationsObj() || {};
     const owner = localStorage.getItem('ph_ann_owner');
-      const merged = Object.keys(userLocal).length ? { ...userLocal } : (!owner || owner === uid) ? { ...currentLocal } : {};
-      localStorage.setItem('ph_ann_owner', uid);
-      __annDirty.clear();
+    // عزل صارم: لا تنقل تأشيرات الذاكرة المحلية إلى حساب جديد مختلف أبداً
+    const merged = Object.keys(userLocal).length ? { ...userLocal } : (owner && owner === uid) ? { ...currentLocal } : {};
+    localStorage.setItem('ph_ann_owner', uid);
+    __annDirty.clear();
+    clearTimeout(__annSyncTimers.flush);
     window.__setAnnotationsObj(merged);
     try {
       for (let i = 0; i < 20 && !(cloudinary?.r2WorkerUrl || localStorage.getItem('ph_r2_url')); i++) await new Promise(r => setTimeout(r, 500));
@@ -19774,6 +19865,7 @@ if (reps) html += `<p>المسؤول عن الموافقة: <b>${h(reps.map(r =>
       const to = q('#tr-to').value;
       if (!to) return;
       await T.doc(uid).set({ uid, name: me.name || '', role: me.role, uniId: me.uniId, collegeId: me.collegeId, stage: me.stage, from: me.section, to, reason: q('#tr-why').value.trim(), status: 'pending', createdAt: Date.now() });
+      window.__autoNotifyStaff?.('transfer', { to, body: `طلب نقل: ${me.name || ''} من ${me.section || ''} إلى ${to}` });
       return open();
     }
     if (a === 'ok' || a === 'no') {
@@ -19989,26 +20081,63 @@ if (reps) html += `<p>المسؤول عن الموافقة: <b>${h(reps.map(r =>
     await updateBellDot();
   }
 
-  async function sendWebPush({ title, body, url = './', section = '', allUsers = false }) {
+  async function sendWebPush({ title, body, url = './', section = '', targetUid = '', targetRole = '', allUsers = false }) {
     const token = await getIdToken();
     if (!token) throw new Error('سجّل دخول أولاً');
     const workerUrl = await loadWorkerUrl(true);
     if (!workerUrl) {
       throw new Error('أضف رابط Worker الإشعارات أولاً من لوحة الإدارة → بيانات.');
     }
+    const s = getScope();
     const res = await fetch(`${workerUrl}/push/send`, {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
         Authorization: `Bearer ${token}`
       },
-      body: JSON.stringify({ title, body, url, section, allUsers })
+      body: JSON.stringify({
+        title, body, url,
+        section,
+        targetUid,
+        targetRole,
+        allUsers,
+        uniId: allUsers ? '' : s.uniId,
+        collegeId: allUsers ? '' : s.collegeId,
+        stage: allUsers ? '' : s.stage
+      })
     });
     const data = await res.json().catch(() => ({}));
     if (!res.ok) throw new Error(data.error || 'فشل إرسال الإشعار');
     return data;
   }
 
+  async function notifyStaff(kind, { body = '', to = '' } = {}) {
+    try {
+      const token = await getIdToken();
+      if (!token) return;
+      const workerUrl = await loadWorkerUrl(true);
+      if (!workerUrl) return;
+      await fetch(`${workerUrl}/push/notify-staff`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+        body: JSON.stringify({ kind, body, to })
+      });
+    } catch (_) {}
+  }
+
+  // دوال تلقائية صامتة (لا تعطل أي عملية حفظ، ولا ترسل أبداً لجميع الجامعات)
+  window.__autoPushBatch = ({ title, body, section = '' }) => {
+    const s = getScope();
+    if (!s.uniId || !s.collegeId || !s.stage) return;
+    if (s.status !== 'approved' || (s.role !== 'admin' && s.role !== 'rep')) return;
+    sendWebPush({ title, body, section: section || '', allUsers: false }).catch(() => {});
+  };
+  window.__autoPushStudent = (targetUid, { title, body }) => {
+    if (!targetUid) return;
+    sendWebPush({ title, body, targetUid, allUsers: false }).catch(() => {});
+  };
+  window.__autoNotifyStaff = (kind, opts) => { notifyStaff(kind, opts).catch(() => {}); };
+  window.__unsubscribePushOnLogout = () => unsubscribePush().catch(() => {});
   window.__sendWebPushNotification = sendWebPush;
   window.__syncPushConfig = syncSwConfig;
 
