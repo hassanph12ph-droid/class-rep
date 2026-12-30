@@ -160,6 +160,8 @@
       to { opacity: 1; transform: translateY(0); }
     }
     .animate-fade { animation: fadeIn 0.25s ease-out; }
+  
+    #quick-role-strip:not(:has(> button:not(.hidden))) { display: none; }
   </style>
   <link rel="manifest" href="./manifest.webmanifest">
   <meta name="application-name" content="ممثل الدفعة" />
@@ -239,6 +241,18 @@ body:has(#studio-fs-topbar:not(.hidden):not(.opacity-0)) #studio-fs-menu-btn { o
   <!-- Main App Content -->
   <main class="max-w-7xl mx-auto px-4 py-5 pb-24">
 
+    <!-- Quick Role Action Strip (non-overlapping, replaces floating top-left pills) -->
+    <div id="quick-role-strip" class="flex items-center justify-end gap-2 mb-3 empty:hidden">
+      <button type="button" id="owner-uni-banner" class="hidden w-full sm:w-auto inline-flex items-center justify-center gap-2 px-4 py-2 rounded-2xl bg-amber-400 hover:bg-amber-300 text-slate-950 font-black text-xs shadow-sm border border-amber-500/40 transition active:scale-[0.98]" dir="rtl" title="الرجوع إلى لوحة المدير العليا">
+        <i data-lucide="shield" class="w-4 h-4 shrink-0"></i>
+        <span>وضع المدير — رجوع إلى لوحة الإدارة العليا</span>
+      </button>
+      <button type="button" id="student-reps-pill" class="hidden w-full sm:w-auto inline-flex items-center justify-center gap-2 px-4 py-2 rounded-2xl bg-emerald-600 hover:bg-emerald-700 text-white font-black text-xs shadow-sm border border-emerald-500/40 transition active:scale-[0.98]" dir="rtl" title="مراسلة ممثلي الدفعة عبر واتساب">
+        <i data-lucide="message-circle" class="w-4 h-4 shrink-0"></i>
+        <span>مراسلة الممثلين عبر واتساب</span>
+      </button>
+    </div>
+
     <!-- Student View Mode Indicator Banner (shown only when Rep or Super Admin previews as Student) -->
     <div id="student-mode-banner" class="hidden mb-4 px-3.5 py-2.5 rounded-2xl bg-emerald-600 text-white shadow-md flex flex-wrap items-center justify-between gap-2">
       <div class="flex items-center gap-2 text-xs font-extrabold">
@@ -266,7 +280,6 @@ body:has(#studio-fs-topbar:not(.hidden):not(.opacity-0)) #studio-fs-menu-btn { o
       <!-- College-Specific Pinned Custom Credit Text (only visible if set by Admin for this college) -->
       <div id="college-credit-banner" class="hidden flex items-center justify-center -mb-2">
         <div class="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-white/95 dark:bg-slate-900/95 border border-brand-200 dark:border-brand-800/70 shadow-sm text-xs sm:text-[13px] font-extrabold text-brand-800 dark:text-brand-200">
-          <i data-lucide="pin" class="w-3.5 h-3.5 text-amber-500 shrink-0"></i>
           <span id="college-credit-text"></span>
         </div>
       </div>
@@ -3325,17 +3338,7 @@ body:has(#studio-fs-topbar:not(.hidden):not(.opacity-0)) #studio-fs-menu-btn { o
     </div>
   </div>
 
-  <!-- Owner Active University Floating Pill (compact, never blocks header or back button) -->
-  <button type="button" id="owner-uni-banner" class="hidden fixed top-2 left-2 z-[140] inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-amber-400 hover:bg-amber-300 text-slate-950 font-black text-[11px] shadow-lg border border-amber-500/40 transition active:scale-95" dir="rtl" title="الرجوع إلى لوحة المدير العليا">
-    <i data-lucide="shield" class="w-3.5 h-3.5"></i>
-    <span>وضع المدير</span>
-  </button>
 
-  <!-- Student-only Floating "الممثلين" WhatsApp Contact Pill -->
-  <button type="button" id="student-reps-pill" class="hidden fixed top-2 left-2 z-[140] inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-emerald-600 hover:bg-emerald-700 text-white font-black text-[11px] shadow-lg border border-emerald-500/40 transition active:scale-95" dir="rtl" title="مراسلة ممثلي الدفعة عبر واتساب">
-    <i data-lucide="message-circle" class="w-3.5 h-3.5"></i>
-    <span>الممثلين</span>
-  </button>
 
   <!-- Student Reps Contact Modal (names + sections + hidden phone WhatsApp button) -->
   <!-- In-app Preview Modal for Past Exam Questions & Solutions -->
@@ -12384,7 +12387,14 @@ ${body}`;
           if (res && res.ok) {
             e.target.reset();
             closeSubmitSummaryModal();
-            showToast('تم رفع الملخص إلى Cloudflare R2 وهو بانتظار موافقة الممثل ✓');
+            if (res.item && res.item.status === 'approved') {
+              showToast('تم رفع ونشر الملخص مباشرة للدفعة ✓');
+              if (typeof window.__autoPushBatch === 'function') {
+                window.__autoPushBatch(`ملخص جديد — ${res.item.subject}`, `${res.item.num ? '#' + res.item.num + ' ' : ''}${res.item.title}`);
+              }
+            } else {
+              showToast('تم رفع الملخص إلى Cloudflare R2 وهو بانتظار موافقة الممثل ✓');
+            }
           } else {
             showToast((res && res.error) || 'تعذّر رفع الملخص', 'error');
           }
@@ -16870,8 +16880,8 @@ show(list);
         if (!resp.ok || !data.ok) return { ok: false, error: data.error || 'تعذّر رفع الملخص إلى Cloudflare' };
         await window.__fetchSummariesFromR2();
         return { ok: true, item: data.item };
-      } catch (_) {
-        return { ok: false, error: 'تعذّر الاتصال بـ Cloudflare R2' };
+      } catch (err) {
+        return { ok: false, error: `تعذّر الاتصال بـ Cloudflare R2 (${err?.message || 'network'})` };
       }
     };
     window.__updateSummaryInCloud = async (id, patch) => {
@@ -20474,6 +20484,8 @@ if (reps) html += `<p>المسؤول عن الموافقة: <b>${h(reps.map(r =>
       if (status) status.textContent = u ? 'محفوظ ✓' : 'غير مضبوط بعد';
     };
     document.querySelector('[data-sa-tab="data"]')?.addEventListener('click', () => { fill(); });
+    window.firebase?.auth?.()?.onAuthStateChanged?.((u) => { if (u) fill(); });
+    setTimeout(() => { fill(); }, 1200);
     saveBtn?.addEventListener('click', async () => {
       const clean = String(input?.value || '').trim().replace(/\/+$/, '');
       if (clean && !/^https:\/\//i.test(clean)) {
