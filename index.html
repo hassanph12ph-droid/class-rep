@@ -19891,10 +19891,11 @@ if (reps) html += `<p>المسؤول عن الموافقة: <b>${h(reps.map(r =>
     return out;
   }
 
-  async function syncSwConfig() {
+  async function syncSwConfig(explicitUrl = '') {
     if (!('serviceWorker' in navigator)) return;
     try {
-      const workerUrl = await loadWorkerUrl();
+      const workerUrl = (explicitUrl || await loadWorkerUrl() || '').replace(/\/+$/, '');
+      if (!workerUrl) return;
       const reg = await navigator.serviceWorker.ready;
       const s = getScope();
       reg.active?.postMessage({
@@ -19968,7 +19969,7 @@ if (reps) html += `<p>المسؤول عن الموافقة: <b>${h(reps.map(r =>
       throw new Error(saveData.error || 'تعذّر حفظ الاشتراك (تأكد إن حسابك مقبول).');
     }
 
-    await syncSwConfig();
+    await syncSwConfig(workerUrl);
     await updateBellDot();
     return sub;
   }
@@ -20183,9 +20184,20 @@ if (reps) html += `<p>المسؤول عن الموافقة: <b>${h(reps.map(r =>
     const btn = document.getElementById('push-notify-btn');
     if (btn) btn.onclick = openPushModal;
     wireAdminDataTab();
+    const bindAuth = () => {
+      try {
+        if (window.firebase?.auth) {
+          window.firebase.auth().onAuthStateChanged(u => {
+            if (u) setTimeout(() => { syncSwConfig(); updateBellDot(); }, 800);
+          });
+        }
+      } catch (_) {}
+    };
+    bindAuth();
     syncSwConfig();
     updateBellDot();
-    setTimeout(() => { syncSwConfig(); updateBellDot(); }, 4000);
+    setTimeout(() => { bindAuth(); syncSwConfig(); updateBellDot(); }, 3000);
+    setTimeout(() => { syncSwConfig(); updateBellDot(); }, 8000);
   });
 })();
 </script>

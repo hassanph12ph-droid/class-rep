@@ -1,4 +1,4 @@
-const CACHE = 'batch-v66';
+const CACHE = 'batch-v67';
 // Cached static libraries & shell (excludes res.cloudinary.com so heavy PDFs never bloat phone storage)
 const LIBS = [
   'cdn.tailwindcss.com',
@@ -54,13 +54,17 @@ async function getPushConfig() {
 
 self.addEventListener('message', e => {
   if (e.data && e.data.type === 'SET_PUSH_CONFIG') {
-    e.waitUntil(savePushConfig({
-      workerUrl: (e.data.workerUrl || '').replace(/\/+$/, ''),
-      uniId: e.data.uniId || '',
-      collegeId: e.data.collegeId || '',
-      stage: e.data.stage || '',
-      section: e.data.section || ''
-    }));
+    e.waitUntil((async () => {
+      const prev = await getPushConfig();
+      const nextUrl = (e.data.workerUrl || '').replace(/\/+$/, '');
+      await savePushConfig({
+        workerUrl: nextUrl || prev.workerUrl || '',
+        uniId: e.data.uniId || prev.uniId || '',
+        collegeId: e.data.collegeId || prev.collegeId || '',
+        stage: e.data.stage || prev.stage || '',
+        section: e.data.section || prev.section || ''
+      });
+    })());
   }
 });
 
@@ -87,8 +91,15 @@ self.addEventListener('push', e => {
             stage: cfg.stage || '',
             t: String(Date.now())
           });
-          const res = await fetch(`${cfg.workerUrl}/push/latest?${q.toString()}`, { cache: 'no-store' });
-          if (res.ok) payload = await res.json();
+          const reqUrl = `${cfg.workerUrl}/push/latest?${q.toString()}`;
+          for (let attempt = 0; attempt < 2 && !payload; attempt++) {
+            try {
+              const res = await fetch(reqUrl, { cache: 'no-store' });
+              if (res.ok) payload = await res.json();
+            } catch (_) {
+              await new Promise(r => setTimeout(r, 600));
+            }
+          }
         }
       } catch (_) {}
     }
