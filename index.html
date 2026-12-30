@@ -241,6 +241,18 @@ body:has(#studio-fs-topbar:not(.hidden):not(.opacity-0)) #studio-fs-menu-btn { o
   <!-- Main App Content -->
   <main class="max-w-7xl mx-auto px-4 py-5 pb-24">
 
+    <!-- Remote App Update Banner (driven by Firestore config/app_version) -->
+    <div id="app-update-banner" class="hidden mb-3 px-4 py-3 rounded-2xl bg-gradient-to-l from-indigo-600 to-brand-600 text-white shadow-md flex flex-wrap items-center justify-between gap-2.5">
+      <div class="min-w-0 space-y-0.5">
+        <div class="text-xs sm:text-sm font-black flex items-center gap-1.5">
+          <span>يوجد تحديث جديد للمنصة</span>
+          <span id="app-update-ver-badge" class="px-2 py-0.5 rounded-full bg-white/20 text-[10px] font-black en-text"></span>
+        </div>
+        <p id="app-update-note" class="hidden text-[11px] font-bold text-white/90 truncate"></p>
+      </div>
+      <button type="button" id="app-update-now-btn" class="px-4 py-1.5 rounded-xl bg-white hover:bg-slate-100 text-brand-700 text-xs font-black shadow-sm transition active:scale-95 shrink-0">تحديث الآن</button>
+    </div>
+
     <!-- Quick Role Action Strip (non-overlapping, replaces floating top-left pills) -->
     <div id="quick-role-strip" class="flex items-center justify-end gap-2 mb-3 empty:hidden">
       <button type="button" id="owner-uni-banner" class="hidden w-full sm:w-auto inline-flex items-center justify-center gap-2 px-4 py-2 rounded-2xl bg-amber-400 hover:bg-amber-300 text-slate-950 font-black text-xs shadow-sm border border-amber-500/40 transition active:scale-[0.98]" dir="rtl" title="الرجوع إلى لوحة المدير العليا">
@@ -3230,6 +3242,23 @@ body:has(#studio-fs-topbar:not(.hidden):not(.opacity-0)) #studio-fs-menu-btn { o
             <div class="flex items-center gap-2 flex-wrap">
               <button type="button" id="sa-summaries-worker-save" class="px-4 py-2 rounded-xl bg-amber-600 hover:bg-amber-700 text-white text-xs font-extrabold transition">حفظ رابط الملخصات</button>
               <span id="sa-summaries-worker-status" class="text-[11px] font-bold text-slate-500 dark:text-slate-400"></span>
+            </div>
+          </div>
+
+          <div class="bg-white dark:bg-slate-900 p-4 rounded-2xl border border-indigo-200 dark:border-indigo-800/70 space-y-3 shadow-sm">
+            <div class="space-y-1">
+              <div class="text-sm font-extrabold text-slate-900 dark:text-white">إصدار المنصة وإشعار التحديث الفوري</div>
+              <p class="text-[11px] text-slate-500 dark:text-slate-400 leading-5">
+                بعد رفع <span dir="ltr" class="font-mono">index.html</span> جديد، زِد رقم الإصدار هنا حتى يظهر لكل الطلاب شريط <b>«يوجد تحديث جديد — تحديث الآن»</b> ويمسح الكاش تلقائياً. (الإصدار الحالي بالملف: <b class="en-text">70</b>)
+              </p>
+            </div>
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
+              <input id="sa-app-version-input" type="number" min="1" placeholder="مثال: 71" class="px-3 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs font-bold en-text" />
+              <input id="sa-app-version-note" type="text" placeholder="وصف مختصر للتحديث (اختياري)" class="sm:col-span-2 px-3 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs font-bold" />
+            </div>
+            <div class="flex items-center gap-2 flex-wrap">
+              <button type="button" id="sa-app-version-save" class="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-extrabold transition">نشر إشعار التحديث للجميع</button>
+              <span id="sa-app-version-status" class="text-[11px] font-bold text-slate-500 dark:text-slate-400"></span>
             </div>
           </div>
         </div>
@@ -20506,6 +20535,120 @@ if (reps) html += `<p>المسؤول عن الموافقة: <b>${h(reps.map(r =>
       } finally {
         saveBtn.disabled = false;
       }
+    });
+  });
+})();
+</script>
+
+<script>
+/* ===== In-App Forced Update Checker (Firestore config/app_version) ===== */
+(function () {
+  const LOCAL_APP_VERSION = 70;
+  const docRef = () => window.firebase?.firestore?.().collection('config').doc('app_version');
+
+  async function checkForAppUpdate() {
+    try {
+      const ref = docRef();
+      if (!ref) return;
+      const snap = await ref.get();
+      if (!snap.exists) return;
+      const data = snap.data() || {};
+      const remoteVer = Number(data.version || 0);
+      const banner = document.getElementById('app-update-banner');
+      if (!banner) return;
+      if (remoteVer > LOCAL_APP_VERSION) {
+        const badge = document.getElementById('app-update-ver-badge');
+        const noteEl = document.getElementById('app-update-note');
+        if (badge) badge.textContent = `v${remoteVer}`;
+        if (noteEl) {
+          const noteTxt = String(data.note || '').trim();
+          noteEl.textContent = noteTxt;
+          noteEl.classList.toggle('hidden', !noteTxt);
+        }
+        banner.classList.remove('hidden');
+      } else {
+        banner.classList.add('hidden');
+      }
+    } catch (_) {}
+  }
+
+  async function forceAppUpdateNow(btn) {
+    if (btn) { btn.disabled = true; btn.textContent = 'جاري التحديث...'; }
+    try {
+      if ('caches' in window) {
+        const keys = await caches.keys();
+        await Promise.all(
+          keys.filter(k => k !== 'batch-push-meta-v1').map(k => caches.delete(k))
+        );
+      }
+      if (navigator.serviceWorker) {
+        const regs = await navigator.serviceWorker.getRegistrations();
+        await Promise.all(regs.map(r => r.update().catch(() => {})));
+      }
+    } catch (_) {}
+    const u = new URL(window.location.href);
+    u.searchParams.set('upd', String(Date.now()));
+    window.location.replace(u.toString());
+  }
+
+  document.addEventListener('DOMContentLoaded', () => {
+    const updBtn = document.getElementById('app-update-now-btn');
+    updBtn?.addEventListener('click', () => forceAppUpdateNow(updBtn));
+
+    const vInput = document.getElementById('sa-app-version-input');
+    const vNote = document.getElementById('sa-app-version-note');
+    const vSave = document.getElementById('sa-app-version-save');
+    const vStatus = document.getElementById('sa-app-version-status');
+
+    const loadAdminVer = async () => {
+      try {
+        const ref = docRef();
+        if (!ref) return;
+        const snap = await ref.get();
+        if (snap.exists) {
+          const d = snap.data() || {};
+          if (vInput && d.version) vInput.value = String(d.version);
+          if (vNote && d.note) vNote.value = String(d.note);
+          if (vStatus) vStatus.textContent = `المنشور حالياً: v${d.version || LOCAL_APP_VERSION}`;
+        } else {
+          if (vInput) vInput.value = String(LOCAL_APP_VERSION);
+          if (vStatus) vStatus.textContent = `الافتراضي: v${LOCAL_APP_VERSION}`;
+        }
+      } catch (_) {}
+    };
+
+    document.querySelector('[data-sa-tab="data"]')?.addEventListener('click', () => { loadAdminVer(); });
+    vSave?.addEventListener('click', async () => {
+      const num = Number(vInput?.value || 0);
+      if (!num || num < 1) {
+        if (vStatus) vStatus.textContent = 'اكتب رقم إصدار صحيح';
+        return;
+      }
+      vSave.disabled = true;
+      try {
+        const ref = docRef();
+        if (!ref) throw new Error('no_db');
+        const note = String(vNote?.value || '').trim().slice(0, 140);
+        await ref.set({ version: num, note, updatedAt: Date.now() }, { merge: true });
+        if (vStatus) vStatus.textContent = `تم نشر إشعار التحديث v${num} ✓`;
+        if (typeof showToast === 'function') showToast(`تم نشر إشعار التحديث v${num} للطلاب ✓`);
+        checkForAppUpdate();
+      } catch (_) {
+        if (vStatus) vStatus.textContent = 'فشل الحفظ (للمدير فقط)';
+      } finally {
+        vSave.disabled = false;
+      }
+    });
+
+    window.firebase?.auth?.()?.onAuthStateChanged?.((u) => {
+      if (u) {
+        checkForAppUpdate();
+        loadAdminVer();
+      }
+    });
+    setTimeout(checkForAppUpdate, 2000);
+    document.addEventListener('visibilitychange', () => {
+      if (document.visibilityState === 'visible') checkForAppUpdate();
     });
   });
 })();
