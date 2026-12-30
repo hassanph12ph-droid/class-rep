@@ -11047,9 +11047,12 @@ function bindLectureCardButtons(container) {
           .where('stage', '==', stage)
           .get();
         const list = [];
+        const myUid = window.firebase?.auth?.().currentUser?.uid || '';
         snap.forEach(doc => {
           const d = doc.data() || {};
           if (d.status !== 'approved') return;
+          // إخفاء حساب المدير وحساب المستخدم نفسه والحسابات المؤشرة كمحذوفة
+          if (d.role === 'admin' || d.deleted === true || doc.id === myUid) return;
           list.push({
             id: doc.id,
             uid: doc.id,
