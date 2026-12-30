@@ -219,6 +219,10 @@ body:has(#studio-fs-topbar:not(.hidden):not(.opacity-0)) #studio-fs-menu-btn { o
 
       <!-- Desktop Controls -->
       <div class="flex items-center gap-2 shrink-0">
+        <button type="button" id="push-notify-btn" class="relative w-8 h-8 rounded-xl border border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800 flex items-center justify-center transition" title="إشعارات المنصة" aria-label="إشعارات المنصة">
+          <i data-lucide="bell" class="w-4 h-4 text-slate-600 dark:text-slate-300"></i>
+          <span id="push-notify-dot" class="hidden absolute top-1 right-1 w-2 h-2 rounded-full bg-emerald-500 ring-2 ring-white dark:ring-slate-900"></span>
+        </button>
         <button type="button" id="net-status-btn" class="w-8 h-8 rounded-xl border border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800 flex items-center justify-center transition" title="حالة الاتصال بـ Firebase" aria-label="حالة الاتصال بـ Firebase">
           <span id="net-status-dot" class="w-2.5 h-2.5 rounded-full bg-amber-400 animate-pulse shadow-sm"></span>
         </button>
@@ -3137,12 +3141,33 @@ body:has(#studio-fs-topbar:not(.hidden):not(.opacity-0)) #studio-fs-menu-btn { o
       <!-- Super Admin Content -->
       <div id="sa-content" class="hidden space-y-5">
         <!-- Tabs -->
-        <div class="grid grid-cols-5 gap-1 bg-white dark:bg-slate-900 p-1.5 rounded-2xl border border-slate-200 dark:border-slate-800">
+        <div class="grid grid-cols-6 gap-1 bg-white dark:bg-slate-900 p-1.5 rounded-2xl border border-slate-200 dark:border-slate-800">
           <button type="button" data-sa-tab="requests" class="sa-tab-btn py-2 px-1 rounded-xl text-[11px] font-extrabold transition relative">الطلبات <span id="sa-pending-badge" class="hidden mr-0.5 px-1.5 py-0.2 rounded-full bg-amber-400 text-slate-950 text-[10px] font-black">0</span></button>
           <button type="button" data-sa-tab="unis" class="sa-tab-btn py-2 px-1 rounded-xl text-[11px] font-extrabold transition">الجامعات</button>
           <button type="button" data-sa-tab="colleges" class="sa-tab-btn py-2 px-1 rounded-xl text-[11px] font-extrabold transition">الكليات</button>
           <button type="button" data-sa-tab="reps" class="sa-tab-btn py-2 px-1 rounded-xl text-[11px] font-extrabold transition">الممثلون</button>
           <button type="button" data-sa-tab="settings" class="sa-tab-btn py-2 px-1 rounded-xl text-[11px] font-extrabold transition">الإعدادات</button>
+          <button type="button" data-sa-tab="data" class="sa-tab-btn py-2 px-1 rounded-xl text-[11px] font-extrabold transition">بيانات</button>
+        </div>
+
+        <!-- Tab: بيانات (Admin-only saved settings in Firestore config/push_settings) -->
+        <div id="sa-panel-data" class="sa-panel hidden space-y-4">
+          <div class="bg-white dark:bg-slate-900 p-4 rounded-2xl border border-slate-200 dark:border-slate-800 space-y-3 shadow-sm">
+            <div class="space-y-1">
+              <div class="text-sm font-extrabold text-slate-900 dark:text-white">بيانات إشعارات الخلفية</div>
+              <p class="text-[11px] text-slate-500 dark:text-slate-400 leading-5">
+                الرابط ينحفظ داخل Firebase (<span dir="ltr" class="font-mono">config/push_settings</span>) وما يظهر بالكود أبداً، فيبقى موجود حتى بعد تحديث <span dir="ltr" class="font-mono">index.html</span>.
+              </p>
+            </div>
+            <label class="block space-y-1.5">
+              <span class="text-xs font-bold text-slate-700 dark:text-slate-300">رابط Worker الإشعارات</span>
+              <input id="sa-push-worker-input" type="url" dir="ltr" placeholder="https://..." class="w-full px-3 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs font-mono" />
+            </label>
+            <div class="flex items-center gap-2 flex-wrap">
+              <button type="button" id="sa-push-worker-save" class="px-4 py-2 rounded-xl bg-brand-600 hover:bg-brand-700 text-white text-xs font-extrabold transition">حفظ</button>
+              <span id="sa-push-worker-status" class="text-[11px] font-bold text-slate-500 dark:text-slate-400"></span>
+            </div>
+          </div>
         </div>
 
         <!-- Tab: Pending Student Requests & Members -->
@@ -19800,6 +19825,368 @@ if (reps) html += `<p>المسؤول عن الموافقة: <b>${h(reps.map(r =>
     if (me?.role === 'rep' || me?.role === 'admin') item('نقل إلى المرحلة التالية', () => window.__openStagePage?.());
     document.body.appendChild(menu);
   };
+})();
+</script>
+
+<script>
+/* ===== Web Push Notifications (Reads Worker URL from Firestore config/push_settings) ===== */
+(function () {
+  let cachedWorkerUrl = '';
+  const fs = () => window.firebase?.firestore?.();
+  const docRef = () => fs()?.collection('config').doc('push_settings');
+
+  const getScope = () => {
+    const p = (typeof window.__getProfile === 'function' && window.__getProfile()) || {};
+    return {
+      uniId: p.uniId || p.universityId || '',
+      collegeId: p.collegeId || p.colId || '',
+      stage: p.stage || '',
+      section: p.section || '',
+      role: p.role || '',
+      status: p.status || ''
+    };
+  };
+
+  async function getIdToken() {
+    try {
+      const user = window.firebase?.auth?.().currentUser;
+      return user ? await user.getIdToken() : '';
+    } catch (_) {
+      return '';
+    }
+  }
+
+  async function loadWorkerUrl(force = false) {
+    if (cachedWorkerUrl && !force) return cachedWorkerUrl;
+    try {
+      const ref = docRef();
+      if (!ref) return '';
+      const snap = await ref.get();
+      if (snap.exists) {
+        const u = String(snap.data()?.workerUrl || '').trim().replace(/\/+$/, '');
+        if (u) cachedWorkerUrl = u;
+      }
+    } catch (_) {}
+    return cachedWorkerUrl;
+  }
+
+  async function saveWorkerUrl(raw) {
+    const clean = String(raw || '').trim().replace(/\/+$/, '');
+    if (clean && !/^https:\/\//.test(clean)) {
+      throw new Error('الرابط لازم يبدأ بـ https://');
+    }
+    const ref = docRef();
+    if (!ref) throw new Error('Firebase غير جاهز حالياً');
+    await ref.set({ workerUrl: clean, updatedAt: Date.now() }, { merge: true });
+    cachedWorkerUrl = clean;
+    await syncSwConfig();
+    return clean;
+  }
+
+  function urlBase64ToUint8Array(base64String) {
+    const padding = '='.repeat((4 - (base64String.length % 4)) % 4);
+    const raw = atob((base64String + padding).replace(/-/g, '+').replace(/_/g, '/'));
+    const out = new Uint8Array(raw.length);
+    for (let i = 0; i < raw.length; i++) out[i] = raw.charCodeAt(i);
+    return out;
+  }
+
+  async function syncSwConfig() {
+    if (!('serviceWorker' in navigator)) return;
+    try {
+      const workerUrl = await loadWorkerUrl();
+      const reg = await navigator.serviceWorker.ready;
+      const s = getScope();
+      reg.active?.postMessage({
+        type: 'SET_PUSH_CONFIG',
+        workerUrl,
+        uniId: s.uniId,
+        collegeId: s.collegeId,
+        stage: s.stage,
+        section: s.section
+      });
+    } catch (_) {}
+  }
+
+  async function getCurrentSub() {
+    if (!('serviceWorker' in navigator) || !('PushManager' in window)) return null;
+    try {
+      const reg = await navigator.serviceWorker.ready;
+      return await reg.pushManager.getSubscription();
+    } catch (_) {
+      return null;
+    }
+  }
+
+  async function updateBellDot() {
+    const dot = document.getElementById('push-notify-dot');
+    if (!dot) return;
+    const sub = await getCurrentSub();
+    dot.classList.toggle('hidden', !(sub && Notification.permission === 'granted'));
+  }
+
+  async function subscribePush() {
+    if (!('serviceWorker' in navigator) || !('PushManager' in window) || !('Notification' in window)) {
+      throw new Error('المتصفح الحالي لا يدعم إشعارات الخلفية.');
+    }
+    const token = await getIdToken();
+    if (!token) throw new Error('سجّل دخول بحسابك أولاً حتى تتفعل الإشعارات.');
+
+    const workerUrl = await loadWorkerUrl(true);
+    if (!workerUrl) {
+      throw new Error('رابط إشعارات الخلفية ما محفوظ بعد — المدير يضيفه من لوحة الإدارة → بيانات.');
+    }
+
+    const perm = await Notification.requestPermission();
+    if (perm !== 'granted') {
+      throw new Error(perm === 'denied' ? 'تم حظر الإشعارات من إعدادات المتصفح.' : 'لم يتم منح إذن الإشعارات.');
+    }
+
+    const keyRes = await fetch(`${workerUrl}/push/public-key`, { cache: 'no-store' });
+    const keyData = await keyRes.json().catch(() => ({}));
+    if (!keyRes.ok || !keyData.publicKey) {
+      throw new Error(keyData.error || 'تعذّر جلب مفتاح VAPID من Worker الإشعارات.');
+    }
+
+    const reg = await navigator.serviceWorker.ready;
+    const existing = await reg.pushManager.getSubscription();
+    const sub = existing || await reg.pushManager.subscribe({
+      userVisibleOnly: true,
+      applicationServerKey: urlBase64ToUint8Array(keyData.publicKey)
+    });
+
+    const saveRes = await fetch(`${workerUrl}/push/subscribe`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        Authorization: `Bearer ${token}`
+      },
+      body: JSON.stringify({ subscription: sub.toJSON() })
+    });
+    const saveData = await saveRes.json().catch(() => ({}));
+    if (!saveRes.ok) {
+      throw new Error(saveData.error || 'تعذّر حفظ الاشتراك (تأكد إن حسابك مقبول).');
+    }
+
+    await syncSwConfig();
+    await updateBellDot();
+    return sub;
+  }
+
+  async function unsubscribePush() {
+    const sub = await getCurrentSub();
+    if (!sub) return;
+    const workerUrl = await loadWorkerUrl();
+    if (workerUrl) {
+      await fetch(`${workerUrl}/push/unsubscribe`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ endpoint: sub.endpoint })
+      }).catch(() => {});
+    }
+    await sub.unsubscribe().catch(() => {});
+    await updateBellDot();
+  }
+
+  async function sendWebPush({ title, body, url = './', section = '', allUsers = false }) {
+    const token = await getIdToken();
+    if (!token) throw new Error('سجّل دخول أولاً');
+    const workerUrl = await loadWorkerUrl(true);
+    if (!workerUrl) {
+      throw new Error('أضف رابط Worker الإشعارات أولاً من لوحة الإدارة → بيانات.');
+    }
+    const res = await fetch(`${workerUrl}/push/send`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        Authorization: `Bearer ${token}`
+      },
+      body: JSON.stringify({ title, body, url, section, allUsers })
+    });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) throw new Error(data.error || 'فشل إرسال الإشعار');
+    return data;
+  }
+
+  window.__sendWebPushNotification = sendWebPush;
+  window.__syncPushConfig = syncSwConfig;
+
+  function wireAdminDataTab() {
+    const input = document.getElementById('sa-push-worker-input');
+    const saveBtn = document.getElementById('sa-push-worker-save');
+    const statusEl = document.getElementById('sa-push-worker-status');
+    const dataTabBtn = document.querySelector('[data-sa-tab="data"]');
+
+    const populate = async () => {
+      if (!input) return;
+      if (statusEl) statusEl.textContent = 'جاري التحميل...';
+      const u = await loadWorkerUrl(true);
+      input.value = u || '';
+      if (statusEl) statusEl.textContent = u ? 'تم استرجاع الرابط من Firebase.' : 'لا يوجد رابط محفوظ بعد.';
+    };
+
+    if (dataTabBtn) {
+      dataTabBtn.addEventListener('click', populate);
+    }
+
+    if (saveBtn) {
+      saveBtn.onclick = async () => {
+        saveBtn.disabled = true;
+        if (statusEl) statusEl.textContent = 'جاري الحفظ...';
+        try {
+          const saved = await saveWorkerUrl(input?.value || '');
+          if (statusEl) statusEl.textContent = saved ? 'تم الحفظ في Firebase بنجاح.' : 'تم مسح الرابط.';
+        } catch (err) {
+          if (statusEl) statusEl.textContent = '';
+          alert(err.message || 'تعذّر الحفظ (تأكد إنك مسجّل دخول بحساب المدير).');
+        } finally {
+          saveBtn.disabled = false;
+        }
+      };
+    }
+  }
+
+  function openPushModal() {
+    document.getElementById('push-notify-modal')?.remove();
+    const s = getScope();
+    const isStaff = s.status === 'approved' && (s.role === 'admin' || s.role === 'rep');
+    const isAdmin = s.status === 'approved' && s.role === 'admin';
+
+    const modal = document.createElement('div');
+    modal.id = 'push-notify-modal';
+    modal.className = 'fixed inset-0 z-[190] bg-black/50 backdrop-blur-sm flex items-center justify-center p-4';
+    modal.innerHTML = `
+      <div class="w-full max-w-md rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 shadow-2xl p-5 space-y-4 text-slate-800 dark:text-slate-100" dir="rtl">
+        <div class="flex items-center justify-between gap-2">
+          <h3 class="text-base font-extrabold">إشعارات المنصة</h3>
+          <button type="button" id="push-modal-close" class="w-8 h-8 rounded-xl bg-slate-100 dark:bg-slate-800 font-bold text-slate-600 dark:text-slate-300">✕</button>
+        </div>
+
+        <div id="push-status-box" class="p-3 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs font-bold leading-6">
+          جاري فحص حالة الإشعارات...
+        </div>
+
+        <div class="flex gap-2">
+          <button type="button" id="push-enable-btn" class="flex-1 py-2.5 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-extrabold transition">
+            تفعيل الإشعارات
+          </button>
+          <button type="button" id="push-disable-btn" class="hidden flex-1 py-2.5 px-4 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-extrabold transition">
+            إيقاف الإشعارات
+          </button>
+        </div>
+
+        <p class="text-[11px] text-slate-500 dark:text-slate-400 leading-5">
+          توصلك الإشعارات حتى لو الموقع مغلق. على آيفون (iOS 16.4+) لازم تضيف الموقع للشاشة الرئيسية أولاً.
+        </p>
+
+        ${isStaff ? `
+        <div class="pt-3 border-t border-slate-200 dark:border-slate-700 space-y-2.5">
+          <h4 class="text-xs font-extrabold text-brand-600 dark:text-brand-400">إرسال إشعار للطلاب</h4>
+          <input id="push-send-title" type="text" placeholder="عنوان الإشعار (مثلاً: محاضرة جديدة)" class="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs" />
+          <textarea id="push-send-body" rows="2" placeholder="نص الإشعار..." class="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs"></textarea>
+          ${isAdmin ? `
+          <label class="flex items-center gap-2 text-[11px] font-bold">
+            <input id="push-send-all" type="checkbox" class="rounded" />
+            <span>إرسال لجميع الجامعات والمراحل</span>
+          </label>` : ''}
+          <button type="button" id="push-send-btn" class="w-full py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-extrabold transition">
+            إرسال الإشعار الآن
+          </button>
+        </div>` : ''}
+      </div>
+    `;
+    document.body.appendChild(modal);
+
+    const statusBox = modal.querySelector('#push-status-box');
+    const enableBtn = modal.querySelector('#push-enable-btn');
+    const disableBtn = modal.querySelector('#push-disable-btn');
+
+    const refresh = async () => {
+      if (!('Notification' in window) || !('serviceWorker' in navigator) || !('PushManager' in window)) {
+        statusBox.textContent = 'المتصفح الحالي لا يدعم إشعارات الخلفية.';
+        enableBtn.disabled = true;
+        enableBtn.classList.add('opacity-50');
+        return;
+      }
+      const sub = await getCurrentSub();
+      if (Notification.permission === 'denied') {
+        statusBox.textContent = 'الإشعارات محظورة من إعدادات المتصفح. فعّلها يدوياً من إعدادات الموقع.';
+        enableBtn.classList.add('hidden');
+        disableBtn.classList.add('hidden');
+      } else if (sub && Notification.permission === 'granted') {
+        statusBox.textContent = 'الإشعارات مفعّلة على هذا الجهاز وستصلك حتى لو الموقع مغلق.';
+        enableBtn.classList.add('hidden');
+        disableBtn.classList.remove('hidden');
+      } else {
+        statusBox.textContent = 'الإشعارات غير مفعّلة بعد على هذا الجهاز.';
+        enableBtn.classList.remove('hidden');
+        disableBtn.classList.add('hidden');
+      }
+    };
+
+    modal.querySelector('#push-modal-close').onclick = () => modal.remove();
+    modal.onclick = e => { if (e.target === modal) modal.remove(); };
+
+    enableBtn.onclick = async () => {
+      enableBtn.disabled = true;
+      enableBtn.textContent = 'جاري التفعيل...';
+      try {
+        await subscribePush();
+        await refresh();
+      } catch (err) {
+        alert(err.message || 'تعذّر تفعيل الإشعارات');
+      } finally {
+        enableBtn.disabled = false;
+        enableBtn.textContent = 'تفعيل الإشعارات';
+      }
+    };
+
+    disableBtn.onclick = async () => {
+      disableBtn.disabled = true;
+      disableBtn.textContent = 'جاري الإيقاف...';
+      try {
+        await unsubscribePush();
+        await refresh();
+      } finally {
+        disableBtn.disabled = false;
+        disableBtn.textContent = 'إيقاف الإشعارات';
+      }
+    };
+
+    const sendBtn = modal.querySelector('#push-send-btn');
+    if (sendBtn) {
+      sendBtn.onclick = async () => {
+        const title = modal.querySelector('#push-send-title').value.trim();
+        const body = modal.querySelector('#push-send-body').value.trim();
+        const allUsers = !!modal.querySelector('#push-send-all')?.checked;
+        if (!title) return alert('اكتب عنوان الإشعار أولاً');
+        sendBtn.disabled = true;
+        sendBtn.textContent = 'جاري الإرسال...';
+        try {
+          const r = await sendWebPush({ title, body, allUsers });
+          alert(`تم الإرسال: ${r.sent} ناجح، ${r.failed} فشل، ${r.removed} اشتراك منتهي حُذف.`);
+          modal.querySelector('#push-send-title').value = '';
+          modal.querySelector('#push-send-body').value = '';
+        } catch (err) {
+          alert(err.message || 'تعذّر الإرسال');
+        } finally {
+          sendBtn.disabled = false;
+          sendBtn.textContent = 'إرسال الإشعار الآن';
+        }
+      };
+    }
+
+    refresh();
+  }
+
+  document.addEventListener('DOMContentLoaded', () => {
+    const btn = document.getElementById('push-notify-btn');
+    if (btn) btn.onclick = openPushModal;
+    wireAdminDataTab();
+    syncSwConfig();
+    updateBellDot();
+    setTimeout(() => { syncSwConfig(); updateBellDot(); }, 4000);
+  });
 })();
 </script>
 </body>
