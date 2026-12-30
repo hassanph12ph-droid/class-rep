@@ -2868,7 +2868,7 @@ body:has(#studio-fs-topbar:not(.hidden):not(.opacity-0)) #studio-fs-menu-btn { o
         <div id="sum-wrap-file" class="hidden">
           <label class="block text-xs font-bold mb-1">اختر الملف (PDF أو صورة)</label>
           <input id="sum-inp-file" type="file" accept=".pdf,application/pdf,image/*" class="w-full text-xs px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-dashed border-indigo-300 dark:border-indigo-700" />
-          <p id="sum-file-hint" class="text-[11px] text-slate-500 mt-1">الحجم المفضل أقل من 2MB للعرض السريع داخل المتصفح.</p>
+          <p id="sum-file-hint" class="text-[11px] text-slate-500 mt-1">تُحفظ الملفات على Cloudflare R2 (الحد الأقصى 10MB للـ PDF أو الصورة).</p>
         </div>
         <div class="flex items-center justify-end gap-2 pt-1">
           <button type="button" id="sum-modal-cancel-btn" class="px-4 py-2 rounded-xl border border-slate-200 dark:border-slate-700 text-xs font-bold">إلغاء</button>
@@ -3200,6 +3200,23 @@ body:has(#studio-fs-topbar:not(.hidden):not(.opacity-0)) #studio-fs-menu-btn { o
             <div class="flex items-center gap-2 flex-wrap">
               <button type="button" id="sa-push-worker-save" class="px-4 py-2 rounded-xl bg-brand-600 hover:bg-brand-700 text-white text-xs font-extrabold transition">حفظ</button>
               <span id="sa-push-worker-status" class="text-[11px] font-bold text-slate-500 dark:text-slate-400"></span>
+            </div>
+          </div>
+
+          <div class="bg-white dark:bg-slate-900 p-4 rounded-2xl border border-amber-200 dark:border-amber-800/70 space-y-3 shadow-sm">
+            <div class="space-y-1">
+              <div class="text-sm font-extrabold text-slate-900 dark:text-white">بيانات ملخصات الطلبة (Cloudflare R2 منفصل)</div>
+              <p class="text-[11px] text-slate-500 dark:text-slate-400 leading-5">
+                رابط Worker الملخصات المستقل ينحفظ داخل Firebase (<span dir="ltr" class="font-mono">config/summaries_settings</span>) وما يظهر بالكود أبداً.
+              </p>
+            </div>
+            <label class="block space-y-1.5">
+              <span class="text-xs font-bold text-slate-700 dark:text-slate-300">رابط Worker الملخصات</span>
+              <input id="sa-summaries-worker-input" type="url" dir="ltr" placeholder="https://..." class="w-full px-3 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs font-mono" />
+            </label>
+            <div class="flex items-center gap-2 flex-wrap">
+              <button type="button" id="sa-summaries-worker-save" class="px-4 py-2 rounded-xl bg-amber-600 hover:bg-amber-700 text-white text-xs font-extrabold transition">حفظ رابط الملخصات</button>
+              <span id="sa-summaries-worker-status" class="text-[11px] font-bold text-slate-500 dark:text-slate-400"></span>
             </div>
           </div>
         </div>
@@ -5105,6 +5122,7 @@ function bindLectureCardButtons(container) {
       document.getElementById(id)?.addEventListener('click', () => {
         const mode = id === 'lec-mode-btn-practical' ? 'عملي' : (id === 'lec-mode-btn-summaries' ? 'ملخصات' : 'نظري');
         window.__activeLectureKind = mode;
+        if (mode === 'ملخصات') window.__fetchSummariesFromR2?.();
         const typeSel = document.getElementById('lecture-type-filter');
         if (typeSel && typeSel.value !== 'all' && typeSel.value !== mode) typeSel.value = 'all';
         renderLectures();
@@ -12275,6 +12293,7 @@ ${body}`;
     function openSubmitSummaryModal(preferredSubject = '') {
       const m = document.getElementById('submit-summary-modal');
       if (!m) return;
+      window.__fetchSummariesFromR2?.().then(() => { populateSummaryModalSubjects(typeof preferredSubject === 'string' ? preferredSubject : ''); });
       populateSummaryModalSubjects(typeof preferredSubject === 'string' ? preferredSubject : '');
       m.classList.remove('hidden');
       m.classList.add('flex');
@@ -12325,6 +12344,7 @@ ${body}`;
 
       let content = '';
       let fileName = '';
+      let fileObj = null;
       if (kind === 'text') {
         content = document.getElementById('sum-inp-text').value.trim();
         if (!content) {
@@ -12337,57 +12357,71 @@ ${body}`;
           showToast('اختر ملف PDF أو صورة أولاً', 'error');
           return;
         }
-        fileName = file.name;
-        if (kind === 'image' && typeof compressImageFile === 'function') {
-          content = await compressImageFile(file, 1100, 0.8);
-        } else {
-          if (file.size > 2.2 * 1024 * 1024) {
-            showToast('حجم الملف كبير جداً للتخزين المحلي (اختر ملفاً أقل من 2MB)', 'error');
-            return;
-          }
-          content = await new Promise((res, rej) => {
-            const r = new FileReader();
-            r.onload = () => res(r.result);
-            r.onerror = rej;
-            r.readAsDataURL(file);
-          });
+        if (file.size > 10 * 1024 * 1024) {
+          showToast('حجم الملف أكبر من 10MB — اختر ملفاً أصغر', 'error');
+          return;
         }
+        fileObj = file;
+        fileName = file.name;
       }
 
       const prof = getCurrentStudentProfile();
-      state.studentSummaries.unshift({
-        id: 'sum-' + Date.now(),
+      const newSum = {
         num: numVal,
         title,
         subject,
         kind,
         content,
         fileName,
-        authorId: prof.id,
         authorName: prof.name || 'طالب',
         date: todayStr(),
-        status: 'pending',
-        rejectReason: ''
-      });
-      saveState();
-      e.target.reset();
-      closeSubmitSummaryModal();
-      renderStudentSummaries();
-      showToast('تم رفع الملخص وهو الآن بانتظار موافقة الممثل');
+      };
+      const submitBtn = e.target.querySelector('button[type="submit"]');
+      if (submitBtn) { submitBtn.disabled = true; submitBtn.textContent = 'جاري الرفع...'; }
+      try {
+        if (typeof window.__saveSummaryToCloud === 'function') {
+          const res = await window.__saveSummaryToCloud(newSum, fileObj);
+          if (res && res.ok) {
+            e.target.reset();
+            closeSubmitSummaryModal();
+            showToast('تم رفع الملخص إلى Cloudflare R2 وهو بانتظار موافقة الممثل ✓');
+          } else {
+            showToast((res && res.error) || 'تعذّر رفع الملخص', 'error');
+          }
+        } else {
+          showToast('سجّل الدخول أولاً لرفع الملخص', 'error');
+        }
+      } finally {
+        if (submitBtn) { submitBtn.disabled = false; submitBtn.textContent = 'إرسال للمراجعة'; }
+      }
     });
 
-    function openPreviewSummaryModal(id) {
+    async function openPreviewSummaryModal(id) {
       const item = (state.studentSummaries || []).find(s => s.id === id);
       if (!item) return;
       document.getElementById('prev-sum-title').textContent = item.title;
       document.getElementById('prev-sum-meta').textContent = `${Number(item.num) > 0 ? `#${Number(item.num)} • ` : ''}${item.subject} • بواسطة: ${item.authorName} • ${item.date}`;
       const body = document.getElementById('prev-sum-body');
+      let mediaSrc = item.content || '';
+      if (item.hasFile && typeof window.__getSummariesWorkerConfig === 'function') {
+        try {
+          const cfg = await window.__getSummariesWorkerConfig();
+          const bUrl = String(cfg?.workerUrl || '').trim().replace(/\/+$/, '');
+          const u = window.firebase?.auth?.()?.currentUser;
+          const freshTok = u ? await u.getIdToken(true) : '';
+          if (bUrl && freshTok) mediaSrc = `${bUrl}/summaries/file/${encodeURIComponent(item.id)}?token=${encodeURIComponent(freshTok)}`;
+        } catch (_) {
+          mediaSrc = item.fileUrl || item.content || '';
+        }
+      } else if (item.fileUrl) {
+        mediaSrc = item.fileUrl;
+      }
       if (item.kind === 'image') {
-        body.innerHTML = `<img src="${escH(item.content)}" alt="${escH(item.title)}" class="max-w-full mx-auto rounded-xl shadow" />`;
+        body.innerHTML = `<img src="${escH(mediaSrc)}" alt="${escH(item.title)}" class="max-w-full mx-auto rounded-xl shadow" />`;
       } else if (item.kind === 'pdf') {
         body.innerHTML = `<div class="space-y-3 text-center">
-          <iframe src="${escH(item.content)}" class="w-full h-80 rounded-xl border border-slate-200 dark:border-slate-700 bg-white"></iframe>
-          <a href="${escH(item.content)}" download="${escH(item.fileName || 'summary.pdf')}" class="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-brand-600 text-white text-xs font-extrabold">تحميل الملف (${escH(item.fileName || 'PDF')})</a>
+          <iframe src="${escH(mediaSrc)}" class="w-full h-80 rounded-xl border border-slate-200 dark:border-slate-700 bg-white"></iframe>
+          <a href="${escH(mediaSrc)}" target="_blank" rel="noopener" download="${escH(item.fileName || 'summary.pdf')}" class="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-brand-600 text-white text-xs font-extrabold">فتح / تحميل الملف (${escH(item.fileName || 'PDF')})</a>
         </div>`;
       } else {
         body.innerHTML = `<div class="whitespace-pre-line leading-relaxed text-slate-800 dark:text-slate-100">${escH(item.content)}</div>`;
@@ -12398,14 +12432,22 @@ ${body}`;
           <button type="button" id="prev-sum-reject-btn" class="px-4 py-2 rounded-xl bg-rose-50 text-rose-700 border border-rose-200 text-xs font-extrabold">رفض مع سبب</button>
           <button type="button" id="prev-sum-approve-btn" class="px-4 py-2 rounded-xl bg-emerald-600 text-white text-xs font-extrabold">قبول ونشر للدفعة</button>
         `;
-        document.getElementById('prev-sum-approve-btn')?.addEventListener('click', () => {
+        document.getElementById('prev-sum-approve-btn')?.addEventListener('click', async (ev) => {
+          const btn = ev.currentTarget;
+          btn.disabled = true;
+          const ok = await window.__updateSummaryInCloud?.(item.id, { status: 'approved', rejectReason: '' });
+          btn.disabled = false;
+          if (!ok) { showToast('تعذّر حفظ الموافقة على Cloudflare — تحقق من الإنترنت', 'error'); return; }
           item.status = 'approved';
           item.rejectReason = '';
           saveState();
           closePreviewSummaryModal();
           renderStudentSummaries();
           if (typeof renderLectures === 'function') renderLectures();
-          showToast('تم قبول الملخص ونشره للدفعة');
+          if (typeof window.__autoPushBatch === 'function') {
+            window.__autoPushBatch(`ملخص جديد معتمد — ${item.subject}`, `${item.num ? '#' + item.num + ' ' : ''}${item.title}`);
+          }
+          showToast('تم قبول الملخص ونشره للدفعة ✓');
         });
         document.getElementById('prev-sum-reject-btn')?.addEventListener('click', () => {
           closePreviewSummaryModal();
@@ -12441,11 +12483,13 @@ ${body}`;
       m.classList.remove('flex');
     }
     document.getElementById('reject-sum-cancel-btn')?.addEventListener('click', closeRejectSummaryModal);
-    document.getElementById('reject-summary-form')?.addEventListener('submit', (e) => {
+    document.getElementById('reject-summary-form')?.addEventListener('submit', async (e) => {
       e.preventDefault();
       const reason = document.getElementById('reject-sum-reason').value.trim();
       const item = (state.studentSummaries || []).find(s => s.id === rejectingSummaryId);
       if (item && reason) {
+        const ok = await window.__updateSummaryInCloud?.(item.id, { status: 'rejected', rejectReason: reason });
+        if (!ok) { showToast('تعذّر حفظ الرفض على Cloudflare — تحقق من الإنترنت', 'error'); return; }
         item.status = 'rejected';
         item.rejectReason = reason;
         saveState();
@@ -12508,7 +12552,8 @@ ${body}`;
 
       // Student Account: My Summaries
       const prof = getCurrentStudentProfile();
-      const myList = list.filter(s => s.authorId === prof.id);
+      const myFbUid = (window.firebase?.auth?.()?.currentUser?.uid) || '';
+      const myList = list.filter(s => s.authorId === prof.id || (myFbUid && (s.authorId === myFbUid || s.ownerId === myFbUid)));
       const myWrap = document.getElementById('my-summaries-list');
       if (myWrap) {
         myWrap.innerHTML = myList.length === 0
@@ -12562,15 +12607,22 @@ ${body}`;
               </div>
             </div>`).join('');
         pList.querySelectorAll('[data-adm-prev-sum]').forEach(b => b.addEventListener('click', () => openPreviewSummaryModal(b.dataset.admPrevSum)));
-        pList.querySelectorAll('[data-adm-approve-sum]').forEach(b => b.addEventListener('click', () => {
+        pList.querySelectorAll('[data-adm-approve-sum]').forEach(b => b.addEventListener('click', async () => {
           const item = state.studentSummaries.find(x => x.id === b.dataset.admApproveSum);
           if (!item) return;
+          b.disabled = true;
+          const ok = await window.__updateSummaryInCloud?.(item.id, { status: 'approved', rejectReason: '' });
+          b.disabled = false;
+          if (!ok) { showToast('تعذّر حفظ الموافقة على Cloudflare — تحقق من الإنترنت', 'error'); return; }
           item.status = 'approved';
           item.rejectReason = '';
           saveState();
           renderStudentSummaries();
           if (typeof renderLectures === 'function') renderLectures();
-          showToast('تم قبول الملخص ونشره للدفعة');
+          if (typeof window.__autoPushBatch === 'function') {
+            window.__autoPushBatch(`ملخص جديد معتمد — ${item.subject}`, `${item.num ? '#' + item.num + ' ' : ''}${item.title}`);
+          }
+          showToast('تم قبول الملخص ونشره للدفعة ✓');
         }));
         pList.querySelectorAll('[data-adm-reject-sum]').forEach(b => b.addEventListener('click', () => openRejectSummaryModal(b.dataset.admRejectSum)));
       }
@@ -12592,12 +12644,15 @@ ${body}`;
               </div>
             </div>`).join('');
         dList.querySelectorAll('[data-adm-prev-sum]').forEach(b => b.addEventListener('click', () => openPreviewSummaryModal(b.dataset.admPrevSum)));
-        dList.querySelectorAll('[data-adm-del-sum]').forEach(b => b.addEventListener('click', () => {
-          state.studentSummaries = state.studentSummaries.filter(x => x.id !== b.dataset.admDelSum);
+        dList.querySelectorAll('[data-adm-del-sum]').forEach(b => b.addEventListener('click', async () => {
+          const delId = b.dataset.admDelSum;
+          const ok = await window.__deleteSummaryFromCloud?.(delId);
+          if (!ok) { showToast('تعذّر حذف الملخص من Cloudflare — تحقق من الإنترنت', 'error'); return; }
+          state.studentSummaries = state.studentSummaries.filter(x => x.id !== delId);
           saveState();
           renderStudentSummaries();
           if (typeof renderLectures === 'function') renderLectures();
-          showToast('تم حذف الملخص');
+          showToast('تم حذف الملخص من السحابة ✓');
         }));
       }
       if (window.lucide) lucide.createIcons();
@@ -16751,16 +16806,108 @@ show(list);
       }
     }, () => {}));
 
-    // الاستفسارات
+    // الاستفسارات (فقط — الملخصات محفوظة على Cloudflare R2 بالكامل)
     let fb = null;
     const inbox = batch.collection('inbox');
     cloudSubs.push((staff ? inbox : inbox.where('ownerId', '==', uid)).onSnapshot(s => {
       if (s.metadata?.fromCache && !s.docs.length) return;
       fb = new Map(s.docs.map(d => [d.id, d.data()]));
-      state.feedback = [...fb.values()].map(x => ({ ...x })).sort((a, b) => b.id.localeCompare(a.id));
+      state.feedback = [...fb.values()].filter(x => !x || x.type !== 'student_summary').map(x => ({ ...x })).sort((a, b) => String(b.id || '').localeCompare(String(a.id || '')));
       renderAdminPanel();
       renderAccountView();
     }, fail));
+
+    // جلب ورفع ومراجعة الملخصات عبر Cloudflare R2 (بنفس Worker الإشعارات وبدون أي رابط ثابت بالكود)
+    const getSumWorkerCtx = async () => {
+      const cfg = (typeof window.__getSummariesWorkerConfig === 'function')
+        ? await window.__getSummariesWorkerConfig()
+        : null;
+      const baseUrl = String(cfg?.workerUrl || '').trim().replace(/\/+$/, '');
+      const u = window.firebase?.auth?.()?.currentUser;
+      const token = u ? await u.getIdToken() : '';
+      return { baseUrl, token };
+    };
+    window.__fetchSummariesFromR2 = async () => {
+      try {
+        const { baseUrl, token } = await getSumWorkerCtx();
+        if (!baseUrl || !token) return null;
+        const resp = await fetch(`${baseUrl}/summaries/list`, {
+          headers: { Authorization: `Bearer ${token}` },
+        });
+        if (!resp.ok) return null;
+        const data = await resp.json().catch(() => null);
+        if (!data || !data.ok || !Array.isArray(data.items)) return null;
+        state.studentSummaries = data.items.map(it => ({
+          ...it,
+          fileUrl: it.hasFile ? `${baseUrl}/summaries/file/${encodeURIComponent(it.id)}?token=${encodeURIComponent(token)}` : '',
+        }));
+        if (typeof renderStudentSummaries === 'function') renderStudentSummaries();
+        if (typeof renderLectures === 'function') renderLectures();
+        return state.studentSummaries;
+      } catch (_) {
+        return null;
+      }
+    };
+    window.__saveSummaryToCloud = async (item, fileObj) => {
+      try {
+        const { baseUrl, token } = await getSumWorkerCtx();
+        if (!baseUrl || !token) return { ok: false, error: 'رابط Worker الملخصات غير مُعدّ في تبويب بيانات لدى المدير' };
+        const fd = new FormData();
+        fd.append('title', item.title || '');
+        fd.append('subject', item.subject || '');
+        fd.append('num', String(item.num || ''));
+        fd.append('kind', item.kind || 'text');
+        fd.append('authorName', item.authorName || 'طالب');
+        fd.append('date', item.date || '');
+        if (item.kind === 'text') fd.append('content', item.content || '');
+        else if (fileObj) fd.append('file', fileObj, fileObj.name || 'summary');
+        const resp = await fetch(`${baseUrl}/summaries/submit`, {
+          method: 'POST',
+          headers: { Authorization: `Bearer ${token}` },
+          body: fd,
+        });
+        const data = await resp.json().catch(() => ({}));
+        if (!resp.ok || !data.ok) return { ok: false, error: data.error || 'تعذّر رفع الملخص إلى Cloudflare' };
+        await window.__fetchSummariesFromR2();
+        return { ok: true, item: data.item };
+      } catch (_) {
+        return { ok: false, error: 'تعذّر الاتصال بـ Cloudflare R2' };
+      }
+    };
+    window.__updateSummaryInCloud = async (id, patch) => {
+      try {
+        const { baseUrl, token } = await getSumWorkerCtx();
+        if (!baseUrl || !token) return false;
+        const resp = await fetch(`${baseUrl}/summaries/review`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+          body: JSON.stringify({ id, status: patch.status, rejectReason: patch.rejectReason || '' }),
+        });
+        if (!resp.ok) return false;
+        await window.__fetchSummariesFromR2();
+        return true;
+      } catch (_) {
+        return false;
+      }
+    };
+    window.__deleteSummaryFromCloud = async (id) => {
+      try {
+        const { baseUrl, token } = await getSumWorkerCtx();
+        if (!baseUrl || !token) return false;
+        const resp = await fetch(`${baseUrl}/summaries/delete`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+          body: JSON.stringify({ id }),
+        });
+        if (!resp.ok) return false;
+        await window.__fetchSummariesFromR2();
+        return true;
+      } catch (_) {
+        return false;
+      }
+    };
+    // جلب الملخصات من Cloudflare R2 فور تسجيل الدخول
+    setTimeout(() => { window.__fetchSummariesFromR2?.(); }, 900);
 
     // الأصوات (مُحسّنة: تجلب أصوات الطالب فقط + مستند ملخص واحد للأعداد لتقليل القراءات بشكل كبير)
     let votes = null;
@@ -19924,6 +20071,7 @@ if (reps) html += `<p>المسؤول عن الموافقة: <b>${h(reps.map(r =>
     } catch (_) {}
     return cachedWorkerUrl;
   }
+  window.__getPushWorkerConfig = async () => ({ workerUrl: await loadWorkerUrl() });
 
   async function saveWorkerUrl(raw) {
     const clean = String(raw || '').trim().replace(/\/+$/, '');
@@ -20290,6 +20438,63 @@ if (reps) html += `<p>المسؤول عن الموافقة: <b>${h(reps.map(r =>
     updateBellDot();
     setTimeout(() => { bindAuth(); syncSwConfig(); updateBellDot(); }, 3000);
     setTimeout(() => { syncSwConfig(); updateBellDot(); }, 8000);
+  });
+})();
+</script>
+
+<script>
+/* ===== Summaries Cloudflare R2 Worker Config (Firestore config/summaries_settings) ===== */
+(function () {
+  let cachedSumUrl = '';
+  const fs = () => window.firebase?.firestore?.();
+  const docRef = () => fs()?.collection('config').doc('summaries_settings');
+
+  async function loadSumWorkerUrl(force = false) {
+    if (cachedSumUrl && !force) return cachedSumUrl;
+    try {
+      const ref = docRef();
+      if (!ref) return '';
+      const snap = await ref.get();
+      if (snap.exists) {
+        const u = String(snap.data()?.workerUrl || '').trim().replace(/\/+$/, '');
+        if (u) cachedSumUrl = u;
+      }
+    } catch (_) {}
+    return cachedSumUrl;
+  }
+  window.__getSummariesWorkerConfig = async () => ({ workerUrl: await loadSumWorkerUrl() });
+
+  document.addEventListener('DOMContentLoaded', () => {
+    const input = document.getElementById('sa-summaries-worker-input');
+    const saveBtn = document.getElementById('sa-summaries-worker-save');
+    const status = document.getElementById('sa-summaries-worker-status');
+    const fill = async () => {
+      const u = await loadSumWorkerUrl(true);
+      if (input && u) input.value = u;
+      if (status) status.textContent = u ? 'محفوظ ✓' : 'غير مضبوط بعد';
+    };
+    document.querySelector('[data-sa-tab="data"]')?.addEventListener('click', () => { fill(); });
+    saveBtn?.addEventListener('click', async () => {
+      const clean = String(input?.value || '').trim().replace(/\/+$/, '');
+      if (clean && !/^https:\/\//i.test(clean)) {
+        if (status) status.textContent = 'الرابط يجب أن يبدأ بـ https://';
+        return;
+      }
+      saveBtn.disabled = true;
+      try {
+        const ref = docRef();
+        if (!ref) throw new Error('no_db');
+        await ref.set({ workerUrl: clean, updatedAt: Date.now() }, { merge: true });
+        cachedSumUrl = clean;
+        if (status) status.textContent = clean ? 'تم الحفظ في Firebase ✓' : 'تم المسح';
+        if (typeof showToast === 'function') showToast('تم حفظ رابط Worker الملخصات ✓');
+        window.__fetchSummariesFromR2?.();
+      } catch (e) {
+        if (status) status.textContent = 'فشل الحفظ (للمدير فقط)';
+      } finally {
+        saveBtn.disabled = false;
+      }
+    });
   });
 })();
 </script>
