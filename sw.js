@@ -1,4 +1,4 @@
-const CACHE = 'batch-v67';
+const CACHE = 'batch-v68';
 // Cached static libraries & shell (excludes res.cloudinary.com so heavy PDFs never bloat phone storage)
 const LIBS = [
   'cdn.tailwindcss.com',
@@ -92,12 +92,17 @@ self.addEventListener('push', e => {
             t: String(Date.now())
           });
           const reqUrl = `${cfg.workerUrl}/push/latest?${q.toString()}`;
+          // مهلة زمنية 3.5 ثانية حتى لا يعلق الإشعار في الخلفية إذا بطأ الواي فاي
           for (let attempt = 0; attempt < 2 && !payload; attempt++) {
+            const ac = new AbortController();
+            const timer = setTimeout(() => ac.abort(), 3500);
             try {
-              const res = await fetch(reqUrl, { cache: 'no-store' });
+              const res = await fetch(reqUrl, { cache: 'no-store', signal: ac.signal });
               if (res.ok) payload = await res.json();
             } catch (_) {
-              await new Promise(r => setTimeout(r, 600));
+              if (attempt === 0) await new Promise(r => setTimeout(r, 400));
+            } finally {
+              clearTimeout(timer);
             }
           }
         }
