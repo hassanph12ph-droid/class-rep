@@ -715,7 +715,7 @@ body:has(#studio-fs-topbar:not(.hidden):not(.opacity-0)) #studio-fs-menu-btn { o
             <form id="feedback-form" class="space-y-3">
               <div>
                 <label class="block text-xs font-bold mb-1">الاسم (اختياري)</label>
-                <input id="fb-name" type="text" placeholder="اتركه فارغاً للإرسال كمجهول" class="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500" />
+                <input id="feedback-sender-name" type="text" placeholder="اتركه فارغاً للإرسال كمجهول" class="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500" />
               </div>
               <div>
                 <label class="block text-xs font-bold mb-1">التصنيف</label>
@@ -3315,7 +3315,7 @@ body:has(#studio-fs-topbar:not(.hidden):not(.opacity-0)) #studio-fs-menu-btn { o
             <div class="space-y-1">
               <div class="text-sm font-extrabold text-slate-900 dark:text-white">إصدار المنصة وإشعار التحديث الفوري</div>
               <p class="text-[11px] text-slate-500 dark:text-slate-400 leading-5">
-                بعد رفع <span dir="ltr" class="font-mono">index.html</span> جديد، زِد رقم الإصدار هنا حتى يظهر لكل الطلاب شريط <b>«يوجد تحديث جديد — تحديث الآن»</b> ويمسح الكاش تلقائياً. (الإصدار الحالي بالملف: <b class="en-text">72</b>)
+                بعد رفع <span dir="ltr" class="font-mono">index.html</span> جديد، زِد رقم الإصدار هنا حتى يظهر لكل الطلاب شريط <b>«يوجد تحديث جديد — تحديث الآن»</b> ويمسح الكاش تلقائياً. (الإصدار الحالي بالملف: <b class="en-text">75</b>)
               </p>
             </div>
             <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
@@ -5895,7 +5895,7 @@ function bindLectureCardButtons(container) {
       e.preventDefault();
       const isStaffUser = isAdminUnlocked || !!window.__isOwner || window.__currentUserRole === 'admin' || window.__currentUserRole === 'rep';
       const anon = !isStaffUser && !!document.getElementById('fb-anon')?.checked;
-      const rawName = document.getElementById('fb-name').value.trim();
+      const rawName = document.getElementById('feedback-sender-name').value.trim();
       const category = document.getElementById('fb-category').value;
       const message = document.getElementById('fb-message').value.trim();
       if (!message) return;
@@ -11556,9 +11556,13 @@ ${annWaCurrentMessage}`;
       // Auto-delete announcements older than 12 months
       if (Array.isArray(state.announcements) && !window.__annPrunedOnce) {
         window.__annPrunedOnce = true;
-        const beforeLen = state.announcements.length;
-        state.announcements = state.announcements.filter(a => !isAnnOlderThan12Months(a));
-        if (state.announcements.length !== beforeLen) {
+        const expired = state.announcements.filter(a => isAnnOlderThan12Months(a));
+        if (expired.length) {
+          const expUrls = expired.map(a => a.attachmentUrl).filter(Boolean);
+          if (expUrls.length && typeof window.__deleteCloudMediaIfR2 === 'function') {
+            window.__deleteCloudMediaIfR2(expUrls).catch(() => {});
+          }
+          state.announcements = state.announcements.filter(a => !isAnnOlderThan12Months(a));
           saveState();
         }
       }
@@ -11667,11 +11671,142 @@ ${annWaCurrentMessage}`;
               </div>
               <div class="flex items-center gap-1 shrink-0">
                 <button type="button" data-pin-ann="${a.id}" class="${a.isPinned ? 'text-amber-600 bg-amber-100 dark:bg-amber-900/50 rounded-lg' : 'text-slate-400 hover:text-amber-600'} p-1" title="${a.isPinned ? 'إلغاء التثبيت' : 'تثبيت التبليغ'}"><i data-lucide="pin" class="w-3.5 h-3.5"></i></button>
+                <button type="button" data-edit-ann="${a.id}" class="text-sky-600 hover:text-sky-800 p-1" title="تعديل التبليغ"><i data-lucide="pencil" class="w-3.5 h-3.5"></i></button>
                 <button type="button" data-wa-ann="${a.id}" class="text-emerald-600 hover:text-emerald-800 p-1" title="إرسال على واتساب"><i data-lucide="message-circle" class="w-3.5 h-3.5"></i></button>
                 <button type="button" data-del-ann="${a.id}" class="text-rose-500 hover:text-rose-700 p-1" title="حذف"><i data-lucide="trash-2" class="w-3.5 h-3.5"></i></button>
               </div>
             </div>`;
           }).join('');
+        admEl.querySelectorAll('[data-edit-ann]').forEach(btn => {
+          btn.addEventListener('click', () => {
+            if (!isAdminUnlocked) return;
+            const ann = state.announcements.find(x => x.id === btn.dataset.editAnn);
+            if (!ann) return;
+            let m = document.getElementById('edit-ann-modal');
+            if (!m) {
+              m = document.createElement('div');
+              m.id = 'edit-ann-modal';
+              m.dir = 'rtl';
+              m.className = 'fixed inset-0 z-[220] bg-slate-950/60 backdrop-blur-sm flex items-center justify-center p-4';
+              m.innerHTML = `
+                <form id="edit-ann-form" class="w-full max-w-md bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-700 shadow-2xl p-5 space-y-3">
+                  <div class="flex items-center justify-between gap-2">
+                    <h3 class="text-sm font-black text-slate-900 dark:text-white">تعديل التبليغ</h3>
+                    <button type="button" id="edit-ann-close" class="w-8 h-8 rounded-xl bg-slate-100 dark:bg-slate-800 font-bold text-slate-600 dark:text-slate-300">✕</button>
+                  </div>
+                  <div class="space-y-1">
+                    <label class="block text-[11px] font-bold text-slate-500">عنوان التبليغ</label>
+                    <input id="edit-ann-title" required type="text" class="w-full px-3 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs font-bold" />
+                  </div>
+                  <div class="space-y-1">
+                    <label class="block text-[11px] font-bold text-slate-500">النوع</label>
+                    <select id="edit-ann-cat" class="w-full px-3 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs font-bold">
+                      <option value="عام">عام</option>
+                      <option value="عاجل">عاجل</option>
+                      <option value="خاص">خاص</option>
+                    </select>
+                  </div>
+                  <div class="space-y-1">
+                    <label class="block text-[11px] font-bold text-slate-500">تفاصيل التبليغ</label>
+                    <textarea id="edit-ann-body" required rows="4" class="w-full px-3 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs leading-relaxed"></textarea>
+                  </div>
+                  <div class="rounded-xl bg-slate-50 dark:bg-slate-800/70 border border-dashed border-slate-300 dark:border-slate-700 p-2.5 space-y-1.5">
+                    <div class="flex items-center justify-between gap-2 text-[11px] font-bold">
+                      <span id="edit-ann-att-status" class="text-slate-600 dark:text-slate-300 truncate">لا يوجد مرفق</span>
+                      <button type="button" id="edit-ann-att-remove" class="hidden text-rose-600 hover:underline shrink-0">حذف المرفق</button>
+                    </div>
+                    <label class="cursor-pointer inline-flex items-center gap-1.5 text-[11px] font-extrabold text-brand-700 dark:text-brand-300 hover:underline">
+                      <span>استبدال / إضافة صورة أو PDF</span>
+                      <input id="edit-ann-att-inp" type="file" accept="image/*,.pdf,application/pdf" class="hidden" />
+                    </label>
+                  </div>
+                  <div class="flex gap-2 pt-1">
+                    <button type="submit" class="flex-1 py-2.5 rounded-xl bg-brand-600 hover:bg-brand-700 text-white text-xs font-extrabold transition">حفظ التعديل</button>
+                    <button type="button" id="edit-ann-cancel" class="px-4 py-2.5 rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 text-xs font-extrabold">إلغاء</button>
+                  </div>
+                </form>`;
+              document.body.appendChild(m);
+              const close = () => m.classList.add('hidden');
+              m.querySelector('#edit-ann-close').onclick = close;
+              m.querySelector('#edit-ann-cancel').onclick = close;
+              m.addEventListener('click', ev => { if (ev.target === m) close(); });
+            }
+            m.querySelector('#edit-ann-title').value = ann.title || '';
+            m.querySelector('#edit-ann-cat').value = ann.category || 'عام';
+            m.querySelector('#edit-ann-body').value = ann.body || '';
+            let removeExistingAtt = false;
+            const attStatus = m.querySelector('#edit-ann-att-status');
+            const attRemove = m.querySelector('#edit-ann-att-remove');
+            const attInp = m.querySelector('#edit-ann-att-inp');
+            if (attInp) attInp.value = '';
+            if (ann.attachmentUrl) {
+              attStatus.textContent = `مرفق حالي: ${ann.attachmentName || (ann.attachmentType === 'pdf' ? 'PDF' : 'صورة')}`;
+              attRemove.classList.remove('hidden');
+            } else {
+              attStatus.textContent = 'لا يوجد مرفق';
+              attRemove.classList.add('hidden');
+            }
+            attRemove.onclick = () => {
+              removeExistingAtt = true;
+              if (attInp) attInp.value = '';
+              attStatus.textContent = 'سيتم حذف المرفق عند الحفظ';
+              attRemove.classList.add('hidden');
+            };
+            attInp.onchange = () => {
+              const f = attInp.files?.[0];
+              if (f) {
+                removeExistingAtt = false;
+                attStatus.textContent = `مرفق جديد: ${f.name}`;
+                attRemove.classList.remove('hidden');
+              }
+            };
+            m.classList.remove('hidden');
+            m.querySelector('#edit-ann-form').onsubmit = async ev => {
+              ev.preventDefault();
+              const t = m.querySelector('#edit-ann-title').value.trim();
+              const b = m.querySelector('#edit-ann-body').value.trim();
+              const c = m.querySelector('#edit-ann-cat').value;
+              if (!t || !b) return;
+              const newFile = attInp?.files?.[0] || null;
+              if (newFile) {
+                const isPdfAtt = (newFile.type || '').includes('pdf') || newFile.name.toLowerCase().endsWith('.pdf');
+                const isImgAtt = (newFile.type || '').startsWith('image/');
+                if (!isPdfAtt && !isImgAtt) { showToast('المرفق يجب أن يكون صورة أو PDF', 'error'); return; }
+                try {
+                  if (!window.__uploadScheduleMedia) throw new Error('إعدادات التخزين غير جاهزة');
+                  showToast('جاري رفع المرفق الجديد...', 'info');
+                  const oldUrl = ann.attachmentUrl;
+                  ann.attachmentUrl = await window.__uploadScheduleMedia(newFile, newFile.name);
+                  ann.attachmentType = isPdfAtt ? 'pdf' : 'image';
+                  ann.attachmentName = newFile.name;
+                  if (oldUrl && typeof window.__deleteCloudMediaIfR2 === 'function') {
+                    window.__deleteCloudMediaIfR2([oldUrl]).catch(() => {});
+                  }
+                } catch (err) {
+                  showToast(err?.message || 'تعذّر رفع المرفق', 'error');
+                  return;
+                }
+              } else if (removeExistingAtt) {
+                const oldUrl = ann.attachmentUrl;
+                if (oldUrl && typeof window.__deleteCloudMediaIfR2 === 'function') {
+                  window.__deleteCloudMediaIfR2([oldUrl]).catch(() => {});
+                }
+                delete ann.attachmentUrl;
+                delete ann.attachmentType;
+                delete ann.attachmentName;
+              }
+              ann.title = t;
+              ann.body = b;
+              ann.category = c;
+              ann.isUrgent = c === 'عاجل';
+              if (c === 'عاجل') ann.isPinned = true;
+              saveState();
+              renderAnnouncements();
+              m.classList.add('hidden');
+              showToast('تم تعديل التبليغ بنجاح ✓');
+            };
+          });
+        });
         admEl.querySelectorAll('[data-pin-ann]').forEach(btn => {
           btn.addEventListener('click', () => {
             const ann = state.announcements.find(x => x.id === btn.dataset.pinAnn);
@@ -11684,6 +11819,10 @@ ${annWaCurrentMessage}`;
         });
         admEl.querySelectorAll('[data-del-ann]').forEach(btn => {
           btn.addEventListener('click', () => {
+            const target = state.announcements.find(x => x.id === btn.dataset.delAnn);
+            if (target?.attachmentUrl && typeof window.__deleteCloudMediaIfR2 === 'function') {
+              window.__deleteCloudMediaIfR2([target.attachmentUrl]).catch(() => {});
+            }
             state.announcements = state.announcements.filter(x => x.id !== btn.dataset.delAnn);
             saveState();
             renderAnnouncements();
@@ -14767,6 +14906,9 @@ ${body}`;
       if (!isAdminUnlocked) return;
       openConfirm('حذف الجدول المرفوع', 'هل تريد حذف صورة / ملف الجدول المرفوع والرجوع للجدول العادي؟', () => {
         const tbl = getActiveSchTable();
+        if (tbl.mediaUrl && typeof window.__deleteCloudMediaIfR2 === 'function') {
+          window.__deleteCloudMediaIfR2([tbl.mediaUrl]).catch(() => {});
+        }
         delete tbl.mediaUrl;
         delete tbl.mediaType;
         delete tbl.mediaName;
@@ -15007,6 +15149,9 @@ ${body}`;
       if (!isAdminUnlocked) return;
       openConfirm('حذف جدول الامتحانات', 'هل تريد حذف صورة / ملف جدول الامتحانات المرفوع؟', () => {
         const tbl = getActiveSchTable();
+        if (tbl.examMediaUrl && typeof window.__deleteCloudMediaIfR2 === 'function') {
+          window.__deleteCloudMediaIfR2([tbl.examMediaUrl]).catch(() => {});
+        }
         delete tbl.examMediaUrl;
         delete tbl.examMediaType;
         delete tbl.examMediaName;
@@ -17235,7 +17380,7 @@ show(list);
     box.id = 'fb-account-box';
     box.className = 'space-y-2 my-3';
     box.innerHTML = `${staff ? `<button id="fb-members" class="${primary}">طلبات التسجيل والأعضاء</button>` : ''}
-      <button id="fb-logout" class="w-full py-2.5 rounded-xl bg-rose-600 text-white text-sm font-extrabold">تسجيل الخروج من الحساب</button><p id="fb-app-version-label" class="text-center text-[11px] text-slate-500">الإصدار ${window.__APP_VERSION || 72}</p>`;
+      <button id="fb-logout" class="w-full py-2.5 rounded-xl bg-rose-600 text-white text-sm font-extrabold">تسجيل الخروج من الحساب</button><p id="fb-app-version-label" class="text-center text-[11px] text-slate-500">الإصدار ${window.__APP_VERSION || 75}</p>`;
     // الممثل يرى لوحة التحكم بدل صفحة الحساب
     $(staff ? 'view-admin' : 'view-account')?.prepend(box);
     if (window.__isOwner) {
@@ -21265,7 +21410,7 @@ if (reps) html += `<p>المسؤول عن الموافقة: <b>${h(reps.map(r =>
         await subscribePush();
         await refresh();
       } catch (err) {
-        alert(err.message || 'تعذّر تفعيل الإشعارات');
+        if (typeof showToast === 'function') showToast(err.message || 'تعذّر تفعيل الإشعارات', 'error'); else alert(err.message || 'تعذّر تفعيل الإشعارات');
       } finally {
         enableBtn.disabled = false;
         enableBtn.textContent = 'تفعيل الإشعارات';
@@ -21394,7 +21539,7 @@ if (reps) html += `<p>المسؤول عن الموافقة: <b>${h(reps.map(r =>
 <script>
 /* ===== In-App Forced Update Checker (Firestore config/app_version) ===== */
 (function () {
-  const LOCAL_APP_VERSION = 72;
+  const LOCAL_APP_VERSION = 75;
   window.__APP_VERSION = LOCAL_APP_VERSION;
   const docRef = () => window.firebase?.firestore?.().collection('config').doc('app_version');
 
