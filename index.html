@@ -3022,6 +3022,33 @@ body:has(#studio-fs-topbar:not(.hidden):not(.opacity-0)) #studio-fs-menu-btn { o
     </div>
   </div>
 
+  <!-- Past Exam Multi-Image Gallery & Offline Download Modal -->
+  <div id="past-gallery-modal" class="fixed inset-0 z-[85] hidden items-center justify-center bg-slate-950/90 backdrop-blur-xs p-3 sm:p-5">
+    <div class="bg-slate-900 text-white rounded-2xl border border-slate-700 max-w-2xl w-full max-h-[92vh] flex flex-col overflow-hidden shadow-2xl">
+      <div class="flex items-center justify-between gap-2 px-4 py-3 border-b border-slate-800 shrink-0">
+        <div class="min-w-0">
+          <h4 id="past-gallery-title" class="text-sm font-extrabold truncate">الأسئلة</h4>
+          <p id="past-gallery-sub" class="text-[11px] text-slate-400 truncate"></p>
+        </div>
+        <button type="button" id="past-gallery-close" class="p-1.5 rounded-lg hover:bg-slate-800 text-slate-300"><i data-lucide="x" class="w-5 h-5"></i></button>
+      </div>
+      <div class="flex-1 min-h-0 flex items-center justify-center bg-slate-950 p-2 relative overflow-auto">
+        <img id="past-gallery-img" src="" alt="" class="max-h-[65vh] w-auto max-w-full rounded-xl object-contain select-none" />
+        <iframe id="past-gallery-pdf" src="" class="hidden w-full h-[65vh] rounded-xl bg-white"></iframe>
+        <button type="button" id="past-gallery-prev" class="absolute right-2 top-1/2 -translate-y-1/2 w-9 h-9 rounded-full bg-slate-900/85 hover:bg-slate-800 border border-slate-700 text-white flex items-center justify-center shadow-lg" title="السابق"><i data-lucide="chevron-right" class="w-5 h-5"></i></button>
+        <button type="button" id="past-gallery-next" class="absolute left-2 top-1/2 -translate-y-1/2 w-9 h-9 rounded-full bg-slate-900/85 hover:bg-slate-800 border border-slate-700 text-white flex items-center justify-center shadow-lg" title="التالي"><i data-lucide="chevron-left" class="w-5 h-5"></i></button>
+      </div>
+      <div class="flex items-center justify-between gap-2 flex-wrap px-4 py-3 border-t border-slate-800 bg-slate-900 shrink-0">
+        <span id="past-gallery-counter" class="text-xs font-extrabold text-slate-300 en-text">1 / 1</span>
+        <div class="flex items-center gap-2 flex-wrap">
+          <button type="button" id="past-gallery-dl-one" class="px-3.5 py-2 rounded-xl bg-sky-600 hover:bg-sky-700 text-white text-xs font-extrabold inline-flex items-center gap-1.5"><i data-lucide="download" class="w-3.5 h-3.5"></i><span>تنزيل الصورة</span></button>
+          <button type="button" id="past-gallery-dl-all" class="hidden px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-extrabold inline-flex items-center gap-1.5"><i data-lucide="hard-drive-download" class="w-3.5 h-3.5"></i><span>تنزيل الكل</span></button>
+        </div>
+      </div>
+    </div>
+  </div>
+  <input id="quick-past-media-input" type="file" accept="image/*,.pdf,application/pdf" multiple class="hidden" />
+
   <div id="toast-container" class="fixed bottom-4 left-4 z-[200] flex flex-col gap-2 pointer-events-none"></div>
 
 
@@ -3295,7 +3322,7 @@ body:has(#studio-fs-topbar:not(.hidden):not(.opacity-0)) #studio-fs-menu-btn { o
             <div class="space-y-1">
               <div class="text-sm font-extrabold text-slate-900 dark:text-white">إصدار المنصة وإشعار التحديث الفوري</div>
               <p class="text-[11px] text-slate-500 dark:text-slate-400 leading-5">
-                بعد رفع <span dir="ltr" class="font-mono">index.html</span> جديد، زِد رقم الإصدار هنا حتى يظهر لكل الطلاب شريط <b>«يوجد تحديث جديد — تحديث الآن»</b> ويمسح الكاش تلقائياً. (الإصدار الحالي بالملف: <b class="en-text">76</b>)
+                بعد رفع <span dir="ltr" class="font-mono">index.html</span> جديد، زِد رقم الإصدار هنا حتى يظهر لكل الطلاب شريط <b>«يوجد تحديث جديد — تحديث الآن»</b> ويمسح الكاش تلقائياً. (الإصدار الحالي بالملف: <b class="en-text">80</b>)
               </p>
             </div>
             <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
@@ -4216,8 +4243,14 @@ body:has(#studio-fs-topbar:not(.hidden):not(.opacity-0)) #studio-fs-menu-btn { o
       if (resolvedTab === 'account' && typeof renderAccountView === 'function') {
         renderAccountView();
       }
+      window.__sumShowArchive = false;
+      window.__sumArchiveMonth = null;
+      window.__pastShowArchive = false;
+      window.__pastArchiveMonth = null;
+      window.__lecShowArchive = false;
       if (resolvedTab === 'announcements') {
         window.__annShowArchive = false;
+        window.__annArchiveMonth = null;
         if (typeof renderAnnouncements === 'function') renderAnnouncements();
       }
       const navHighlight = resolvedTab === 'admin' ? 'account' : resolvedTab;
@@ -5075,25 +5108,57 @@ function bindLectureCardButtons(container) {
         container.innerHTML = `<div class="col-span-full rounded-xl border border-dashed border-slate-300 dark:border-slate-700 p-6 text-center text-xs font-bold text-slate-400">لا توجد محاضرات ${kindLabel} بعد.</div>`;
         return;
       }
-      const activeMonth = window.__activeLectureMonth || null;
-      const groups = new Map();
+      const curMonthKey = todayStr().slice(0, 7);
+      const currentMonthLecs = [];
+      const archiveLecs = [];
       lecs.forEach(l => {
+        const k = getMonthKeyFromDate(l.date);
+        if (k === curMonthKey) currentMonthLecs.push(l);
+        else archiveLecs.push(l);
+      });
+      const groups = new Map();
+      archiveLecs.forEach(l => {
         const k = getMonthKeyFromDate(l.date);
         if (!groups.has(k)) groups.set(k, []);
         groups.get(k).push(l);
       });
-      const sortedKeys = [...groups.keys()].sort((a, b) => {
+      const sortedArchKeys = [...groups.keys()].sort((a, b) => {
         if (a === '__undated__') return 1;
         if (b === '__undated__') return -1;
         return b.localeCompare(a);
       });
+      const showArch = !!window.__lecShowArchive;
+      const activeMonth = window.__activeLectureMonth || null;
+
+      if (!showArch) {
+        const topBar = archiveLecs.length ? `<div class="col-span-full flex items-center justify-between gap-2 pb-1">
+          <span class="text-[11px] font-bold text-slate-500 dark:text-slate-400">${escH(formatMonthKeyLabel(curMonthKey))}</span>
+          <button type="button" data-lec-open-arch="1" class="px-3 py-1.5 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 hover:border-brand-500 text-[11px] font-extrabold text-slate-700 dark:text-slate-200 inline-flex items-center gap-1.5 transition active:scale-95">
+            <i data-lucide="archive" class="w-3.5 h-3.5 text-amber-600"></i>
+            <span>الأرشيف (${archiveLecs.length})</span>
+          </button>
+        </div>` : '';
+        container.innerHTML = topBar + (currentMonthLecs.length
+          ? currentMonthLecs.map(lec => lectureCardHtml(lec)).join('')
+          : `<div class="col-span-full rounded-xl border border-dashed border-slate-300 dark:border-slate-700 p-6 text-center text-xs font-bold text-slate-400">لا توجد محاضرات ${kindLabel} في هذا الشهر. ${archiveLecs.length ? 'اضغط على «الأرشيف» لعرض الأشهر السابقة.' : ''}</div>`);
+        container.querySelector('[data-lec-open-arch]')?.addEventListener('click', () => {
+          window.__lecShowArchive = true;
+          window.__activeLectureMonth = null;
+          renderLectures();
+        });
+        bindLectureCardButtons(container);
+        return;
+      }
 
       if (!activeMonth) {
-        const showAllBtn = `<div class="col-span-full flex items-center justify-between gap-2 pb-1">
-          <span class="text-[11px] font-bold text-slate-500 dark:text-slate-400">اختر الشهر لعرض المحاضرات</span>
-          <button type="button" data-lec-month="__all__" class="px-3 py-1 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 hover:border-brand-500 text-[11px] font-extrabold text-slate-700 dark:text-slate-200 transition">عرض الكل (${lecs.length})</button>
+        const archHeader = `<div class="col-span-full flex items-center justify-between gap-2 pb-1">
+          <button type="button" data-lec-close-arch="1" class="px-3 py-1.5 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-[11px] font-extrabold inline-flex items-center gap-1.5 transition">
+            <i data-lucide="arrow-right" class="w-3.5 h-3.5"></i>
+            <span>رجوع لهذا الشهر</span>
+          </button>
+          <span class="text-[11px] font-bold text-slate-500 dark:text-slate-400">أرشيف الأشهر السابقة</span>
         </div>`;
-        const cards = sortedKeys.map(k => {
+        const cards = sortedArchKeys.map(k => {
           const cnt = groups.get(k).length;
           return `<button type="button" data-lec-month="${escH(k)}" class="col-span-full w-full text-right bg-white dark:bg-slate-900 rounded-2xl border ${accentCls} hover:shadow-md p-4 flex items-center justify-between gap-3 transition active:scale-[0.99]">
             <div class="flex items-center gap-3 min-w-0">
@@ -5108,7 +5173,12 @@ function bindLectureCardButtons(container) {
             <span class="px-2.5 py-1 rounded-full ${badgeCls} text-[11px] font-black shrink-0">${cnt} محاضرة</span>
           </button>`;
         }).join('');
-        container.innerHTML = showAllBtn + cards;
+        container.innerHTML = archHeader + cards;
+        container.querySelector('[data-lec-close-arch]')?.addEventListener('click', () => {
+          window.__lecShowArchive = false;
+          window.__activeLectureMonth = null;
+          renderLectures();
+        });
         container.querySelectorAll('[data-lec-month]').forEach(btn => {
           btn.addEventListener('click', () => {
             window.__activeLectureMonth = btn.dataset.lecMonth || null;
@@ -5118,18 +5188,26 @@ function bindLectureCardButtons(container) {
         return;
       }
 
-      const items = activeMonth === '__all__' ? lecs : (groups.get(activeMonth) || []);
-      const backBar = `<div class="col-span-full flex items-center justify-between gap-2 pb-1">
-        <button type="button" data-lec-month-back="1" class="px-3 py-1.5 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-[11px] font-extrabold inline-flex items-center gap-1.5 transition">
-          <i data-lucide="arrow-right" class="w-3.5 h-3.5"></i>
-          <span>رجوع إلى الشهور</span>
-        </button>
+      const items = groups.get(activeMonth) || [];
+      const backBar = `<div class="col-span-full flex items-center justify-between gap-2 pb-1 flex-wrap">
+        <div class="flex items-center gap-1.5">
+          <button type="button" data-lec-month-back="1" class="px-3 py-1.5 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-[11px] font-extrabold inline-flex items-center gap-1.5 transition">
+            <i data-lucide="arrow-right" class="w-3.5 h-3.5"></i>
+            <span>رجوع إلى الأشهر</span>
+          </button>
+          <button type="button" data-lec-close-arch="1" class="px-2.5 py-1.5 rounded-xl border border-slate-200 dark:border-slate-700 text-[11px] font-bold">هذا الشهر</button>
+        </div>
         <span class="text-xs font-black text-slate-700 dark:text-slate-200 truncate">${escH(formatMonthKeyLabel(activeMonth))} (${items.length})</span>
       </div>`;
       container.innerHTML = backBar + (items.length
         ? items.map(lec => lectureCardHtml(lec)).join('')
         : `<div class="col-span-full rounded-xl border border-dashed border-slate-300 dark:border-slate-700 p-6 text-center text-xs font-bold text-slate-400">لا توجد محاضرات في هذا الشهر.</div>`);
       container.querySelector('[data-lec-month-back]')?.addEventListener('click', () => {
+        window.__activeLectureMonth = null;
+        renderLectures();
+      });
+      container.querySelector('[data-lec-close-arch]')?.addEventListener('click', () => {
+        window.__lecShowArchive = false;
         window.__activeLectureMonth = null;
         renderLectures();
       });
@@ -5140,12 +5218,14 @@ function bindLectureCardButtons(container) {
       activeLectureSubject = null;
       window.__activeLectureKind = null;
       window.__activeLectureMonth = null;
+      window.__lecShowArchive = false;
       window.__lastLectureSubForMode = null;
       renderLectures();
     });
     document.getElementById('lecture-kind-back-btn')?.addEventListener('click', () => {
       window.__activeLectureKind = null;
       window.__activeLectureMonth = null;
+      window.__lecShowArchive = false;
       renderLectures();
     });
 
@@ -6447,17 +6527,36 @@ function bindLectureCardButtons(container) {
       const list = document.getElementById('study-exam-dates-list');
       if (!list) return;
       renderAdmExamSectionChips();
-      const visible = (state.exams || []).filter(canCurrentUserSeeExam).slice().sort((a, b) => String(a.date || '').localeCompare(String(b.date || '')));
+      const today = todayStr();
+      const getDaysDiff = (dateStr) => {
+        if (!/^\d{4}-\d{2}-\d{2}$/.test(String(dateStr || ''))) return null;
+        const [ty, tm, td] = today.split('-').map(Number);
+        const [ey, em, ed] = String(dateStr).split('-').map(Number);
+        return Math.round((new Date(ey, em - 1, ed) - new Date(ty, tm - 1, td)) / 86400000);
+      };
+      const visible = (state.exams || [])
+        .filter(canCurrentUserSeeExam)
+        .filter(ex => !ex.date || String(ex.date) >= today)
+        .slice()
+        .sort((a, b) => String(a.date || '9999-99-99').localeCompare(String(b.date || '9999-99-99')));
       if (!visible.length) {
-        list.innerHTML = `<div class="bg-white dark:bg-slate-900 rounded-2xl border border-dashed border-slate-300 dark:border-slate-700 p-8 text-center text-sm text-slate-500">لا توجد مواعيد امتحانات مضافة لشعبتك حالياً.</div>`;
+        list.innerHTML = `<div class="bg-white dark:bg-slate-900 rounded-2xl border border-dashed border-slate-300 dark:border-slate-700 p-8 text-center text-sm text-slate-500">لا توجد مواعيد امتحانات قادمة لشعبتك حالياً.</div>`;
         return;
       }
-      list.innerHTML = visible.map(ex => {
+      const renderExamCard = ex => {
         const typeLbl = ex.type === 'عملي' ? 'عملي' : 'نظري';
         const typeCls = typeLbl === 'عملي'
           ? 'bg-indigo-100 text-indigo-800 dark:bg-indigo-900/50 dark:text-indigo-300'
           : 'bg-teal-100 text-teal-800 dark:bg-teal-900/50 dark:text-teal-300';
         const secBadge = formatExamSectionsBadge(ex);
+        const diff = getDaysDiff(ex.date);
+        const countdownHtml = diff === 0
+          ? `<span class="px-2 py-0.5 rounded-full bg-rose-600 text-white animate-pulse">اليوم الامتحان</span>`
+          : diff === 1
+          ? `<span class="px-2 py-0.5 rounded-full bg-amber-500 text-white">غداً</span>`
+          : diff !== null && diff > 1
+          ? `<span class="px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 dark:bg-emerald-900/50 dark:text-emerald-300">باقي ${diff} ${diff === 2 ? 'يومين' : diff <= 10 ? 'أيام' : 'يوماً'}</span>`
+          : '';
         const menuHtml = isAdminUnlocked ? `
           <div class="relative shrink-0">
             <button type="button" data-menu-toggle="study-exam-menu-${ex.id}" class="p-1.5 rounded-lg hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-600 dark:text-slate-300" title="خيارات">
@@ -6481,6 +6580,7 @@ function bindLectureCardButtons(container) {
                 <span class="px-2 py-0.5 rounded-full ${typeCls}">${escH(typeLbl)}</span>
                 <span class="px-2 py-0.5 rounded-full bg-sky-100 text-sky-800 dark:bg-sky-900/50 dark:text-sky-300">${escH(secBadge)}</span>
                 <span class="px-2 py-0.5 rounded-full bg-rose-100 text-rose-800 dark:bg-rose-900/50 dark:text-rose-300 en-text">${escH(ex.date || '')}</span>
+                ${countdownHtml}
               </div>
               <div class="text-sm font-black text-slate-900 dark:text-white">${escH(ex.subject || ex.title || 'امتحان')}</div>
               ${ex.title && ex.title !== ex.subject ? `<div class="text-xs font-bold text-slate-600 dark:text-slate-300">${escH(ex.title)}</div>` : ''}
@@ -6503,7 +6603,8 @@ function bindLectureCardButtons(container) {
             </div>
             ${menuHtml}
           </div>`;
-      }).join('');
+      };
+      list.innerHTML = visible.map(renderExamCard).join('');
       list.querySelectorAll('[data-edit-exam]').forEach(btn => {
         btn.addEventListener('click', () => { closeAllDropdowns(); openEditExamModal(btn.dataset.editExam); });
       });
@@ -8120,17 +8221,22 @@ function bindLectureCardButtons(container) {
 
     function toggleNotesDrawer(forceOpen) {
       const drawer = document.getElementById('studio-notes-drawer');
+      const launcher = document.getElementById('studio-tools-launcher');
       const isDesktop = window.innerWidth >= 768;
+      const inFs = document.body.classList.contains('studio-fullscreen') || !!document.fullscreenElement;
       if (isDesktop) {
         const currentlyHidden = drawer.classList.contains('md:hidden');
         const shouldOpen = typeof forceOpen === 'boolean' ? forceOpen : currentlyHidden;
         drawer.classList.toggle('md:hidden', !shouldOpen);
         drawer.classList.toggle('md:flex', shouldOpen);
+        if (launcher && !inFs) launcher.classList.remove('hidden');
       } else {
         const currentlyHidden = drawer.classList.contains('hidden');
         const shouldOpen = typeof forceOpen === 'boolean' ? forceOpen : currentlyHidden;
         drawer.classList.toggle('hidden', !shouldOpen);
         drawer.classList.toggle('flex', shouldOpen);
+        // Hide floating tools launcher while notes drawer is open on mobile so it never covers Attach Image / Copy
+        if (launcher) launcher.classList.toggle('hidden', shouldOpen || inFs);
       }
       setTimeout(() => {
         if (currentLecture && document.getElementById('studio-zoom-val').dataset.autoFit === 'true') {
@@ -11613,15 +11719,46 @@ ${annWaCurrentMessage}`;
               if (!groups.has(mk)) groups.set(mk, []);
               groups.get(mk).push(a);
             });
-            const keys = [...groups.keys()].sort((a, b) => b.localeCompare(a));
-            pubEl.innerHTML = keys.map(mk => `
-              <div class="space-y-2.5">
-                <div class="flex items-center justify-between px-1">
-                  <span class="text-xs font-black text-slate-700 dark:text-slate-200">${escH(typeof formatMonthKeyLabel === 'function' ? formatMonthKeyLabel(mk) : mk)}</span>
-                  <span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-500 dark:text-slate-400 en-text">${groups.get(mk).length}</span>
-                </div>
-                ${groups.get(mk).map(a => renderAnnCardHtml(a, catClass)).join('')}
-              </div>`).join('');
+            const keys = [...groups.keys()].sort((a, b) => {
+              if (a === '__undated__') return 1;
+              if (b === '__undated__') return -1;
+              return b.localeCompare(a);
+            });
+            const selMonth = window.__annArchiveMonth || null;
+            if (!selMonth || !groups.has(selMonth)) {
+              pubEl.innerHTML = keys.map(mk => `
+                <button type="button" data-ann-arch-month="${escH(mk)}" class="w-full text-right bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 hover:border-brand-500 hover:shadow-md p-4 flex items-center justify-between gap-3 transition active:scale-[0.99]">
+                  <div class="flex items-center gap-3 min-w-0">
+                    <div class="w-10 h-10 rounded-xl bg-amber-50 dark:bg-amber-950/40 text-amber-700 dark:text-amber-300 flex items-center justify-center shrink-0">
+                      <i data-lucide="calendar-days" class="w-5 h-5"></i>
+                    </div>
+                    <div class="min-w-0">
+                      <div class="text-sm font-black text-slate-900 dark:text-white truncate">${escH(typeof formatMonthKeyLabel === 'function' ? formatMonthKeyLabel(mk) : mk)}</div>
+                      <div class="text-[11px] font-bold text-slate-400">اضغط لفتح تبليغات هذا الشهر</div>
+                    </div>
+                  </div>
+                  <span class="px-2.5 py-1 rounded-full bg-amber-50 dark:bg-amber-950/40 text-amber-800 dark:text-amber-300 text-[11px] font-black shrink-0">${groups.get(mk).length} تبليغ</span>
+                </button>`).join('');
+              pubEl.querySelectorAll('[data-ann-arch-month]').forEach(btn => {
+                btn.addEventListener('click', () => {
+                  window.__annArchiveMonth = btn.dataset.annArchMonth || null;
+                  renderAnnouncements();
+                });
+              });
+            } else {
+              const items = groups.get(selMonth) || [];
+              pubEl.innerHTML = `<div class="flex items-center justify-between gap-2 pb-1">
+                <button type="button" data-ann-arch-back="1" class="px-3 py-1.5 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-[11px] font-extrabold inline-flex items-center gap-1.5 transition">
+                  <i data-lucide="arrow-right" class="w-3.5 h-3.5"></i>
+                  <span>رجوع إلى الأشهر</span>
+                </button>
+                <span class="text-xs font-black text-slate-700 dark:text-slate-200">${escH(typeof formatMonthKeyLabel === 'function' ? formatMonthKeyLabel(selMonth) : selMonth)} (${items.length})</span>
+              </div>` + items.map(a => renderAnnCardHtml(a, catClass)).join('');
+              pubEl.querySelector('[data-ann-arch-back]')?.addEventListener('click', () => {
+                window.__annArchiveMonth = null;
+                renderAnnouncements();
+              });
+            }
           }
         } else {
           const filteredCur = currentList.filter(matchScope);
@@ -11834,6 +11971,7 @@ ${ann.body}`;
     });
     document.getElementById('ann-archive-toggle-btn')?.addEventListener('click', () => {
       window.__annShowArchive = !window.__annShowArchive;
+      window.__annArchiveMonth = null;
       renderAnnouncements();
     });
 
@@ -13226,20 +13364,107 @@ ${body}`;
 
       const grid = document.getElementById('student-summaries-grid');
       if (grid) {
-        grid.innerHTML = filteredPub.length === 0
-          ? `<div class="col-span-full bg-white dark:bg-slate-900 rounded-2xl border border-dashed border-slate-300 dark:border-slate-700 p-8 text-center text-sm text-slate-500">لا توجد ملخصات منشورة مطابقة حالياً.</div>`
-          : filteredPub.map(s => `
-            <article class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-4 shadow-sm flex flex-col justify-between gap-3">
-              <div class="space-y-1.5">
-                <div class="flex items-center justify-between gap-2">
-                  <div class="flex items-center gap-1.5">${Number(s.num) > 0 ? `<span class="px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 dark:bg-amber-900/50 dark:text-amber-300 text-[10px] font-black en-text">#${Number(s.num)}</span>` : ''}${sumKindBadge(s.kind)}</div>
-                  <span class="text-[11px] text-slate-400 en-text">${escH(s.date)}</span>
-                </div>
-                <h4 class="font-extrabold text-sm leading-snug">${escH(s.title)}</h4>
-                <div class="text-xs text-slate-500 dark:text-slate-400">${escH(s.subject)} • ${escH(s.authorName)}</div>
+        const curMK = todayStr().slice(0, 7);
+        const curSums = [];
+        const archSums = [];
+        filteredPub.forEach(s => {
+          const mk = typeof getMonthKeyFromDate === 'function' ? getMonthKeyFromDate(s.date) : '__undated__';
+          if (mk === curMK) curSums.push(s);
+          else archSums.push(s);
+        });
+        const renderSumCard = s => `
+          <article class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-4 shadow-sm flex flex-col justify-between gap-3">
+            <div class="space-y-1.5">
+              <div class="flex items-center justify-between gap-2">
+                <div class="flex items-center gap-1.5">${Number(s.num) > 0 ? `<span class="px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 dark:bg-amber-900/50 dark:text-amber-300 text-[10px] font-black en-text">#${Number(s.num)}</span>` : ''}${sumKindBadge(s.kind)}</div>
+                <span class="text-[11px] text-slate-400 en-text">${escH(s.date)}</span>
               </div>
-              <button type="button" data-prev-sum="${s.id}" class="w-full py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-extrabold">عرض الملخص</button>
-            </article>`).join('');
+              <h4 class="font-extrabold text-sm leading-snug">${escH(s.title)}</h4>
+              <div class="text-xs text-slate-500 dark:text-slate-400">${escH(s.subject)} • ${escH(s.authorName)}</div>
+            </div>
+            <button type="button" data-prev-sum="${s.id}" class="w-full py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-extrabold">عرض الملخص</button>
+          </article>`;
+        if (!window.__sumShowArchive) {
+          const topBar = archSums.length ? `<div class="col-span-full flex items-center justify-between gap-2">
+            <span class="text-[11px] font-bold text-slate-500 dark:text-slate-400">${escH(typeof formatMonthKeyLabel === 'function' ? formatMonthKeyLabel(curMK) : curMK)}</span>
+            <button type="button" data-sum-open-arch="1" class="px-3 py-1.5 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 hover:border-indigo-500 text-[11px] font-extrabold text-slate-700 dark:text-slate-200 inline-flex items-center gap-1.5 transition active:scale-95">
+              <i data-lucide="archive" class="w-3.5 h-3.5 text-amber-600"></i>
+              <span>الأرشيف (${archSums.length})</span>
+            </button>
+          </div>` : '';
+          grid.innerHTML = topBar + (curSums.length === 0
+            ? `<div class="col-span-full bg-white dark:bg-slate-900 rounded-2xl border border-dashed border-slate-300 dark:border-slate-700 p-8 text-center text-sm text-slate-500">لا توجد ملخصات منشورة لهذا الشهر. ${archSums.length ? 'اضغط على «الأرشيف» لعرض الأشهر السابقة.' : ''}</div>`
+            : curSums.map(renderSumCard).join(''));
+          grid.querySelector('[data-sum-open-arch]')?.addEventListener('click', () => {
+            window.__sumShowArchive = true;
+            window.__sumArchiveMonth = null;
+            renderStudentSummaries();
+          });
+        } else {
+          const groups = new Map();
+          archSums.forEach(s => {
+            const mk = typeof getMonthKeyFromDate === 'function' ? getMonthKeyFromDate(s.date) : '__undated__';
+            if (!groups.has(mk)) groups.set(mk, []);
+            groups.get(mk).push(s);
+          });
+          const keys = [...groups.keys()].sort((a, b) => {
+            if (a === '__undated__') return 1;
+            if (b === '__undated__') return -1;
+            return b.localeCompare(a);
+          });
+          const selM = window.__sumArchiveMonth || null;
+          if (!selM || !groups.has(selM)) {
+            const hdr = `<div class="col-span-full flex items-center justify-between gap-2">
+              <button type="button" data-sum-close-arch="1" class="px-3 py-1.5 rounded-xl bg-slate-100 dark:bg-slate-800 text-[11px] font-extrabold inline-flex items-center gap-1.5">
+                <i data-lucide="arrow-right" class="w-3.5 h-3.5"></i><span>رجوع لهذا الشهر</span>
+              </button>
+              <span class="text-[11px] font-bold text-slate-500">أرشيف الملخصات</span>
+            </div>`;
+            grid.innerHTML = hdr + (keys.length ? keys.map(mk => `
+              <button type="button" data-sum-arch-month="${escH(mk)}" class="col-span-full w-full text-right bg-white dark:bg-slate-900 rounded-2xl border border-indigo-200 dark:border-indigo-900/60 hover:border-indigo-500 hover:shadow-md p-4 flex items-center justify-between gap-3 transition active:scale-[0.99]">
+                <div class="flex items-center gap-3 min-w-0">
+                  <div class="w-10 h-10 rounded-xl bg-indigo-50 dark:bg-indigo-950/40 text-indigo-700 dark:text-indigo-300 flex items-center justify-center shrink-0">
+                    <i data-lucide="calendar-days" class="w-5 h-5"></i>
+                  </div>
+                  <div class="min-w-0">
+                    <div class="text-sm font-black text-slate-900 dark:text-white truncate">${escH(typeof formatMonthKeyLabel === 'function' ? formatMonthKeyLabel(mk) : mk)}</div>
+                    <div class="text-[11px] font-bold text-slate-400">اضغط لفتح ملخصات هذا الشهر</div>
+                  </div>
+                </div>
+                <span class="px-2.5 py-1 rounded-full bg-indigo-50 dark:bg-indigo-950/40 text-indigo-700 dark:text-indigo-300 text-[11px] font-black shrink-0">${groups.get(mk).length} ملخص</span>
+              </button>`).join('') : `<div class="col-span-full text-center text-xs text-slate-500 py-6">لا توجد ملخصات مؤرشفة.</div>`);
+            grid.querySelector('[data-sum-close-arch]')?.addEventListener('click', () => {
+              window.__sumShowArchive = false;
+              window.__sumArchiveMonth = null;
+              renderStudentSummaries();
+            });
+            grid.querySelectorAll('[data-sum-arch-month]').forEach(btn => btn.addEventListener('click', () => {
+              window.__sumArchiveMonth = btn.dataset.sumArchMonth || null;
+              renderStudentSummaries();
+            }));
+          } else {
+            const mItems = groups.get(selM) || [];
+            const hdr = `<div class="col-span-full flex items-center justify-between gap-2 flex-wrap">
+              <div class="flex items-center gap-1.5">
+                <button type="button" data-sum-arch-back="1" class="px-3 py-1.5 rounded-xl bg-slate-100 dark:bg-slate-800 text-[11px] font-extrabold inline-flex items-center gap-1.5">
+                  <i data-lucide="arrow-right" class="w-3.5 h-3.5"></i><span>رجوع إلى الأشهر</span>
+                </button>
+                <button type="button" data-sum-close-arch="1" class="px-2.5 py-1.5 rounded-xl border border-slate-200 dark:border-slate-700 text-[11px] font-bold">هذا الشهر</button>
+              </div>
+              <span class="text-xs font-black text-slate-700 dark:text-slate-200">${escH(typeof formatMonthKeyLabel === 'function' ? formatMonthKeyLabel(selM) : selM)} (${mItems.length})</span>
+            </div>`;
+            grid.innerHTML = hdr + mItems.map(renderSumCard).join('');
+            grid.querySelector('[data-sum-arch-back]')?.addEventListener('click', () => {
+              window.__sumArchiveMonth = null;
+              renderStudentSummaries();
+            });
+            grid.querySelector('[data-sum-close-arch]')?.addEventListener('click', () => {
+              window.__sumShowArchive = false;
+              window.__sumArchiveMonth = null;
+              renderStudentSummaries();
+            });
+          }
+        }
         grid.querySelectorAll('[data-prev-sum]').forEach(b => b.addEventListener('click', () => openPreviewSummaryModal(b.dataset.prevSum)));
       }
 
@@ -14011,10 +14236,223 @@ ${body}`;
           <i data-lucide="x" class="w-3.5 h-3.5"></i>
         </button>`;
     }
+    function getPastUrls(rec, kind) {
+      if (!rec) return [];
+      const arr = kind === 'q' ? rec.qUrls : rec.aUrls;
+      const single = kind === 'q' ? rec.qUrl : rec.aUrl;
+      const out = [];
+      if (Array.isArray(arr)) arr.forEach(u => { if (u && !out.includes(u)) out.push(u); });
+      if (single && !out.includes(single)) out.unshift(single);
+      return out;
+    }
+    function compressImageForR2(file, maxWidth = 1600, quality = 0.84) {
+      return new Promise((resolve) => {
+        if (!file || !file.type || !file.type.startsWith('image/') || file.type === 'image/gif') {
+          resolve(file);
+          return;
+        }
+        const img = new Image();
+        const url = URL.createObjectURL(file);
+        img.onload = () => {
+          URL.revokeObjectURL(url);
+          try {
+            let { width, height } = img;
+            if (width <= maxWidth && file.size < 450 * 1024) {
+              resolve(file);
+              return;
+            }
+            if (width > maxWidth) {
+              height = Math.round((height * maxWidth) / width);
+              width = maxWidth;
+            }
+            const canvas = document.createElement('canvas');
+            canvas.width = width;
+            canvas.height = height;
+            const ctx = canvas.getContext('2d');
+            ctx.drawImage(img, 0, 0, width, height);
+            canvas.toBlob((blob) => {
+              if (!blob || blob.size >= file.size) { resolve(file); return; }
+              const cleanName = (file.name || 'exam').replace(/\.[^.]+$/, '') + '.jpg';
+              resolve(new File([blob], cleanName, { type: 'image/jpeg' }));
+            }, 'image/jpeg', quality);
+          } catch (_) { resolve(file); }
+        };
+        img.onerror = () => { URL.revokeObjectURL(url); resolve(file); };
+        img.src = url;
+      });
+    }
+    async function triggerDirectFileDownload(url, filename) {
+      try {
+        const res = await fetch(url);
+        if (!res.ok) throw new Error('fetch failed');
+        const blob = await res.blob();
+        const objUrl = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = objUrl;
+        a.download = filename || 'exam-image';
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        setTimeout(() => URL.revokeObjectURL(objUrl), 4000);
+        showToast('تم تنزيل الملف على جهازك ✓');
+      } catch (_) {
+        window.open(url, '_blank', 'noopener,noreferrer');
+      }
+    }
+    let _galleryState = { urls: [], index: 0, title: '', sub: '' };
+    function updatePastGalleryView() {
+      const { urls, index, title, sub } = _galleryState;
+      const cur = urls[index] || '';
+      const isPdf = /\.pdf(\?|$)/i.test(cur);
+      const imgEl = document.getElementById('past-gallery-img');
+      const pdfEl = document.getElementById('past-gallery-pdf');
+      document.getElementById('past-gallery-title').textContent = title || 'عرض الصور';
+      document.getElementById('past-gallery-sub').textContent = sub || '';
+      document.getElementById('past-gallery-counter').textContent = `${index + 1} / ${urls.length}`;
+      if (imgEl && pdfEl) {
+        if (isPdf) {
+          imgEl.classList.add('hidden');
+          pdfEl.classList.remove('hidden');
+          pdfEl.src = cur;
+        } else {
+          pdfEl.classList.add('hidden');
+          pdfEl.src = '';
+          imgEl.classList.remove('hidden');
+          imgEl.src = cur;
+        }
+      }
+      document.getElementById('past-gallery-prev')?.classList.toggle('hidden', urls.length <= 1);
+      document.getElementById('past-gallery-next')?.classList.toggle('hidden', urls.length <= 1);
+      document.getElementById('past-gallery-dl-all')?.classList.toggle('hidden', urls.length <= 1);
+    }
+    function openPastGalleryModal(urls, title, sub) {
+      if (!Array.isArray(urls) || !urls.length) return;
+      _galleryState = { urls, index: 0, title: title || 'عرض الصور', sub: sub || '' };
+      updatePastGalleryView();
+      const m = document.getElementById('past-gallery-modal');
+      m?.classList.remove('hidden');
+      m?.classList.add('flex');
+      if (window.lucide) lucide.createIcons();
+    }
+    (function bindPastGalleryOnce() {
+      const close = () => {
+        const m = document.getElementById('past-gallery-modal');
+        m?.classList.add('hidden');
+        m?.classList.remove('flex');
+        const pdfEl = document.getElementById('past-gallery-pdf');
+        if (pdfEl) pdfEl.src = '';
+      };
+      document.getElementById('past-gallery-close')?.addEventListener('click', close);
+      document.getElementById('past-gallery-modal')?.addEventListener('click', (e) => {
+        if (e.target.id === 'past-gallery-modal') close();
+      });
+      document.getElementById('past-gallery-prev')?.addEventListener('click', () => {
+        if (!_galleryState.urls.length) return;
+        _galleryState.index = (_galleryState.index - 1 + _galleryState.urls.length) % _galleryState.urls.length;
+        updatePastGalleryView();
+      });
+      document.getElementById('past-gallery-next')?.addEventListener('click', () => {
+        if (!_galleryState.urls.length) return;
+        _galleryState.index = (_galleryState.index + 1) % _galleryState.urls.length;
+        updatePastGalleryView();
+      });
+      document.getElementById('past-gallery-dl-one')?.addEventListener('click', () => {
+        const u = _galleryState.urls[_galleryState.index];
+        if (!u) return;
+        const ext = /\.pdf(\?|$)/i.test(u) ? '.pdf' : '.jpg';
+        triggerDirectFileDownload(u, `${(_galleryState.title || 'exam').replace(/[^\w\u0600-\u06FF-]+/g, '_')}_${_galleryState.index + 1}${ext}`);
+      });
+      document.getElementById('past-gallery-dl-all')?.addEventListener('click', async () => {
+        for (let i = 0; i < _galleryState.urls.length; i++) {
+          const u = _galleryState.urls[i];
+          const ext = /\.pdf(\?|$)/i.test(u) ? '.pdf' : '.jpg';
+          await triggerDirectFileDownload(u, `${(_galleryState.title || 'exam').replace(/[^\w\u0600-\u06FF-]+/g, '_')}_${i + 1}${ext}`);
+          await new Promise(r => setTimeout(r, 350));
+        }
+      });
+    })();
+    let _quickPastUploadCtx = null;
+    document.getElementById('quick-past-media-input')?.addEventListener('change', async (e) => {
+      const files = Array.from(e.target.files || []);
+      e.target.value = '';
+      if (!files.length || !_quickPastUploadCtx) return;
+      if (typeof window.__uploadScheduleMedia !== 'function') {
+        showToast('الرفع يحتاج اتصال بالإنترنت وتسجيل دخول', 'error');
+        return;
+      }
+      const { pastId, examId, field } = _quickPastUploadCtx;
+      _quickPastUploadCtx = null;
+      showToast(`جاري ضغط ورفع ${files.length} ملف إلى R2...`, 'info');
+      try {
+        const uploaded = [];
+        for (const f of files) {
+          const readyFile = await compressImageForR2(f);
+          const u = await window.__uploadScheduleMedia(readyFile, readyFile.name);
+          if (u) uploaded.push(u);
+        }
+        if (!uploaded.length) throw new Error('لم يتم رفع أي ملف');
+        if (!Array.isArray(state.pastExams)) state.pastExams = [];
+        let rec = pastId ? state.pastExams.find(x => x.id === pastId) : null;
+        if (!rec && examId) rec = state.pastExams.find(x => x.examId === examId);
+        if (!rec && examId) {
+          const srcExam = (state.exams || []).find(ex => ex.id === examId);
+          rec = {
+            id: 'pe-' + Date.now(),
+            examId,
+            subject: srcExam?.subject || srcExam?.title || 'امتحان',
+            year: (srcExam?.date || todayStr()).slice(0, 4),
+            attempt: srcExam?.title && srcExam.title !== srcExam.subject ? srcExam.title : (srcExam?.date || 'امتحان'),
+            type: srcExam?.type === 'عملي' ? 'عملي' : 'نظري',
+            date: srcExam?.date || todayStr(),
+            qUrl: '',
+            aUrl: '',
+            qUrls: [],
+            aUrls: []
+          };
+          state.pastExams.unshift(rec);
+        }
+        if (!rec) throw new Error('لم يتم العثور على السجل');
+        const existing = getPastUrls(rec, field);
+        const merged = [...existing, ...uploaded.filter(u => !existing.includes(u))];
+        if (field === 'q') {
+          rec.qUrls = merged;
+          rec.qUrl = merged[0] || '';
+        } else {
+          rec.aUrls = merged;
+          rec.aUrl = merged[0] || '';
+        }
+        saveState();
+        renderAdminQuizzesPanel();
+        renderPastExams();
+        showToast(field === 'q' ? `تم رفع ${uploaded.length} صورة للأسئلة ✓` : `تم رفع ${uploaded.length} صورة للجواب ✓`);
+      } catch (err) {
+        showToast(err?.message || 'تعذّر رفع الصور', 'error');
+      }
+    });
     function renderPastExams() {
       const addPastBtn = document.getElementById('study-add-past-btn');
       if (addPastBtn) addPastBtn.classList.toggle('hidden', !isAdminUnlocked);
-      const items = Array.isArray(state.pastExams) ? state.pastExams : [];
+      const manualItems = Array.isArray(state.pastExams) ? state.pastExams : [];
+      const linkedExamIds = new Set(manualItems.map(p => p.examId).filter(Boolean));
+      const todayP = todayStr();
+      const autoFinished = (state.exams || [])
+        .filter(ex => ex && ex.date && String(ex.date) < todayP && canCurrentUserSeeExam(ex) && !linkedExamIds.has(ex.id))
+        .map(ex => ({
+          id: 'auto-ex-' + ex.id,
+          examId: ex.id,
+          isAutoFinished: true,
+          subject: ex.subject || ex.title || 'امتحان',
+          year: String(ex.date).slice(0, 4),
+          attempt: (ex.title && ex.title !== ex.subject) ? ex.title : `امتحان ${ex.date}`,
+          type: ex.type === 'عملي' ? 'عملي' : 'نظري',
+          date: ex.date,
+          note: ex.note || '',
+          qUrl: '',
+          aUrl: '',
+          qUrls: [],
+          aUrls: []
+        }));
+      const items = [...autoFinished, ...manualItems];
       const reviewed = getReviewedPast();
       updatePastProgress(items, reviewed);
       const subSel = document.getElementById('past-filter-subject');
@@ -14064,22 +14502,51 @@ ${body}`;
       }
       const btnCls = 'px-3.5 py-2 rounded-xl text-xs font-extrabold inline-flex items-center justify-center gap-1.5 transition active:scale-95';
       const card = x => {
-        const legacy = !x.qUrl;
+        const qUrls = getPastUrls(x, 'q');
+        const aUrls = getPastUrls(x, 'a');
+        const legacy = !qUrls.length && !!x.q;
+        const isWaiting = !qUrls.length && !legacy;
         const isDone = reviewed.has(x.id);
-        const subMeta = `${x.year || ''} • ${x.attempt || ''}${x.type ? ' • ' + x.type : ''}`;
+        const subMeta = `${x.date || x.year || ''} • ${x.attempt || ''}${x.type ? ' • ' + x.type : ''}`;
         const qKey = pastFileKey(x.id, 'q');
         const aKey = pastFileKey(x.id, 'a');
         const qTitle = `${x.subject} — الأسئلة`;
         const aTitle = `${x.subject} — الحل النموذجي`;
-        return `
-          <div class="bg-white dark:bg-slate-900 rounded-2xl border ${isDone ? 'border-teal-300 dark:border-teal-800' : 'border-slate-200 dark:border-slate-800'} p-4 shadow-sm space-y-3">
-            <div class="flex items-center justify-between gap-2 flex-wrap">
-              <div class="flex items-center gap-1.5 flex-wrap text-[10px] font-extrabold">
-                <span class="px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 dark:bg-amber-900/40 dark:text-amber-300">${escH(x.year)} • ${escH(x.attempt)}</span>
-                ${x.type ? `<span class="px-2 py-0.5 rounded-full bg-teal-100 text-teal-800 dark:bg-teal-900/50 dark:text-teal-300">${escH(x.type)}</span>` : ''}
-              </div>
-              ${isDone ? `<span class="px-2 py-0.5 rounded-full bg-teal-50 text-teal-700 dark:bg-teal-950/50 dark:text-teal-300 text-[10px] font-extrabold">راجعته ✓</span>` : ''}
+        const menuId = `pe-menu-${x.id}`;
+        const menuHtml = isAdminUnlocked ? `
+          <div class="relative shrink-0">
+            <button type="button" data-menu-toggle="${escH(menuId)}" class="p-1.5 rounded-lg hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-600 dark:text-slate-300" title="خيارات">
+              <i data-lucide="more-vertical" class="w-4 h-4"></i>
+            </button>
+            <div id="${escH(menuId)}" class="action-dropdown hidden absolute left-0 top-full mt-1 w-44 bg-white dark:bg-slate-900 rounded-xl border border-slate-200 dark:border-slate-700 shadow-xl py-1 z-30">
+              <button type="button" data-pe-quick-up="q" data-pe-id="${x.isAutoFinished ? '' : escH(x.id)}" data-pe-exam-id="${escH(x.examId || '')}" class="w-full px-3 py-2 text-right text-xs font-bold hover:bg-indigo-50 dark:hover:bg-indigo-950/40 flex items-center gap-2 text-indigo-700 dark:text-indigo-300">
+                <i data-lucide="image-plus" class="w-3.5 h-3.5"></i>
+                <span>${qUrls.length ? 'إضافة صور أسئلة' : 'رفع صور الأسئلة'}</span>
+              </button>
+              <button type="button" data-pe-quick-up="a" data-pe-id="${x.isAutoFinished ? '' : escH(x.id)}" data-pe-exam-id="${escH(x.examId || '')}" class="w-full px-3 py-2 text-right text-xs font-bold hover:bg-emerald-50 dark:hover:bg-emerald-950/40 flex items-center gap-2 text-emerald-700 dark:text-emerald-300">
+                <i data-lucide="check-square" class="w-3.5 h-3.5"></i>
+                <span>${aUrls.length ? 'إضافة صور جواب' : 'رفع صور الجواب'}</span>
+              </button>
+              ${!x.isAutoFinished && !legacy ? `<button type="button" data-pe-edit="${escH(x.id)}" class="w-full px-3 py-2 text-right text-xs font-bold hover:bg-slate-50 dark:hover:bg-slate-800 flex items-center gap-2 text-slate-700 dark:text-slate-200">
+                <i data-lucide="pencil" class="w-3.5 h-3.5 text-brand-600"></i><span>تعديل</span>
+              </button>` : ''}
+              ${!x.isAutoFinished ? `<button type="button" data-pe-del="${escH(x.id)}" class="w-full px-3 py-2 text-right text-xs font-bold hover:bg-rose-50 dark:hover:bg-rose-900/30 flex items-center gap-2 text-rose-600">
+                <i data-lucide="trash-2" class="w-3.5 h-3.5"></i><span>حذف</span>
+              </button>` : ''}
             </div>
+          </div>` : '';
+        return `
+          <div class="relative bg-white dark:bg-slate-900 rounded-2xl border ${isDone ? 'border-teal-300 dark:border-teal-800' : 'border-slate-200 dark:border-slate-800'} p-4 shadow-sm space-y-3">
+            <div class="flex items-start justify-between gap-2">
+              <div class="flex items-center gap-1.5 flex-wrap text-[10px] font-extrabold">
+                <span class="px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 dark:bg-amber-900/40 dark:text-amber-300">${escH(x.date || x.year || '')} • ${escH(x.attempt || '')}</span>
+                ${x.type ? `<span class="px-2 py-0.5 rounded-full bg-teal-100 text-teal-800 dark:bg-teal-900/50 dark:text-teal-300">${escH(x.type)}</span>` : ''}
+                ${x.isAutoFinished ? `<span class="px-2 py-0.5 rounded-full bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-300">امتحان منتهي</span>` : ''}
+                ${isDone ? `<span class="px-2 py-0.5 rounded-full bg-teal-50 text-teal-700 dark:bg-teal-950/50 dark:text-teal-300">راجعته ✓</span>` : ''}
+              </div>
+              ${menuHtml}
+            </div>
+            ${x.note ? `<div class="text-[11px] font-bold text-slate-500 dark:text-slate-400">${escH(x.note)}</div>` : ''}
             ${legacy ? `
               <div class="text-sm font-extrabold leading-relaxed whitespace-pre-line">${escH(x.q)}</div>
               <details class="group">
@@ -14088,58 +14555,186 @@ ${body}`;
                 </summary>
                 <div class="mt-2 p-3 rounded-xl bg-emerald-50 dark:bg-emerald-950/30 border border-emerald-200 dark:border-emerald-800 text-xs whitespace-pre-line leading-relaxed">${escH(x.a)}</div>
               </details>`
+            : isWaiting ? `
+              <div class="rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-dashed border-slate-300 dark:border-slate-700 px-3 py-2.5 text-xs font-bold text-slate-500 dark:text-slate-400 flex items-center gap-2">
+                <i data-lucide="image" class="w-4 h-4 shrink-0 text-slate-400"></i>
+                <span>${isAdminUnlocked ? 'بانتظار رفع صور الأسئلة (اضغط الثلاث نقاط ⋮ فوق للرفع).' : 'بانتظار رفع صور الأسئلة من الممثل.'}</span>
+              </div>`
             : `
-              <div class="space-y-2.5">
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
                 <div class="space-y-1.5">
-                  <div class="flex items-center gap-2 flex-wrap">
-                    <button type="button" data-pe-preview-url="${escH(x.qUrl)}" data-pe-preview-title="${escH(qTitle)}" data-pe-preview-sub="${escH(subMeta)}" data-pe-preview-key="${escH(qKey)}" class="${btnCls} bg-indigo-600 hover:bg-indigo-700 text-white">عرض الأسئلة</button>
-                    ${pastOfflineControlsHtml(qKey, x.qUrl, qTitle, subMeta)}
+                  <div class="flex items-center gap-1.5 flex-wrap">
+                    <button type="button" data-pe-gallery="${escH(JSON.stringify(qUrls))}" data-pe-gtitle="${escH(qTitle)}" data-pe-gsub="${escH(subMeta)}" class="${btnCls} bg-indigo-600 hover:bg-indigo-700 text-white">
+                      <i data-lucide="image" class="w-3.5 h-3.5"></i>
+                      <span>الأسئلة${qUrls.length > 1 ? ` (${qUrls.length})` : ''}</span>
+                    </button>
+                    ${qUrls.length === 1 ? pastOfflineControlsHtml(qKey, qUrls[0], qTitle, subMeta) : `<button type="button" data-pe-dl-all-urls="${escH(JSON.stringify(qUrls))}" data-pe-dl-prefix="${escH(qTitle)}" class="p-2 rounded-xl bg-sky-50 hover:bg-sky-100 dark:bg-sky-950/40 border border-sky-200 dark:border-sky-800 text-sky-700 dark:text-sky-300" title="تنزيل صور الأسئلة"><i data-lucide="download" class="w-3.5 h-3.5"></i></button>`}
                   </div>
                   <div data-pe-dl-prog="${escH(qKey)}" class="hidden w-full h-1.5 rounded-full bg-slate-100 dark:bg-slate-800 overflow-hidden">
                     <div class="h-full rounded-full bg-sky-500 transition-all duration-150" style="width:0%"></div>
                   </div>
                 </div>
-                ${x.aUrl ? `
-                  <details class="pt-0.5">
-                    <summary class="cursor-pointer list-none inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800 text-xs font-extrabold text-amber-800 dark:text-amber-300">
-                      <span>إظهار الحل (بعد المحاولة)</span>
-                    </summary>
-                    <div class="mt-2 space-y-1.5 p-2.5 rounded-xl bg-emerald-50/70 dark:bg-emerald-950/30 border border-emerald-200 dark:border-emerald-800">
-                      <div class="flex items-center gap-2 flex-wrap">
-                        <button type="button" data-pe-preview-url="${escH(x.aUrl)}" data-pe-preview-title="${escH(aTitle)}" data-pe-preview-sub="${escH(subMeta)}" data-pe-preview-key="${escH(aKey)}" class="${btnCls} bg-emerald-600 hover:bg-emerald-700 text-white">عرض الحل</button>
-                        ${pastOfflineControlsHtml(aKey, x.aUrl, aTitle, subMeta)}
-                      </div>
-                      <div data-pe-dl-prog="${escH(aKey)}" class="hidden w-full h-1.5 rounded-full bg-emerald-100 dark:bg-emerald-900/50 overflow-hidden">
-                        <div class="h-full rounded-full bg-emerald-500 transition-all duration-150" style="width:0%"></div>
-                      </div>
+                <div class="space-y-1.5">
+                  ${aUrls.length ? `
+                    <div class="flex items-center gap-1.5 flex-wrap">
+                      <button type="button" data-pe-gallery="${escH(JSON.stringify(aUrls))}" data-pe-gtitle="${escH(aTitle)}" data-pe-gsub="${escH(subMeta)}" class="${btnCls} bg-emerald-600 hover:bg-emerald-700 text-white">
+                        <i data-lucide="check-circle-2" class="w-3.5 h-3.5"></i>
+                        <span>عرض الجواب${aUrls.length > 1 ? ` (${aUrls.length})` : ''}</span>
+                      </button>
+                      ${aUrls.length === 1 ? pastOfflineControlsHtml(aKey, aUrls[0], aTitle, subMeta) : `<button type="button" data-pe-dl-all-urls="${escH(JSON.stringify(aUrls))}" data-pe-dl-prefix="${escH(aTitle)}" class="p-2 rounded-xl bg-emerald-50 hover:bg-emerald-100 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-800 text-emerald-700 dark:text-emerald-300" title="تنزيل صور الجواب"><i data-lucide="download" class="w-3.5 h-3.5"></i></button>`}
                     </div>
-                  </details>
-                ` : `<span class="inline-flex ${btnCls} bg-slate-100 dark:bg-slate-800 text-slate-500">الحل غير متوفر</span>`}
+                    <div data-pe-dl-prog="${escH(aKey)}" class="hidden w-full h-1.5 rounded-full bg-emerald-100 dark:bg-emerald-900/50 overflow-hidden">
+                      <div class="h-full rounded-full bg-emerald-500 transition-all duration-150" style="width:0%"></div>
+                    </div>
+                  ` : `<span class="inline-flex ${btnCls} bg-slate-100 dark:bg-slate-800 text-slate-500">لا يوجد جواب بعد</span>`}
+                </div>
               </div>`}
             <div class="flex items-center justify-between gap-2 flex-wrap pt-1 border-t border-slate-100 dark:border-slate-800">
               <label class="inline-flex items-center gap-2 text-xs font-bold cursor-pointer">
                 <input type="checkbox" data-pe-reviewed="${escH(x.id)}" class="w-4 h-4 accent-teal-600" ${isDone ? 'checked' : ''} />
                 <span>راجعته</span>
               </label>
-              ${isAdminUnlocked ? `<span class="flex gap-3 text-xs font-extrabold">
-                ${legacy ? '' : `<button type="button" data-pe-edit="${escH(x.id)}" class="text-brand-600">تعديل</button>`}
-                <button type="button" data-pe-del="${escH(x.id)}" class="text-rose-600">حذف</button>
-              </span>` : ''}
             </div>
           </div>`;
       };
-      const groups = new Map();
-      filtered.slice().sort((a, b) => String(b.year).localeCompare(String(a.year))).forEach(x => {
-        if (!groups.has(x.subject)) groups.set(x.subject, []);
-        groups.get(x.subject).push(x);
+      const curPastMK = todayStr().slice(0, 7);
+      const curPastYear = curPastMK.slice(0, 4);
+      const getPastMonthKey = x => {
+        if (x.date && typeof getMonthKeyFromDate === 'function') {
+          const mk = getMonthKeyFromDate(x.date);
+          if (mk !== '__undated__') return mk;
+        }
+        if (x.year && /^\d{4}$/.test(String(x.year))) return String(x.year) === curPastYear ? curPastMK : `${x.year}-01`;
+        return '__undated__';
+      };
+      const curPastList = [];
+      const archPastList = [];
+      filtered.slice().sort((a, b) => String(b.date || b.year || '').localeCompare(String(a.date || a.year || ''))).forEach(x => {
+        const mk = getPastMonthKey(x);
+        if (mk === curPastMK) curPastList.push(x);
+        else archPastList.push(x);
       });
-      listEl.innerHTML = [...groups].map(([sub, list]) => `
-        <div class="space-y-2">
-          <h4 class="text-sm font-black text-slate-900 dark:text-white">${escH(sub)} <span class="text-[11px] text-slate-500">(${list.length})</span></h4>
-          ${list.map(card).join('')}
-        </div>`).join('');
+      const renderBySubject = arr => {
+        const groups = new Map();
+        arr.forEach(x => {
+          if (!groups.has(x.subject)) groups.set(x.subject, []);
+          groups.get(x.subject).push(x);
+        });
+        return [...groups].map(([sub, list]) => `
+          <div class="space-y-2">
+            <h4 class="text-sm font-black text-slate-900 dark:text-white">${escH(sub)} <span class="text-[11px] text-slate-500">(${list.length})</span></h4>
+            ${list.map(card).join('')}
+          </div>`).join('');
+      };
+      if (!window.__pastShowArchive) {
+        const topBar = archPastList.length ? `<div class="flex items-center justify-between gap-2 pb-1">
+          <span class="text-[11px] font-bold text-slate-500 dark:text-slate-400">${escH(typeof formatMonthKeyLabel === 'function' ? formatMonthKeyLabel(curPastMK) : curPastMK)}</span>
+          <button type="button" data-past-open-arch="1" class="px-3 py-1.5 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 hover:border-amber-500 text-[11px] font-extrabold text-slate-700 dark:text-slate-200 inline-flex items-center gap-1.5 transition active:scale-95">
+            <i data-lucide="archive" class="w-3.5 h-3.5 text-amber-600"></i>
+            <span>الأرشيف (${archPastList.length})</span>
+          </button>
+        </div>` : '';
+        listEl.innerHTML = topBar + (curPastList.length
+          ? renderBySubject(curPastList)
+          : `<div class="bg-white dark:bg-slate-900 rounded-2xl border border-dashed border-slate-300 dark:border-slate-700 p-8 text-center text-sm text-slate-500">لا توجد امتحانات لهذا الشهر. ${archPastList.length ? 'اضغط على «الأرشيف» لعرض الأشهر السابقة.' : ''}</div>`);
+        listEl.querySelector('[data-past-open-arch]')?.addEventListener('click', () => {
+          window.__pastShowArchive = true;
+          window.__pastArchiveMonth = null;
+          renderPastExams();
+        });
+      } else {
+        const mGroups = new Map();
+        archPastList.forEach(x => {
+          const mk = getPastMonthKey(x);
+          if (!mGroups.has(mk)) mGroups.set(mk, []);
+          mGroups.get(mk).push(x);
+        });
+        const mKeys = [...mGroups.keys()].sort((a, b) => {
+          if (a === '__undated__') return 1;
+          if (b === '__undated__') return -1;
+          return b.localeCompare(a);
+        });
+        const selPM = window.__pastArchiveMonth || null;
+        if (!selPM || !mGroups.has(selPM)) {
+          const hdr = `<div class="flex items-center justify-between gap-2 pb-1">
+            <button type="button" data-past-close-arch="1" class="px-3 py-1.5 rounded-xl bg-slate-100 dark:bg-slate-800 text-[11px] font-extrabold inline-flex items-center gap-1.5">
+              <i data-lucide="arrow-right" class="w-3.5 h-3.5"></i><span>رجوع لهذا الشهر</span>
+            </button>
+            <span class="text-[11px] font-bold text-slate-500">أرشيف الامتحانات السابقة</span>
+          </div>`;
+          listEl.innerHTML = hdr + mKeys.map(mk => `
+            <button type="button" data-past-arch-month="${escH(mk)}" class="w-full text-right bg-white dark:bg-slate-900 rounded-2xl border border-amber-200 dark:border-amber-900/60 hover:border-amber-500 hover:shadow-md p-4 flex items-center justify-between gap-3 transition active:scale-[0.99]">
+              <div class="flex items-center gap-3 min-w-0">
+                <div class="w-10 h-10 rounded-xl bg-amber-50 dark:bg-amber-950/40 text-amber-700 dark:text-amber-300 flex items-center justify-center shrink-0">
+                  <i data-lucide="calendar-days" class="w-5 h-5"></i>
+                </div>
+                <div class="min-w-0">
+                  <div class="text-sm font-black text-slate-900 dark:text-white truncate">${escH(typeof formatMonthKeyLabel === 'function' ? formatMonthKeyLabel(mk) : mk)}</div>
+                  <div class="text-[11px] font-bold text-slate-400">اضغط لفتح امتحانات وأسئلة هذا الشهر</div>
+                </div>
+              </div>
+              <span class="px-2.5 py-1 rounded-full bg-amber-50 dark:bg-amber-950/40 text-amber-800 dark:text-amber-300 text-[11px] font-black shrink-0">${mGroups.get(mk).length} امتحان</span>
+            </button>`).join('');
+          listEl.querySelector('[data-past-close-arch]')?.addEventListener('click', () => {
+            window.__pastShowArchive = false;
+            window.__pastArchiveMonth = null;
+            renderPastExams();
+          });
+          listEl.querySelectorAll('[data-past-arch-month]').forEach(btn => btn.addEventListener('click', () => {
+            window.__pastArchiveMonth = btn.dataset.pastArchMonth || null;
+            renderPastExams();
+          }));
+        } else {
+          const mItems = mGroups.get(selPM) || [];
+          const hdr = `<div class="flex items-center justify-between gap-2 pb-1 flex-wrap">
+            <div class="flex items-center gap-1.5">
+              <button type="button" data-past-arch-back="1" class="px-3 py-1.5 rounded-xl bg-slate-100 dark:bg-slate-800 text-[11px] font-extrabold inline-flex items-center gap-1.5">
+                <i data-lucide="arrow-right" class="w-3.5 h-3.5"></i><span>رجوع إلى الأشهر</span>
+              </button>
+              <button type="button" data-past-close-arch="1" class="px-2.5 py-1.5 rounded-xl border border-slate-200 dark:border-slate-700 text-[11px] font-bold">هذا الشهر</button>
+            </div>
+            <span class="text-xs font-black text-slate-700 dark:text-slate-200">${escH(typeof formatMonthKeyLabel === 'function' ? formatMonthKeyLabel(selPM) : selPM)} (${mItems.length})</span>
+          </div>`;
+          listEl.innerHTML = hdr + renderBySubject(mItems);
+          listEl.querySelector('[data-past-arch-back]')?.addEventListener('click', () => {
+            window.__pastArchiveMonth = null;
+            renderPastExams();
+          });
+          listEl.querySelector('[data-past-close-arch]')?.addEventListener('click', () => {
+            window.__pastShowArchive = false;
+            window.__pastArchiveMonth = null;
+            renderPastExams();
+          });
+        }
+      }
       listEl.querySelectorAll('[data-pe-preview-url]').forEach(btn => btn.addEventListener('click', () => {
         openPastPreviewModal(btn.dataset.pePreviewUrl, btn.dataset.pePreviewTitle, btn.dataset.pePreviewSub, btn.dataset.pePreviewKey);
+      }));
+      listEl.querySelectorAll('[data-pe-gallery]').forEach(btn => btn.addEventListener('click', () => {
+        try {
+          const urls = JSON.parse(btn.dataset.peGallery || '[]');
+          openPastGalleryModal(urls, btn.dataset.peGtitle || 'عرض الصور', btn.dataset.peGsub || '');
+        } catch (_) {}
+      }));
+      listEl.querySelectorAll('[data-pe-dl-all-urls]').forEach(btn => btn.addEventListener('click', async () => {
+        try {
+          const urls = JSON.parse(btn.dataset.peDlAllUrls || '[]');
+          const prefix = (btn.dataset.peDlPrefix || 'exam').replace(/[^\w\u0600-\u06FF-]+/g, '_');
+          for (let i = 0; i < urls.length; i++) {
+            const ext = /\.pdf(\?|$)/i.test(urls[i]) ? '.pdf' : '.jpg';
+            await triggerDirectFileDownload(urls[i], `${prefix}_${i + 1}${ext}`);
+            await new Promise(r => setTimeout(r, 350));
+          }
+        } catch (_) {}
+      }));
+      listEl.querySelectorAll('[data-pe-quick-up]').forEach(btn => btn.addEventListener('click', () => {
+        closeAllDropdowns();
+        _quickPastUploadCtx = {
+          pastId: btn.dataset.peId || '',
+          examId: btn.dataset.peExamId || '',
+          field: btn.dataset.peQuickUp
+        };
+        document.getElementById('quick-past-media-input')?.click();
       }));
       listEl.querySelectorAll('[data-pe-dl-key]').forEach(btn => btn.addEventListener('click', () => {
         downloadPastFileOffline(btn.dataset.peDlKey, btn.dataset.peDlUrl, btn.dataset.peDlTitle, btn.dataset.peDlSub);
@@ -14212,7 +14807,10 @@ ${body}`;
     function deletePast(id) {
       if (!confirm('حذف هذه الأسئلة نهائياً مع ملفاتها؟')) return;
       const peTarget = (state.pastExams || []).find(x => x.id === id);
-      if (peTarget) window.__deleteCloudMediaIfR2?.(peTarget).catch(() => {});
+      if (peTarget) {
+        const allDelUrls = [...getPastUrls(peTarget, 'q'), ...getPastUrls(peTarget, 'a')];
+        if (allDelUrls.length) window.__deleteCloudMediaIfR2?.(allDelUrls).catch(() => {});
+      }
       pastIDBDel(pastFileKey(id, 'q')).catch(() => {});
       pastIDBDel(pastFileKey(id, 'a')).catch(() => {});
       _pastOfflineKeys.delete(pastFileKey(id, 'q'));
@@ -15619,17 +16217,21 @@ ${body}`;
           }
 
           if (isListening && recognition) {
+            isListening = false;
+            setVoiceStatus('');
             try { recognition.stop(); } catch (_) {}
             return;
           }
 
           recognition = new SpeechRec();
+          let hadVoiceError = false;
           recognition.lang = langSel?.value || 'ar-IQ';
           recognition.continuous = true;
           recognition.interimResults = false;
 
           recognition.onstart = () => {
             isListening = true;
+            hadVoiceError = false;
             micBtn.classList.remove('bg-brand-600', 'hover:bg-brand-700');
             micBtn.classList.add('bg-red-600', 'hover:bg-red-700', 'animate-pulse');
             if (micLabel) micLabel.textContent = 'إيقاف التسجيل';
@@ -15651,6 +16253,11 @@ ${body}`;
           };
 
           recognition.onerror = (event) => {
+            hadVoiceError = event.error !== 'aborted';
+            if (event.error === 'aborted') {
+              setVoiceStatus('');
+              return;
+            }
             if (event.error === 'not-allowed') {
               setVoiceStatus('تم رفض إذن الميكروفون. اسمح للمتصفح بالوصول إلى الميكروفون ثم أعد المحاولة.', true);
             } else if (event.error === 'no-speech') {
@@ -15665,6 +16272,7 @@ ${body}`;
             micBtn.classList.remove('bg-red-600', 'hover:bg-red-700', 'animate-pulse');
             micBtn.classList.add('bg-brand-600', 'hover:bg-brand-700');
             if (micLabel) micLabel.textContent = 'إملاء صوتي';
+            if (!hadVoiceError) setVoiceStatus('');
           };
 
           try {
@@ -17344,7 +17952,7 @@ show(list);
     box.id = 'fb-account-box';
     box.className = 'space-y-2 my-3';
     box.innerHTML = `${staff ? `<button id="fb-members" class="${primary}">طلبات التسجيل والأعضاء</button>` : ''}
-      <button id="fb-logout" class="w-full py-2.5 rounded-xl bg-rose-600 text-white text-sm font-extrabold">تسجيل الخروج من الحساب</button><p id="fb-app-version-label" class="text-center text-[11px] text-slate-500">الإصدار ${window.__APP_VERSION || 76}</p>`;
+      <button id="fb-logout" class="w-full py-2.5 rounded-xl bg-rose-600 text-white text-sm font-extrabold">تسجيل الخروج من الحساب</button><p id="fb-app-version-label" class="text-center text-[11px] text-slate-500">الإصدار ${window.__APP_VERSION || 80}</p>`;
     // الممثل يرى لوحة التحكم بدل صفحة الحساب
     $(staff ? 'view-admin' : 'view-account')?.prepend(box);
     if (window.__isOwner) {
@@ -21503,7 +22111,7 @@ if (reps) html += `<p>المسؤول عن الموافقة: <b>${h(reps.map(r =>
 <script>
 /* ===== In-App Forced Update Checker (Firestore config/app_version) ===== */
 (function () {
-  const LOCAL_APP_VERSION = 76;
+  const LOCAL_APP_VERSION = 80;
   window.__APP_VERSION = LOCAL_APP_VERSION;
   const docRef = () => window.firebase?.firestore?.().collection('config').doc('app_version');
 
