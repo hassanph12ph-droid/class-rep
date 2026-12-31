@@ -965,22 +965,13 @@ body:has(#studio-fs-topbar:not(.hidden):not(.opacity-0)) #studio-fs-menu-btn { o
       </div>
 
       <!-- Search & Filters -->
-      <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-4 grid grid-cols-1 md:grid-cols-3 gap-3">
+      <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-4 grid grid-cols-1 md:grid-cols-2 gap-3">
         <div class="relative">
           <i data-lucide="search" class="w-4 h-4 absolute right-3 top-1/2 -translate-y-1/2 text-slate-400"></i>
           <input id="res-search-input" type="text" placeholder="ابحث باسم الكتاب أو المصدر أو المؤلف..." class="w-full pr-9 pl-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500" />
         </div>
         <select id="res-subject-filter" class="px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm font-bold">
           <option value="all">كل المواد</option>
-        </select>
-        <select id="res-stage-filter" class="px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm font-bold">
-          <option value="all">كل المراحل</option>
-          <option value="المرحلة الأولى">المرحلة الأولى</option>
-          <option value="المرحلة الثانية">المرحلة الثانية</option>
-          <option value="المرحلة الثالثة">المرحلة الثالثة</option>
-          <option value="المرحلة الرابعة">المرحلة الرابعة</option>
-          <option value="المرحلة الخامسة">المرحلة الخامسة</option>
-          <option value="عام لكل المراحل">عام لكل المراحل</option>
         </select>
       </div>
 
@@ -3013,25 +3004,14 @@ body:has(#studio-fs-topbar:not(.hidden):not(.opacity-0)) #studio-fs-menu-btn { o
         <input id="res-inp-title" required type="text" placeholder="اسم الكتاب أو المصدر (مثال: Lippincott Pharmacology)" class="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs" />
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
           <input id="res-inp-subject" required type="text" placeholder="المادة (مثال: Pharmacology)" class="px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs" />
-          <select id="res-inp-stage" class="px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs font-bold">
-            <option value="المرحلة الأولى">المرحلة الأولى</option>
-            <option value="المرحلة الثانية">المرحلة الثانية</option>
-            <option value="المرحلة الثالثة" selected>المرحلة الثالثة</option>
-            <option value="المرحلة الرابعة">المرحلة الرابعة</option>
-            <option value="المرحلة الخامسة">المرحلة الخامسة</option>
-            <option value="عام لكل المراحل">عام لكل المراحل</option>
-          </select>
+          <div id="res-stage-locked-badge" class="px-3 py-2 rounded-xl bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-800 text-xs font-extrabold text-emerald-800 dark:text-emerald-300 flex items-center gap-1.5">
+            <i data-lucide="lock" class="w-3.5 h-3.5 shrink-0"></i>
+            <span id="res-stage-locked-text">مرحلتي الحالية</span>
+          </div>
         </div>
-        <select id="res-inp-kind" class="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs font-bold">
-          <option value="link">رابط خارجي (Google Drive / موقع)</option>
-          <option value="file">رفع ملف (PDF أو صورة)</option>
-        </select>
-        <div id="res-wrap-link">
-          <input id="res-inp-url" type="url" placeholder="https://..." class="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs en-text" />
-        </div>
-        <div id="res-wrap-file" class="hidden">
-          <input id="res-inp-file" type="file" accept=".pdf,application/pdf,image/*" class="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-dashed border-emerald-300 dark:border-emerald-700 text-xs" />
-          <p class="text-[11px] text-slate-500 mt-1">للملفات الكبيرة يُفضّل رفعها على Drive ولصق الرابط.</p>
+        <div id="res-wrap-link" class="space-y-1">
+          <input id="res-inp-url" required type="url" placeholder="رابط المصدر (https://drive.google.com/...)" class="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs en-text" />
+          <p class="text-[11px] text-slate-500 dark:text-slate-400">روابط خارجية فقط (Google Drive أو موقع) لتوفير الذاكرة — بدون رفع ملفات أو صور.</p>
         </div>
         <textarea id="res-inp-desc" rows="2" placeholder="وصف مختصر أو رقم الطبعة (اختياري)" class="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs"></textarea>
         <div class="flex justify-end gap-2 pt-1">
@@ -3315,7 +3295,7 @@ body:has(#studio-fs-topbar:not(.hidden):not(.opacity-0)) #studio-fs-menu-btn { o
             <div class="space-y-1">
               <div class="text-sm font-extrabold text-slate-900 dark:text-white">إصدار المنصة وإشعار التحديث الفوري</div>
               <p class="text-[11px] text-slate-500 dark:text-slate-400 leading-5">
-                بعد رفع <span dir="ltr" class="font-mono">index.html</span> جديد، زِد رقم الإصدار هنا حتى يظهر لكل الطلاب شريط <b>«يوجد تحديث جديد — تحديث الآن»</b> ويمسح الكاش تلقائياً. (الإصدار الحالي بالملف: <b class="en-text">75</b>)
+                بعد رفع <span dir="ltr" class="font-mono">index.html</span> جديد، زِد رقم الإصدار هنا حتى يظهر لكل الطلاب شريط <b>«يوجد تحديث جديد — تحديث الآن»</b> ويمسح الكاش تلقائياً. (الإصدار الحالي بالملف: <b class="en-text">76</b>)
               </p>
             </div>
             <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
@@ -13393,15 +13373,28 @@ ${body}`;
     // =========================================================
     if (!Array.isArray(state.resources)) state.resources = [];
 
+    function getCurrentBatchStageLabel() {
+      try {
+        const m = JSON.parse(localStorage.getItem('pharmacy_platform_meta_v1') || 'null');
+        if (m?.selectedStage) return String(m.selectedStage).trim();
+      } catch (_) {}
+      try {
+        const p = new URLSearchParams(location.search);
+        if (p.get('os')) return String(p.get('os')).trim();
+      } catch (_) {}
+      return 'مرحلتي الحالية';
+    }
     function openAddResourceModal() {
       const m = document.getElementById('add-resource-modal');
+      const stageLabel = getCurrentBatchStageLabel();
+      const stageEl = document.getElementById('res-stage-locked-text');
+      if (stageEl) stageEl.textContent = stageLabel;
       const note = document.getElementById('res-modal-role-note');
       if (note) {
         note.textContent = isAdminUnlocked
-          ? 'بصفتك ممثل الدفعة: سيُنشر المصدر مباشرة لجميع الطلبة.'
-          : 'بصفتك طالباً: سيصل المصدر للممثل ويُنشر للدفعة بعد الموافقة.';
+          ? `بصفتك ممثل الدفعة: سيُنشر الرابط مباشرة لطلبة جامعتك وكليتك و(${stageLabel}) فقط.`
+          : `بصفتك طالباً: سيُحفظ الرابط بانتظار موافقة ممثل (${stageLabel}).`;
       }
-      syncResourceKindInputs();
       m.classList.remove('hidden');
       m.classList.add('flex');
       if (window.lucide) lucide.createIcons();
@@ -13411,58 +13404,29 @@ ${body}`;
       m.classList.add('hidden');
       m.classList.remove('flex');
     }
-    function syncResourceKindInputs() {
-      const k = document.getElementById('res-inp-kind')?.value || 'link';
-      document.getElementById('res-wrap-link')?.classList.toggle('hidden', k !== 'link');
-      document.getElementById('res-wrap-file')?.classList.toggle('hidden', k !== 'file');
-    }
     document.getElementById('open-add-resource-btn')?.addEventListener('click', openAddResourceModal);
     document.getElementById('adm-open-add-resource-btn')?.addEventListener('click', openAddResourceModal);
     document.getElementById('res-modal-close-btn')?.addEventListener('click', closeAddResourceModal);
     document.getElementById('res-modal-cancel-btn')?.addEventListener('click', closeAddResourceModal);
-    document.getElementById('res-inp-kind')?.addEventListener('change', syncResourceKindInputs);
 
     document.getElementById('add-resource-form')?.addEventListener('submit', async (e) => {
       e.preventDefault();
       const title = document.getElementById('res-inp-title').value.trim();
       const subject = document.getElementById('res-inp-subject').value.trim();
-      const stage = document.getElementById('res-inp-stage').value;
-      const kind = document.getElementById('res-inp-kind').value;
+      const stage = getCurrentBatchStageLabel();
       const desc = document.getElementById('res-inp-desc').value.trim();
+      const url = (document.getElementById('res-inp-url')?.value || '').trim();
       if (!title || !subject) return;
-
-      let url = '';
-      let fileName = '';
-      if (kind === 'link') {
-        url = document.getElementById('res-inp-url').value.trim();
-        if (!url) {
-          showToast('أدخل رابط المصدر أولاً', 'error');
-          return;
-        }
-      } else {
-        const file = document.getElementById('res-inp-file').files?.[0];
-        if (!file) {
-          showToast('اختر ملفاً أولاً أو بدّل إلى رابط خارجي', 'error');
-          return;
-        }
-        if (file.size > 2.2 * 1024 * 1024) {
-          showToast('حجم الملف كبير للتخزين المحلي، ارفعه على Drive وضع الرابط', 'error');
-          return;
-        }
-        fileName = file.name;
-        url = await new Promise((res, rej) => {
-          const r = new FileReader();
-          r.onload = () => res(r.result);
-          r.onerror = rej;
-          r.readAsDataURL(file);
-        });
+      if (!url || !/^https?:\/\//i.test(url)) {
+        showToast('أدخل رابطاً خارجياً صحيحاً يبدأ بـ https://', 'error');
+        return;
       }
 
       const prof = getCurrentStudentProfile();
       const status = isAdminUnlocked ? 'approved' : 'pending';
       state.resources.unshift({
         id: 'res-' + Date.now(),
-        title, subject, stage, kind, url, fileName, desc,
+        title, subject, stage, kind: 'link', url, fileName: '', desc,
         addedBy: isAdminUnlocked ? 'ممثل الدفعة' : (prof.name || 'طالب'),
         date: todayStr(),
         status
@@ -13471,7 +13435,10 @@ ${body}`;
       e.target.reset();
       closeAddResourceModal();
       renderResources();
-      showToast(status === 'approved' ? 'تم نشر الكتاب/المصدر مباشرة للدفعة' : 'تم إرسال المصدر وهو بانتظار موافقة الممثل');
+      if (status === 'approved') {
+        window.__autoPushBatch?.({ title: 'كتاب / مصدر جديد', body: `${title} — ${subject}` });
+      }
+      showToast(status === 'approved' ? `تم نشر المصدر لطلبة ${stage} فقط` : 'تم إرسال المصدر وهو بانتظار موافقة الممثل');
     });
 
     function renderResources() {
@@ -13489,11 +13456,10 @@ ${body}`;
 
       const q = (document.getElementById('res-search-input')?.value || '').trim().toLowerCase();
       const fSub = subSel?.value || 'all';
-      const fStage = document.getElementById('res-stage-filter')?.value || 'all';
+      const myStageLabel = getCurrentBatchStageLabel();
       const filtered = approved.filter(r => {
         if (fSub !== 'all' && r.subject !== fSub) return false;
-        if (fStage !== 'all' && r.stage !== fStage) return false;
-        if (q && !`${r.title} ${r.subject} ${r.desc || ''} ${r.stage}`.toLowerCase().includes(q)) return false;
+        if (q && !`${r.title} ${r.subject} ${r.desc || ''} ${r.stage || myStageLabel}`.toLowerCase().includes(q)) return false;
         return true;
       });
 
@@ -13505,17 +13471,15 @@ ${body}`;
             <article class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-4 shadow-sm hover:border-emerald-400 transition flex flex-col justify-between gap-3">
               <div class="space-y-2">
                 <div class="flex items-center justify-between gap-2 flex-wrap">
-                  <span class="text-[10px] font-extrabold px-2.5 py-0.5 rounded-full bg-emerald-50 text-emerald-800 dark:bg-emerald-950/50 dark:text-emerald-300">${escH(r.stage)}</span>
-                  <span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300">${r.kind === 'file' ? 'ملف مرفق' : 'رابط'}</span>
+                  <span class="text-[10px] font-extrabold px-2.5 py-0.5 rounded-full bg-emerald-50 text-emerald-800 dark:bg-emerald-950/50 dark:text-emerald-300">${escH(r.stage || myStageLabel)}</span>
+                  <span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300">رابط خارجي</span>
                 </div>
                 <h3 class="font-extrabold text-sm leading-snug en-text text-right">${escH(r.title)}</h3>
                 <div class="text-xs font-bold text-emerald-700 dark:text-emerald-400">${escH(r.subject)}</div>
                 ${r.desc ? `<p class="text-xs text-slate-500 dark:text-slate-400 leading-relaxed">${escH(r.desc)}</p>` : ''}
               </div>
               <div class="flex items-center gap-2 pt-2 border-t border-slate-100 dark:border-slate-800">
-                ${r.kind === 'file'
-                  ? `<a href="${safeUrl(r.url)}" download="${escH(r.fileName || r.title)}" class="flex-1 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-extrabold text-center inline-flex items-center justify-center gap-1.5"><i data-lucide="download" class="w-3.5 h-3.5"></i>تحميل الملف</a>`
-                  : `<a href="${safeUrl(r.url)}" target="_blank" rel="noopener noreferrer" class="flex-1 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-extrabold text-center inline-flex items-center justify-center gap-1.5"><i data-lucide="external-link" class="w-3.5 h-3.5"></i>فتح المصدر</a>`}
+                <a href="${safeUrl(r.url)}" target="_blank" rel="noopener noreferrer" class="flex-1 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-extrabold text-center inline-flex items-center justify-center gap-1.5"><i data-lucide="external-link" class="w-3.5 h-3.5"></i>فتح المصدر</a>
                 ${isAdminUnlocked ? `<button type="button" data-del-res="${escH(r.id)}" class="p-2 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-600 dark:bg-rose-900/30" title="حذف"><i data-lucide="trash-2" class="w-4 h-4"></i></button>` : ''}
               </div>
             </article>`).join('');
@@ -13592,7 +13556,7 @@ ${body}`;
       if (window.lucide) lucide.createIcons();
     }
 
-    ['res-search-input', 'res-subject-filter', 'res-stage-filter'].forEach(id => {
+    ['res-search-input', 'res-subject-filter'].forEach(id => {
       const el = document.getElementById(id);
       if (el) el.addEventListener(id === 'res-search-input' ? 'input' : 'change', renderResources);
     });
@@ -17380,7 +17344,7 @@ show(list);
     box.id = 'fb-account-box';
     box.className = 'space-y-2 my-3';
     box.innerHTML = `${staff ? `<button id="fb-members" class="${primary}">طلبات التسجيل والأعضاء</button>` : ''}
-      <button id="fb-logout" class="w-full py-2.5 rounded-xl bg-rose-600 text-white text-sm font-extrabold">تسجيل الخروج من الحساب</button><p id="fb-app-version-label" class="text-center text-[11px] text-slate-500">الإصدار ${window.__APP_VERSION || 75}</p>`;
+      <button id="fb-logout" class="w-full py-2.5 rounded-xl bg-rose-600 text-white text-sm font-extrabold">تسجيل الخروج من الحساب</button><p id="fb-app-version-label" class="text-center text-[11px] text-slate-500">الإصدار ${window.__APP_VERSION || 76}</p>`;
     // الممثل يرى لوحة التحكم بدل صفحة الحساب
     $(staff ? 'view-admin' : 'view-account')?.prepend(box);
     if (window.__isOwner) {
@@ -19789,8 +19753,8 @@ return (i && g(reps[i - 1]) === g(r) ? '' : `<div class="pt-2 text-[11px] font-b
   });
 
   // البيانات المشتركة بين أعضاء الشعبة الواحدة
-  const SHARED = ['urgentText', 'announcements', 'lectures', 'subjects', 'exams', 'polls', 'groupSchedules', 'sections', 'reps', 'wisdoms', 'wisdomTitle', 'wisdomGroups', 'pastExams', 'quizBank'];
-  const SHARED_REALTIME = new Set(['urgentText', 'announcements', 'lectures', 'exams', 'polls', 'groupSchedules', 'pastExams', 'quizBank']);
+  const SHARED = ['urgentText', 'announcements', 'lectures', 'subjects', 'exams', 'polls', 'groupSchedules', 'sections', 'reps', 'wisdoms', 'wisdomTitle', 'wisdomGroups', 'pastExams', 'quizBank', 'resources'];
+  const SHARED_REALTIME = new Set(['urgentText', 'announcements', 'lectures', 'exams', 'polls', 'groupSchedules', 'pastExams', 'quizBank', 'resources']);
   let stopSync = [];
   function startSync(staff) {
     stopSync.forEach(f => f());
@@ -19847,7 +19811,7 @@ return (i && g(reps[i - 1]) === g(r) ? '' : `<div class="pt-2 text-[11px] font-b
       return JSON.stringify(value);
     };
     // ينشر الإضافة/التعديل/الحذف لباقي شعب الممثل (يدمج ولا يمسح محتوى الشعبة الأخرى)
-    const MIRRORED = new Set(['exams', 'pastExams', 'quizBank']);
+    const MIRRORED = new Set(['exams', 'pastExams', 'quizBank', 'resources']);
     let mirrorQueue = Promise.resolve();
     const mirrorToMySections = (key, before, json) => {
       const prev = before ? JSON.parse(before) : [];
@@ -21539,7 +21503,7 @@ if (reps) html += `<p>المسؤول عن الموافقة: <b>${h(reps.map(r =>
 <script>
 /* ===== In-App Forced Update Checker (Firestore config/app_version) ===== */
 (function () {
-  const LOCAL_APP_VERSION = 75;
+  const LOCAL_APP_VERSION = 76;
   window.__APP_VERSION = LOCAL_APP_VERSION;
   const docRef = () => window.firebase?.firestore?.().collection('config').doc('app_version');
 
