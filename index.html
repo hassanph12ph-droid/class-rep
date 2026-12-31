@@ -324,35 +324,40 @@ body:has(#studio-fs-topbar:not(.hidden):not(.opacity-0)) #studio-fs-menu-btn { o
       <div class="space-y-2.5">
         <h3 class="text-sm sm:text-base font-extrabold text-slate-800 dark:text-slate-100 px-1">الأقسام السريعة</h3>
         <div class="grid grid-cols-3 gap-3">
-          <button type="button" data-goto="lectures" class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 hover:border-teal-400 p-3.5 shadow-sm transition flex flex-col items-center justify-center text-center gap-2 active:scale-95">
+          <button type="button" data-goto="lectures" class="relative bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 hover:border-teal-400 p-3.5 shadow-sm transition flex flex-col items-center justify-center text-center gap-2 active:scale-95">
+            <span id="home-lec-badge" class="hidden absolute top-2 left-2 min-w-[18px] h-[18px] px-1 rounded-full bg-teal-600 text-white text-[10px] font-black inline-flex items-center justify-center en-text">0</span>
             <div class="w-12 h-12 rounded-2xl bg-teal-50 dark:bg-teal-950/50 text-teal-600 dark:text-teal-400 flex items-center justify-center">
               <i data-lucide="book-open-text" class="w-6 h-6"></i>
             </div>
             <span class="text-xs font-extrabold text-slate-800 dark:text-slate-100 leading-tight">المحاضرات</span>
           </button>
 
-          <button type="button" data-goto="schedule" class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 hover:border-sky-400 p-3.5 shadow-sm transition flex flex-col items-center justify-center text-center gap-2 active:scale-95">
+          <button type="button" data-goto="schedule" class="relative bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 hover:border-sky-400 p-3.5 shadow-sm transition flex flex-col items-center justify-center text-center gap-2 active:scale-95">
+            <span id="home-sch-badge" class="hidden absolute top-2 left-2 min-w-[18px] h-[18px] px-1 rounded-full bg-sky-600 text-white text-[10px] font-black inline-flex items-center justify-center en-text">0</span>
             <div class="w-12 h-12 rounded-2xl bg-sky-50 dark:bg-sky-950/50 text-sky-600 dark:text-sky-400 flex items-center justify-center">
               <i data-lucide="calendar-clock" class="w-6 h-6"></i>
             </div>
             <span class="text-xs font-extrabold text-slate-800 dark:text-slate-100 leading-tight">الجدول</span>
           </button>
 
-          <button type="button" data-goto="polls" class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 hover:border-amber-400 p-3.5 shadow-sm transition flex flex-col items-center justify-center text-center gap-2 active:scale-95">
+          <button type="button" data-goto="polls" class="relative bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 hover:border-amber-400 p-3.5 shadow-sm transition flex flex-col items-center justify-center text-center gap-2 active:scale-95">
+            <span id="home-polls-badge" class="hidden absolute top-2 left-2 min-w-[18px] h-[18px] px-1 rounded-full bg-amber-400 text-slate-950 text-[10px] font-black inline-flex items-center justify-center en-text">0</span>
             <div class="w-12 h-12 rounded-2xl bg-amber-50 dark:bg-amber-950/50 text-amber-600 dark:text-amber-400 flex items-center justify-center">
               <i data-lucide="vote" class="w-6 h-6"></i>
             </div>
             <span class="text-xs font-extrabold text-slate-800 dark:text-slate-100 leading-tight">التصويت</span>
           </button>
 
-          <button type="button" data-goto="study" class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 hover:border-indigo-400 p-3.5 shadow-sm transition flex flex-col items-center justify-center text-center gap-2 active:scale-95">
+          <button type="button" data-goto="study" class="relative bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 hover:border-indigo-400 p-3.5 shadow-sm transition flex flex-col items-center justify-center text-center gap-2 active:scale-95">
+            <span id="home-study-badge" class="hidden absolute top-2 left-2 min-w-[18px] h-[18px] px-1 rounded-full bg-indigo-600 text-white text-[10px] font-black inline-flex items-center justify-center en-text">0</span>
             <div class="w-12 h-12 rounded-2xl bg-indigo-50 dark:bg-indigo-950/50 text-indigo-600 dark:text-indigo-400 flex items-center justify-center">
               <i data-lucide="brain-circuit" class="w-6 h-6"></i>
             </div>
             <span class="text-xs font-extrabold text-slate-800 dark:text-slate-100 leading-tight">الاختبارات</span>
           </button>
 
-          <button type="button" data-goto="tools" class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 hover:border-emerald-400 p-3.5 shadow-sm transition flex flex-col items-center justify-center text-center gap-2 active:scale-95">
+          <button type="button" data-goto="tools" class="relative bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 hover:border-emerald-400 p-3.5 shadow-sm transition flex flex-col items-center justify-center text-center gap-2 active:scale-95">
+            <span id="home-tools-badge" class="hidden absolute top-2 left-2 min-w-[18px] h-[18px] px-1 rounded-full bg-emerald-600 text-white text-[10px] font-black inline-flex items-center justify-center en-text">0</span>
             <div class="w-12 h-12 rounded-2xl bg-emerald-50 dark:bg-emerald-950/50 text-emerald-600 dark:text-emerald-400 flex items-center justify-center">
               <i data-lucide="library" class="w-6 h-6"></i>
             </div>
@@ -1160,22 +1165,7 @@ body:has(#studio-fs-topbar:not(.hidden):not(.opacity-0)) #studio-fs-menu-btn { o
 
         <!-- Admin Hub: Modern Compact Stats + Quick Actions Grid -->
         <div id="admin-hub-home" class="space-y-4 animate-fade">
-          <!-- Top Summary Box: Total Registered Students + Sections Breakdown + Reps -->
-          <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-4 shadow-sm space-y-3">
-            <div class="flex items-center justify-between gap-3">
-              <div class="flex items-center gap-2.5">
-                <div class="w-10 h-10 rounded-xl bg-emerald-50 dark:bg-emerald-950/50 text-emerald-600 dark:text-emerald-400 flex items-center justify-center shrink-0">
-                  <i data-lucide="users" class="w-5 h-5"></i>
-                </div>
-                <div>
-                  <div class="text-xs font-bold text-slate-500 dark:text-slate-400">عدد الطلبة المسجلين</div>
-                  <div class="text-xs text-slate-400" id="admin-stats-reps-line">ممثلين: 2</div>
-                </div>
-              </div>
-              <div class="text-2xl font-extrabold en-text text-slate-900 dark:text-white" id="admin-stats-total-students">115</div>
-            </div>
-            <div class="border-t border-slate-100 dark:border-slate-800 pt-2.5 flex flex-wrap items-center gap-2" id="admin-stats-sections-pills"></div>
-          </div>
+          <!-- Admin top summary card removed by user request -->
 
           <!-- Featured Dark Hero Action Card (matching sleek mobile app style) -->
           <button type="button" data-admin-section="lectures" class="w-full text-right rounded-2xl bg-gradient-to-l from-slate-900 via-teal-950 to-brand-900 text-white p-4 sm:p-5 shadow-md hover:shadow-lg transition flex items-center justify-between gap-3">
@@ -2138,7 +2128,8 @@ body:has(#studio-fs-topbar:not(.hidden):not(.opacity-0)) #studio-fs-menu-btn { o
         <i data-lucide="home" class="w-5 h-5"></i>
         <span>الرئيسية</span>
       </button>
-      <button data-tab="lectures" class="nav-btn flex flex-col items-center justify-center gap-1 px-2.5 py-1 rounded-xl text-[11px] font-bold transition">
+      <button data-tab="lectures" class="nav-btn relative flex flex-col items-center justify-center gap-1 px-2.5 py-1 rounded-xl text-[11px] font-bold transition">
+        <span id="nav-lectures-badge" class="hidden absolute top-0.5 right-1 min-w-[16px] h-4 px-1 rounded-full bg-teal-600 text-white text-[9px] font-black flex items-center justify-center shadow-sm en-text">0</span>
         <i data-lucide="book-open-text" class="w-5 h-5"></i>
         <span>المحاضرات</span>
       </button>
@@ -3324,7 +3315,7 @@ body:has(#studio-fs-topbar:not(.hidden):not(.opacity-0)) #studio-fs-menu-btn { o
             <div class="space-y-1">
               <div class="text-sm font-extrabold text-slate-900 dark:text-white">إصدار المنصة وإشعار التحديث الفوري</div>
               <p class="text-[11px] text-slate-500 dark:text-slate-400 leading-5">
-                بعد رفع <span dir="ltr" class="font-mono">index.html</span> جديد، زِد رقم الإصدار هنا حتى يظهر لكل الطلاب شريط <b>«يوجد تحديث جديد — تحديث الآن»</b> ويمسح الكاش تلقائياً. (الإصدار الحالي بالملف: <b class="en-text">71</b>)
+                بعد رفع <span dir="ltr" class="font-mono">index.html</span> جديد، زِد رقم الإصدار هنا حتى يظهر لكل الطلاب شريط <b>«يوجد تحديث جديد — تحديث الآن»</b> ويمسح الكاش تلقائياً. (الإصدار الحالي بالملف: <b class="en-text">72</b>)
               </p>
             </div>
             <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
@@ -4281,6 +4272,7 @@ body:has(#studio-fs-topbar:not(.hidden):not(.opacity-0)) #studio-fs-menu-btn { o
       if (bannerEl) bannerEl.classList.toggle('hidden', !cleanUrgent);
       if (typeof renderAnnouncements === 'function') renderAnnouncements();
       renderDashboard();
+      window.__refreshAllUnseenBadges?.();
       renderLectures();
       renderSchedule();
       renderPolls();
@@ -4435,7 +4427,7 @@ body:has(#studio-fs-topbar:not(.hidden):not(.opacity-0)) #studio-fs-menu-btn { o
             <div class="flex items-center justify-between gap-2">
               <div class="flex items-center gap-1.5 flex-wrap">
                 ${lec.num ? `<span class="text-[11px] font-black px-2 py-0.5 rounded-full bg-slate-900 text-white dark:bg-white dark:text-slate-900 en-text">#${escH(String(lec.num))}</span>` : ''}
-                <span class="text-[11px] font-bold px-2.5 py-0.5 rounded-full ${badgeColor}">${escH(lec.type)}</span>${window.__newChip?.(lec.id) || ''}
+                <span class="text-[11px] font-bold px-2.5 py-0.5 rounded-full ${badgeColor}">${escH(lec.type)}</span>${window.__newChip?.(lec.id, lec) || ''}
                 ${lec.isPdfSession ? (lec.isTextPdf
                   ? `<span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 dark:bg-emerald-900/40 dark:text-emerald-300">PDF نصي ✓</span>`
                   : `<span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-slate-200 text-slate-700 dark:bg-slate-800 dark:text-slate-300">PDF مصوّر</span>`) : ''}
@@ -5788,7 +5780,9 @@ function bindLectureCardButtons(container) {
       const approvable = allPolls.filter(canUserApprovePoll);
       const approvableAnns = allAnns.filter(canUserApproveAnnouncement);
       const totalApprovals = approvable.length + approvableAnns.length;
-      if (navBadge) {
+      if (typeof window.__refreshAllUnseenBadges === 'function') {
+        window.__refreshAllUnseenBadges();
+      } else if (navBadge) {
         navBadge.textContent = String(totalApprovals);
         navBadge.classList.toggle('hidden', totalApprovals === 0);
       }
@@ -6309,6 +6303,7 @@ function bindLectureCardButtons(container) {
 
       state.lectures.unshift({
         id: 'lec-' + Date.now(),
+        createdAt: Date.now(),
         title, subject, doctor, type, num: lecNum, date, slides
       });
       saveState();
@@ -11611,10 +11606,8 @@ ${annWaCurrentMessage}`;
       }
       if (archNoteEl) archNoteEl.classList.toggle('hidden', !window.__annShowArchive);
 
-      const badge = document.getElementById('home-ann-badge');
-      if (badge) {
-        badge.textContent = currentList.length;
-        badge.classList.toggle('hidden', currentList.length === 0);
+      if (typeof window.__refreshAllUnseenBadges === 'function') {
+        window.__refreshAllUnseenBadges();
       }
 
       const catClass = (c) => {
@@ -12961,7 +12954,7 @@ ${body}`;
             if (res.item && res.item.status === 'approved') {
               showToast('تم رفع ونشر الملخص مباشرة للدفعة ✓');
               if (typeof window.__autoPushBatch === 'function') {
-                window.__autoPushBatch(`ملخص جديد — ${res.item.subject}`, `${res.item.num ? '#' + res.item.num + ' ' : ''}${res.item.title}`);
+                window.__autoPushBatch({ title: `ملخص جديد — ${res.item.subject}`, body: `${res.item.num ? '#' + res.item.num + ' ' : ''}${res.item.title}` });
               }
             } else {
               showToast('تم رفع الملخص إلى Cloudflare R2 وهو بانتظار موافقة الممثل ✓');
@@ -13026,7 +13019,7 @@ ${body}`;
           renderStudentSummaries();
           if (typeof renderLectures === 'function') renderLectures();
           if (typeof window.__autoPushBatch === 'function') {
-            window.__autoPushBatch(`ملخص جديد معتمد — ${item.subject}`, `${item.num ? '#' + item.num + ' ' : ''}${item.title}`);
+            window.__autoPushBatch({ title: `ملخص جديد معتمد — ${item.subject}`, body: `${item.num ? '#' + item.num + ' ' : ''}${item.title}` });
           }
           showToast('تم قبول الملخص ونشره للدفعة ✓');
         });
@@ -13201,7 +13194,7 @@ ${body}`;
           renderStudentSummaries();
           if (typeof renderLectures === 'function') renderLectures();
           if (typeof window.__autoPushBatch === 'function') {
-            window.__autoPushBatch(`ملخص جديد معتمد — ${item.subject}`, `${item.num ? '#' + item.num + ' ' : ''}${item.title}`);
+            window.__autoPushBatch({ title: `ملخص جديد معتمد — ${item.subject}`, body: `${item.num ? '#' + item.num + ' ' : ''}${item.title}` });
           }
           showToast('تم قبول الملخص ونشره للدفعة ✓');
         }));
@@ -14756,6 +14749,7 @@ ${body}`;
         tbl.mediaUrl = url;
         tbl.mediaType = isPdf ? 'pdf' : 'image';
         tbl.mediaName = file.name;
+        tbl.mediaUpdatedAt = Date.now();
         saveState();
         renderCustomSchedule();
         if (window.lucide) lucide.createIcons();
@@ -14994,6 +14988,7 @@ ${body}`;
         tbl.examMediaUrl = url;
         tbl.examMediaType = isPdf ? 'pdf' : 'image';
         tbl.examMediaName = file.name;
+        tbl.examMediaUpdatedAt = Date.now();
         saveState();
         const mv = document.getElementById('exam-sch-media-view');
         if (mv) mv.dataset.renderedUrl = '';
@@ -17240,7 +17235,7 @@ show(list);
     box.id = 'fb-account-box';
     box.className = 'space-y-2 my-3';
     box.innerHTML = `${staff ? `<button id="fb-members" class="${primary}">طلبات التسجيل والأعضاء</button>` : ''}
-      <button id="fb-logout" class="w-full py-2.5 rounded-xl bg-rose-600 text-white text-sm font-extrabold">تسجيل الخروج من الحساب</button><p id="fb-app-version-label" class="text-center text-[11px] text-slate-500">الإصدار ${window.__APP_VERSION || 71}</p>`;
+      <button id="fb-logout" class="w-full py-2.5 rounded-xl bg-rose-600 text-white text-sm font-extrabold">تسجيل الخروج من الحساب</button><p id="fb-app-version-label" class="text-center text-[11px] text-slate-500">الإصدار ${window.__APP_VERSION || 72}</p>`;
     // الممثل يرى لوحة التحكم بدل صفحة الحساب
     $(staff ? 'view-admin' : 'view-account')?.prepend(box);
     if (window.__isOwner) {
@@ -17778,26 +17773,154 @@ show(list);
     }, fail));
   }
 
-  // علامة "جديد" على ما لم يشاهده المستخدم
+  // نظام عدّادات المستجدات الموحّد + انتهاء كلمة "جديدة" تلقائياً بعد 24 ساعة للمحاضرات
+  const ONE_DAY_MS = 24 * 60 * 60 * 1000;
   let seen = new Set();
-  const seenKey = () => `pharmacy_seen_${auth.currentUser?.uid}`;
+  const seenKey = () => `pharmacy_seen_${auth.currentUser?.uid || 'anon'}`;
   const saveSeen = () => { try { localStorage.setItem(seenKey(), JSON.stringify([...seen])); } catch (_) {} };
   const loadSeen = () => { try { seen = new Set(JSON.parse(localStorage.getItem(seenKey())) || []); } catch (_) {} };
-  const newChip = id => seen.has(id) ? '' : '<span class="text-[10px] font-extrabold px-2 py-0.5 rounded-full bg-amber-400 text-slate-900">جديد</span>';
-  window.__newChip = id => profile ? newChip(id) : '';
-  window.__markSeen = id => { if (!seen.has(id)) { seen.add(id); saveSeen(); renderLectures(); } };
+  loadSeen();
+
+  function isWithinOneDay(item) {
+    if (!item) return true;
+    const ts = Number(item.createdAt || item.approvedAt || item.uploadedAt || 0);
+    if (ts > 0) return (Date.now() - ts) < ONE_DAY_MS;
+    const ds = String(item.date || '').trim();
+    if (!ds) return false;
+    const today = typeof todayStr === 'function' ? todayStr() : new Date().toISOString().slice(0, 10);
+    return ds === today;
+  }
+
+  function isItemSeen(id) {
+    return !id || seen.has(String(id));
+  }
+
+  const newChip = (id, item) => {
+    if (!id || seen.has(String(id))) return '';
+    // If an item object is passed (lectures), auto-expire after 24 hours and say "جديدة"
+    if (item && typeof item === 'object') {
+      if (!isWithinOneDay(item)) return '';
+      return '<span class="text-[10px] font-extrabold px-2 py-0.5 rounded-full bg-amber-400 text-slate-900">جديدة</span>';
+    }
+    return '<span class="text-[10px] font-extrabold px-2 py-0.5 rounded-full bg-amber-400 text-slate-900">جديد</span>';
+  };
+
+  window.__isItemSeen = isItemSeen;
+  window.__isWithinOneDay = isWithinOneDay;
+  window.__newChip = (id, item) => newChip(id, item);
+  window.__markSeen = id => {
+    if (!id) return;
+    if (!seen.has(String(id))) {
+      seen.add(String(id));
+      saveSeen();
+      if (typeof renderLectures === 'function') renderLectures();
+      window.__refreshAllUnseenBadges?.();
+    }
+  };
+  window.__markSeenMany = ids => {
+    let changed = false;
+    (ids || []).forEach(id => {
+      if (id && !seen.has(String(id))) { seen.add(String(id)); changed = true; }
+    });
+    if (changed) { saveSeen(); window.__refreshAllUnseenBadges?.(); }
+  };
+
+  function setBadgeEl(id, count) {
+    const el = document.getElementById(id);
+    if (!el) return;
+    const n = Number(count) || 0;
+    el.textContent = n > 99 ? '99+' : String(n);
+    el.classList.toggle('hidden', n <= 0);
+  }
+
+  window.__refreshAllUnseenBadges = function() {
+    try {
+      // 1. Lectures (unseen AND within 24 hours) + approved summaries
+      const unseenLecs = (state.lectures || []).filter(l => l && !seen.has(String(l.id)) && isWithinOneDay(l)).length;
+      const unseenSums = (state.studentSummaries || []).filter(s => s && s.status === 'approved' && !seen.has('sum-' + s.id) && isWithinOneDay(s)).length;
+      setBadgeEl('home-lec-badge', unseenLecs + unseenSums);
+      setBadgeEl('nav-lectures-badge', unseenLecs + unseenSums);
+
+      // 2. Announcements (unseen ONLY)
+      const allAnns = Array.isArray(state.announcements) ? state.announcements : [];
+      const visAnns = typeof canCurrentUserSeeAnnouncement === 'function' ? allAnns.filter(canCurrentUserSeeAnnouncement) : allAnns;
+      const unreadAnns = visAnns.filter(a => a && !seen.has(String(a.id))).length;
+      setBadgeEl('home-ann-badge', unreadAnns);
+
+      // 3. Polls (staff: pending approvals; students: unseen active polls)
+      const allPolls = Array.isArray(state.polls) ? state.polls : [];
+      const approvableP = typeof canUserApprovePoll === 'function' ? allPolls.filter(canUserApprovePoll).length : 0;
+      const approvableA = typeof canUserApproveAnnouncement === 'function' ? allAnns.filter(canUserApproveAnnouncement).length : 0;
+      const visPolls = typeof canCurrentUserSeePoll === 'function' ? allPolls.filter(p => p.approvalStatus !== 'pending' && canCurrentUserSeePoll(p)) : allPolls;
+      const unreadPolls = visPolls.filter(p => p && !p.closed && !(p.endsAt && Date.now() >= Number(p.endsAt)) && !seen.has(String(p.id))).length;
+      const pollBadgeCount = (typeof isAdminUnlocked !== 'undefined' && isAdminUnlocked && (approvableP + approvableA) > 0)
+        ? (approvableP + approvableA)
+        : unreadPolls;
+      setBadgeEl('nav-polls-badge', pollBadgeCount);
+      setBadgeEl('home-polls-badge', pollBadgeCount);
+
+      // 4. Schedule (weekly + exam media updates)
+      let schUnseen = 0;
+      const gMap = (state.groupSchedules && typeof state.groupSchedules === 'object') ? state.groupSchedules : {};
+      Object.keys(gMap).forEach(g => {
+        const t = gMap[g];
+        if (!t) return;
+        if (t.mediaUpdatedAt && !seen.has(`sch-w-${g}-${t.mediaUpdatedAt}`)) schUnseen++;
+        if (t.examMediaUpdatedAt && !seen.has(`sch-e-${g}-${t.examMediaUpdatedAt}`)) schUnseen++;
+      });
+      setBadgeEl('home-sch-badge', schUnseen);
+
+      // 5. Exams / Study (unseen exams within 24h)
+      const unreadExams = (state.exams || []).filter(ex => ex && !seen.has('ex-' + ex.id)).length;
+      setBadgeEl('home-study-badge', unreadExams);
+
+      // 6. Resources / Books
+      const unreadRes = (state.resources || []).filter(r => r && r.status !== 'pending' && !seen.has('res-' + r.id)).length;
+      setBadgeEl('home-tools-badge', unreadRes);
+    } catch (_) {}
+  };
+
+  function markCurrentTabItemsSeen(tabKey) {
+    if (tabKey === 'announcements') {
+      const ids = (state.announcements || []).map(a => String(a.id));
+      $('stage-list')?.querySelectorAll('[data-post]').forEach(b => ids.push(String(b.dataset.post)));
+      document.querySelectorAll('[data-ann-id]').forEach(el => ids.push(String(el.dataset.annId)));
+      window.__markSeenMany(ids);
+    } else if (tabKey === 'polls') {
+      window.__markSeenMany((state.polls || []).filter(p => p && p.approvalStatus !== 'pending').map(p => String(p.id)));
+    } else if (tabKey === 'schedule') {
+      const gMap = (state.groupSchedules && typeof state.groupSchedules === 'object') ? state.groupSchedules : {};
+      const ids = [];
+      Object.keys(gMap).forEach(g => {
+        const t = gMap[g];
+        if (t?.mediaUpdatedAt) ids.push(`sch-w-${g}-${t.mediaUpdatedAt}`);
+        if (t?.examMediaUpdatedAt) ids.push(`sch-e-${g}-${t.examMediaUpdatedAt}`);
+      });
+      window.__markSeenMany(ids);
+    } else if (tabKey === 'study') {
+      window.__markSeenMany((state.exams || []).map(ex => 'ex-' + ex.id));
+    } else if (tabKey === 'tools') {
+      window.__markSeenMany((state.resources || []).filter(r => r && r.status !== 'pending').map(r => 'res-' + r.id));
+    } else if (tabKey === 'lectures') {
+      window.__markSeenMany((state.studentSummaries || []).filter(s => s && s.status === 'approved').map(s => 'sum-' + s.id));
+    }
+  }
+
+  let __prevActiveTab = 'dashboard';
   const baseSwitchTab = switchTab;
   switchTab = function (tab) {
-    // التبليغات تُعتبر مقروءة عند مغادرة صفحتها
-    const list = $('announcements-list');
-    if (profile && list?.offsetParent) {
-      (state.announcements || []).forEach(a => seen.add(a.id));
-      $('stage-list')?.querySelectorAll('[data-post]').forEach(b => seen.add(b.dataset.post));
-      document.querySelectorAll('[data-ann-id]').forEach(el => seen.add(el.dataset.annId));
-      saveSeen();
+    // Mark items in the tab we are LEAVING as seen
+    if (__prevActiveTab) markCurrentTabItemsSeen(__prevActiveTab);
+    const res = baseSwitchTab.apply(this, arguments);
+    __prevActiveTab = tab;
+    // Also mark schedule/exams/resources/announcements immediately when opened
+    if (['announcements', 'polls', 'schedule', 'study', 'tools'].includes(tab)) {
+      markCurrentTabItemsSeen(tab);
     }
-    return baseSwitchTab.apply(this, arguments);
+    window.__refreshAllUnseenBadges?.();
+    return res;
   };
+  setTimeout(() => window.__refreshAllUnseenBadges?.(), 400);
 
   // ============ التبديل السهل بين الجامعات للمدير + إدارة ورفع بيانات Cloudinary ومراقبة التخزين ============
   const OWNER_SCOPE_KEY = 'pharmacy_owner_override_scope_v1';
@@ -21053,6 +21176,7 @@ if (reps) html += `<p>المسؤول عن الموافقة: <b>${h(reps.map(r =>
     }
   }
 
+  try { window.__subscribePushFn = subscribePush; } catch {}
   function openPushModal() {
     document.getElementById('push-notify-modal')?.remove();
     const s = getScope();
@@ -21270,7 +21394,7 @@ if (reps) html += `<p>المسؤول عن الموافقة: <b>${h(reps.map(r =>
 <script>
 /* ===== In-App Forced Update Checker (Firestore config/app_version) ===== */
 (function () {
-  const LOCAL_APP_VERSION = 71;
+  const LOCAL_APP_VERSION = 72;
   window.__APP_VERSION = LOCAL_APP_VERSION;
   const docRef = () => window.firebase?.firestore?.().collection('config').doc('app_version');
 
@@ -21373,6 +21497,73 @@ if (reps) html += `<p>المسؤول عن الموافقة: <b>${h(reps.map(r =>
         checkForAppUpdate();
         loadAdminVer();
       }
+    });
+    // Attractive welcome push prompt on app entry (only if permission is 'default' & not dismissed recently)
+    function maybeShowWelcomePushPrompt() {
+      try {
+        if (!('Notification' in window) || !('serviceWorker' in navigator) || !('PushManager' in window)) return;
+        if (Notification.permission !== 'default') return;
+        if (document.getElementById('push-welcome-prompt')) return;
+        const ov = document.getElementById('fb-overlay');
+        if (ov && !ov.classList.contains('hidden') && ov.style.display !== 'none') return;
+        const dismissedAt = Number(localStorage.getItem('ph_push_prompt_dismissed_at') || 0);
+        if (dismissedAt && Date.now() - dismissedAt < 3 * 24 * 60 * 60 * 1000) return;
+
+        const wrap = document.createElement('div');
+        wrap.id = 'push-welcome-prompt';
+        wrap.dir = 'rtl';
+        wrap.className = 'fixed inset-0 z-[210] bg-slate-950/55 backdrop-blur-sm flex items-center justify-center p-4 animate-fade';
+        wrap.innerHTML = `
+          <div class="w-full max-w-sm rounded-3xl bg-white dark:bg-slate-900 border border-emerald-200/80 dark:border-emerald-800/70 shadow-2xl p-6 text-center space-y-4">
+            <div class="w-16 h-16 mx-auto rounded-2xl bg-gradient-to-br from-emerald-500 to-teal-600 text-white flex items-center justify-center shadow-lg shadow-emerald-500/30">
+              <svg xmlns="http://www.w3.org/2000/svg" class="w-8 h-8" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></svg>
+            </div>
+            <div class="space-y-1.5">
+              <h3 class="text-lg font-black text-slate-900 dark:text-white">لا يفوتك أي تبليغ أو امتحان!</h3>
+              <p class="text-xs font-bold text-slate-500 dark:text-slate-400 leading-relaxed">فعّل الإشعارات حتى توصلك الأخبار المهمة فوراً، حتى لو التطبيق مغلق:</p>
+            </div>
+            <div class="text-right space-y-2 bg-slate-50 dark:bg-slate-800/70 rounded-2xl p-3.5 text-xs font-extrabold text-slate-700 dark:text-slate-200">
+              <div class="flex items-center gap-2"><span class="w-2 h-2 rounded-full bg-emerald-500 shrink-0"></span><span>مواعيد الامتحانات وجداول الدوام</span></div>
+              <div class="flex items-center gap-2"><span class="w-2 h-2 rounded-full bg-sky-500 shrink-0"></span><span>المحاضرات والملخصات الجديدة</span></div>
+              <div class="flex items-center gap-2"><span class="w-2 h-2 rounded-full bg-rose-500 shrink-0"></span><span>التبليغات العاجلة والخاصة بك</span></div>
+            </div>
+            <div class="space-y-2 pt-1">
+              <button type="button" id="pw-enable-btn" class="w-full py-3 rounded-2xl bg-gradient-to-l from-emerald-600 to-teal-600 hover:from-emerald-700 hover:to-teal-700 text-white text-sm font-black shadow-lg shadow-emerald-600/25 transition active:scale-[0.98]">تفعيل الإشعارات الآن</button>
+              <button type="button" id="pw-later-btn" class="w-full py-2 rounded-xl text-xs font-bold text-slate-500 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800 transition">لاحقاً</button>
+            </div>
+          </div>`;
+        document.body.appendChild(wrap);
+
+        const enBtn = wrap.querySelector('#pw-enable-btn');
+        const ltBtn = wrap.querySelector('#pw-later-btn');
+        ltBtn.onclick = () => {
+          try { localStorage.setItem('ph_push_prompt_dismissed_at', String(Date.now())); } catch {}
+          wrap.remove();
+        };
+        wrap.addEventListener('click', (ev) => {
+          if (ev.target === wrap) ltBtn.click();
+        });
+        enBtn.onclick = async () => {
+          enBtn.disabled = true;
+          enBtn.textContent = 'جاري التفعيل...';
+          try {
+            if (typeof window.__subscribePushFn === 'function') {
+              await window.__subscribePushFn();
+            } else {
+              await Notification.requestPermission();
+            }
+            if (typeof showToast === 'function') showToast('تم تفعيل الإشعارات بنجاح');
+            wrap.remove();
+          } catch (err) {
+            if (typeof showToast === 'function') showToast(err?.message || 'تعذّر تفعيل الإشعارات', 'error');
+            enBtn.disabled = false;
+            enBtn.textContent = 'تفعيل الإشعارات الآن';
+          }
+        };
+      } catch (_) {}
+    }
+    window.firebase?.auth?.()?.onAuthStateChanged?.((u) => {
+      if (u) setTimeout(maybeShowWelcomePushPrompt, 1800);
     });
     setTimeout(checkForAppUpdate, 2000);
     document.addEventListener('visibilitychange', () => {
