@@ -390,21 +390,12 @@ body:has(#studio-fs-topbar:not(.hidden):not(.opacity-0)) #studio-fs-menu-btn { o
         </div>
       </div>
 
-      <!-- Switcher: Lectures vs Student Summaries -->
-      <div class="flex flex-wrap items-center justify-between gap-2">
-        <div class="inline-flex bg-white dark:bg-slate-900 p-1 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm">
-          <button type="button" id="lec-tab-btn-lectures" class="px-4 py-2 rounded-xl text-xs font-extrabold transition bg-brand-600 text-white">المحاضرات</button>
-          <button type="button" id="lec-tab-btn-summaries" class="px-4 py-2 rounded-xl text-xs font-extrabold transition text-slate-600 dark:text-slate-300 inline-flex items-center gap-1.5">
-            <span>ملخصات الطلبة</span>
-            <span id="stu-sum-pub-count" class="text-[10px] px-1.5 py-0.5 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 en-text">0</span>
-          </button>
-        </div>
-        <div class="flex flex-wrap items-center gap-2">
-          <button type="button" id="open-submit-summary-btn" class="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-extrabold inline-flex items-center gap-1.5 shadow-sm transition">
-            <i data-lucide="file-plus" class="w-4 h-4"></i>
-            رفع ملخص جديد
-          </button>
-        </div>
+      <!-- Quick upload summary action (top tab switcher removed; summaries live inside each subject's yellow card) -->
+      <div class="flex flex-wrap items-center justify-end gap-2">
+        <button type="button" id="open-submit-summary-btn" class="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-extrabold inline-flex items-center gap-1.5 shadow-sm transition">
+          <i data-lucide="file-plus" class="w-4 h-4"></i>
+          رفع ملخص جديد
+        </button>
       </div>
 
       <!-- Published Student Summaries Panel -->
@@ -610,19 +601,27 @@ body:has(#studio-fs-topbar:not(.hidden):not(.opacity-0)) #studio-fs-menu-btn { o
 
       </div>
 
-      <!-- Notes Editor (visible to Admin/Rep for BOTH table and image/PDF schedules, scoped to their allowed section(s)) -->
-      <div id="sch-notes-editor" class="hidden bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-3.5 shadow-sm grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-        <div class="space-y-1">
-          <label for="sch-top-note-inp" class="text-[11px] font-extrabold text-slate-500 dark:text-slate-400">عنوان / ملاحظة أعلى الجدول (لهذه الشعبة)</label>
-          <textarea id="sch-top-note-inp" rows="2" placeholder="ملاحظة أعلى الجدول..." class="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs"></textarea>
+      <!-- Notes Editor (saves ONLY when user clicks Save button) -->
+      <div id="sch-notes-editor" class="hidden bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-3.5 shadow-sm space-y-2.5">
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+          <div class="space-y-1">
+            <label for="sch-top-note-inp" class="text-[11px] font-extrabold text-slate-500 dark:text-slate-400">عنوان / ملاحظة أعلى الجدول (لهذه الشعبة)</label>
+            <textarea id="sch-top-note-inp" rows="2" placeholder="ملاحظة أعلى الجدول..." class="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs"></textarea>
+          </div>
+          <div class="space-y-1">
+            <label for="sch-bottom-note-inp" class="text-[11px] font-extrabold text-slate-500 dark:text-slate-400">ملاحظة أسفل الجدول (اختياري — خاصة بهذه الشعبة)</label>
+            <textarea id="sch-bottom-note-inp" rows="2" placeholder="ملاحظة أسفل الجدول (اختياري — اتركها فارغة لإخفائها)..." class="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs"></textarea>
+          </div>
         </div>
-        <div class="space-y-1">
-          <label for="sch-bottom-note-inp" class="text-[11px] font-extrabold text-slate-500 dark:text-slate-400">ملاحظة أسفل الجدول (اختياري — خاصة بهذه الشعبة)</label>
-          <textarea id="sch-bottom-note-inp" rows="2" placeholder="ملاحظة أسفل الجدول (اختياري — اتركها فارغة لإخفائها)..." class="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs"></textarea>
+        <div class="flex justify-end">
+          <button type="button" id="sch-save-notes-btn" class="px-4 py-2 rounded-xl bg-sky-600 hover:bg-sky-700 text-white text-xs font-extrabold inline-flex items-center gap-1.5 shadow-sm transition active:scale-95">
+            <i data-lucide="save" class="w-3.5 h-3.5"></i>
+            <span>حفظ ملاحظات الجدول الأسبوعي</span>
+          </button>
         </div>
       </div>
 
-      <!-- Rendered Schedule Card -->
+      <!-- Rendered Weekly Schedule Card -->
       <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-4 sm:p-5 shadow-sm space-y-3">
         <div id="sch-top-note-view" class="hidden rounded-xl bg-sky-50 dark:bg-sky-950/30 border border-sky-200 dark:border-sky-800 p-3 text-xs sm:text-sm font-bold text-sky-900 dark:text-sky-200 whitespace-pre-line"></div>
         <div id="sch-media-view" class="hidden space-y-2.5 text-center"></div>
@@ -630,6 +629,58 @@ body:has(#studio-fs-topbar:not(.hidden):not(.opacity-0)) #studio-fs-menu-btn { o
           <table id="sch-custom-table" class="border-collapse mx-auto text-center"></table>
         </div>
         <div id="sch-bottom-note-view" class="hidden rounded-xl bg-amber-50 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-800 p-3 text-xs sm:text-sm font-bold text-amber-900 dark:text-amber-200 whitespace-pre-line"></div>
+      </div>
+
+      <!-- Exam Schedule Section (below Weekly Schedule, same capabilities + explicit Save button) -->
+      <div id="exam-sch-section" class="space-y-3 pt-2">
+        <div class="flex items-center justify-between gap-2 flex-wrap">
+          <div class="flex items-center gap-2">
+            <div class="w-8 h-8 rounded-xl bg-rose-100 dark:bg-rose-900/40 text-rose-600 dark:text-rose-300 flex items-center justify-center shrink-0">
+              <i data-lucide="calendar-check-2" class="w-4 h-4"></i>
+            </div>
+            <div>
+              <h3 class="text-base font-black text-slate-900 dark:text-white leading-tight">جدول الامتحانات</h3>
+              <p id="exam-sch-sec-subtitle" class="text-[11px] font-bold text-slate-400"></p>
+            </div>
+          </div>
+          <div class="flex items-center gap-1.5 flex-wrap">
+            <label id="exam-sch-upload-media-btn" class="hidden cursor-pointer px-3 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-extrabold inline-flex items-center gap-1.5 shadow-sm transition active:scale-95">
+              <i data-lucide="upload" class="w-3.5 h-3.5"></i>
+              <span>رفع جدول الامتحانات</span>
+              <input id="exam-sch-upload-file-inp" type="file" accept="image/*,.pdf,application/pdf" class="hidden" />
+            </label>
+            <button type="button" id="exam-sch-delete-media-btn" class="hidden px-3 py-2 rounded-xl bg-rose-50 dark:bg-rose-950/40 hover:bg-rose-100 text-rose-600 dark:text-rose-300 border border-rose-200 dark:border-rose-800 text-xs font-extrabold inline-flex items-center gap-1 transition">
+              <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+              <span>حذف</span>
+            </button>
+          </div>
+        </div>
+
+        <div id="exam-sch-notes-editor" class="hidden bg-white dark:bg-slate-900 rounded-2xl border border-rose-200/80 dark:border-rose-900/60 p-3.5 shadow-sm space-y-2.5">
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+            <div class="space-y-1">
+              <label for="exam-sch-top-note-inp" class="text-[11px] font-extrabold text-slate-500 dark:text-slate-400">عنوان / ملاحظة أعلى جدول الامتحانات</label>
+              <textarea id="exam-sch-top-note-inp" rows="2" placeholder="مثال: جدول امتحانات الفصل الأول..." class="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs"></textarea>
+            </div>
+            <div class="space-y-1">
+              <label for="exam-sch-bottom-note-inp" class="text-[11px] font-extrabold text-slate-500 dark:text-slate-400">ملاحظة أسفل جدول الامتحانات (اختياري)</label>
+              <textarea id="exam-sch-bottom-note-inp" rows="2" placeholder="مثال: الحضور قبل الموعد بربع ساعة..." class="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs"></textarea>
+            </div>
+          </div>
+          <div class="flex justify-end">
+            <button type="button" id="exam-sch-save-notes-btn" class="px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-extrabold inline-flex items-center gap-1.5 shadow-sm transition active:scale-95">
+              <i data-lucide="save" class="w-3.5 h-3.5"></i>
+              <span>حفظ ملاحظات جدول الامتحانات</span>
+            </button>
+          </div>
+        </div>
+
+        <div id="exam-sch-display-card" class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-4 sm:p-5 shadow-sm space-y-3">
+          <div id="exam-sch-top-note-view" class="hidden rounded-xl bg-rose-50 dark:bg-rose-950/30 border border-rose-200 dark:border-rose-800 p-3 text-xs sm:text-sm font-bold text-rose-900 dark:text-rose-200 whitespace-pre-line"></div>
+          <div id="exam-sch-media-view" class="hidden space-y-2.5 text-center"></div>
+          <div id="exam-sch-empty-view" class="text-xs font-bold text-slate-400 text-center py-6 rounded-xl border border-dashed border-slate-200 dark:border-slate-700">لا يوجد جدول امتحانات مرفوع لهذه الشعبة حالياً.</div>
+          <div id="exam-sch-bottom-note-view" class="hidden rounded-xl bg-amber-50 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-800 p-3 text-xs sm:text-sm font-bold text-amber-900 dark:text-amber-200 whitespace-pre-line"></div>
+        </div>
       </div>
     </section>
 
@@ -1701,6 +1752,14 @@ body:has(#studio-fs-topbar:not(.hidden):not(.opacity-0)) #studio-fs-menu-btn { o
                 <p id="adm-ann-sec-single-note" class="hidden text-[10px] font-bold text-slate-500 dark:text-slate-400 leading-relaxed">يمكنك النشر لشعبتك مباشرة، وإذا اخترت شعبة أخرى أو كل الشعب فسيُرسل <strong class="text-amber-700 dark:text-amber-300">طلب موافقة</strong> لممثل الشعبة الثانية داخل قسم <strong class="text-slate-700 dark:text-slate-200">التصويت</strong>.</p>
               </div>
               <textarea id="adm-ann-body" required rows="3" placeholder="تفاصيل التبليغ للطلبة..." class="w-full px-3 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs focus:outline-none focus:ring-2 focus:ring-brand-500"></textarea>
+              <div class="rounded-xl bg-slate-50 dark:bg-slate-800/70 border border-dashed border-slate-300 dark:border-slate-700 p-2.5 flex items-center justify-between gap-2 flex-wrap">
+                <label class="cursor-pointer inline-flex items-center gap-1.5 text-xs font-extrabold text-slate-700 dark:text-slate-200 hover:text-brand-600">
+                  <i data-lucide="paperclip" class="w-4 h-4 text-brand-600"></i>
+                  <span id="adm-ann-file-label">إرفاق صورة أو ملف PDF (اختياري)</span>
+                  <input id="adm-ann-file-inp" type="file" accept="image/*,.pdf,application/pdf" class="hidden" />
+                </label>
+                <button type="button" id="adm-ann-file-clear" class="hidden text-[11px] font-bold text-rose-600 hover:underline">إزالة المرفق</button>
+              </div>
 
               <!-- Private Announcement Recipients Picker -->
               <div id="adm-ann-private-box" class="hidden rounded-2xl bg-indigo-50/70 dark:bg-indigo-950/30 border border-indigo-200 dark:border-indigo-800 p-3.5 space-y-2.5">
@@ -5226,34 +5285,51 @@ function bindLectureCardButtons(container) {
 
         if (window.__lastLectureSubForMode !== effectiveSub) {
           window.__lastLectureSubForMode = effectiveSub;
-          window.__activeLectureKind = isSingleMode ? (subMode === 'practical' ? 'عملي' : 'نظري') : null;
+          window.__activeLectureKind = null;
           window.__activeLectureMonth = null;
-        }
-        if (isSingleMode && !window.__activeLectureKind) {
-          window.__activeLectureKind = subMode === 'practical' ? 'عملي' : 'نظري';
         }
         if (typeFilter === 'نظري') window.__activeLectureKind = 'نظري';
         else if (typeFilter === 'عملي') window.__activeLectureKind = 'عملي';
 
         const modeSwitcher = document.getElementById('lecture-mode-switcher');
+        const btnTheoryMode = document.getElementById('lec-mode-btn-theory');
+        const btnPracticalMode = document.getElementById('lec-mode-btn-practical');
         const kindBackBar = document.getElementById('lecture-kind-back-bar');
+        const kindBackLabel = document.querySelector('#lecture-kind-back-btn span');
         const kindActiveLabel = document.getElementById('lecture-kind-active-label');
         const activeKind = window.__activeLectureKind;
 
+        // Tailor mode cards to subject mode:
+        // - both: Theory + Practical side-by-side + Summaries below
+        // - theory: full-width Theory rectangle + Summaries below
+        // - practical: full-width Practical rectangle + Summaries below
+        if (btnTheoryMode) {
+          btnTheoryMode.classList.toggle('hidden', subMode === 'practical');
+          btnTheoryMode.classList.toggle('col-span-2', subMode === 'theory');
+        }
+        if (btnPracticalMode) {
+          btnPracticalMode.classList.toggle('hidden', subMode === 'theory');
+          btnPracticalMode.classList.toggle('col-span-2', subMode === 'practical');
+        }
+        if (kindBackLabel) {
+          kindBackLabel.textContent = subMode === 'theory'
+            ? 'رجوع (النظري / الملخصات)'
+            : subMode === 'practical'
+              ? 'رجوع (العملي / الملخصات)'
+              : 'رجوع (نظري / عملي / ملخصات)';
+        }
+
         if (!activeKind) {
-          // Step 1: Show the 3 icon cards (Theory / Practical / Summaries)
           modeSwitcher?.classList.remove('hidden');
           kindBackBar?.classList.add('hidden');
           theoryCol?.classList.add('hidden');
           practicalCol?.classList.add('hidden');
           summariesCol?.classList.add('hidden');
         } else {
-          // Step 2: Dedicated page showing only the chosen type
           const isPracticalMode = activeKind === 'عملي';
           const isSummariesMode = activeKind === 'ملخصات';
           modeSwitcher?.classList.add('hidden');
-          // For single-mode subjects (theory-only or practical-only), skip the 2-icon back bar
-          kindBackBar?.classList.toggle('hidden', isSingleMode && !isSummariesMode);
+          kindBackBar?.classList.remove('hidden');
           if (kindActiveLabel) {
             const labelTxt = isSummariesMode ? 'الملخصات المعتمدة' : (isPracticalMode ? 'العملي / المختبر' : 'النظري');
             kindActiveLabel.textContent = `${labelTxt} • ${effectiveSub}`;
@@ -11458,6 +11534,19 @@ ${annWaCurrentMessage}`;
         </div>
         <h3 class="text-sm font-extrabold ${isUrgent ? 'text-rose-800 dark:text-rose-200' : 'text-slate-900 dark:text-white'}">${escH(a.title)}</h3>
         <p class="text-xs ${isUrgent ? 'text-rose-900 dark:text-rose-100' : 'text-slate-600 dark:text-slate-300'} leading-relaxed whitespace-pre-line">${escH(a.body)}</p>
+        ${a.attachmentUrl ? (a.attachmentType === 'pdf'
+          ? `<a href="${escH(a.attachmentUrl)}" target="_blank" rel="noopener" class="mt-1 inline-flex items-center gap-2 px-3 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs font-extrabold text-brand-700 dark:text-brand-300 hover:border-brand-500 transition">
+              <i data-lucide="file-text" class="w-4 h-4 shrink-0"></i>
+              <span class="truncate max-w-[200px]">${escH(a.attachmentName || 'ملف PDF مرفق')}</span>
+              <span class="text-[10px] underline shrink-0">فتح / تنزيل</span>
+            </a>`
+          : `<div class="mt-1.5 space-y-1.5">
+              <img src="${escH(a.attachmentUrl)}" alt="${escH(a.attachmentName || a.title)}" data-ann-zoom="${escH(a.attachmentUrl)}" data-ann-zoom-title="${escH(a.title)}" class="w-full max-h-72 object-contain rounded-xl border border-slate-200 dark:border-slate-700 bg-white cursor-zoom-in" />
+              <div class="flex items-center gap-2 text-[11px] font-bold">
+                <button type="button" data-ann-zoom="${escH(a.attachmentUrl)}" data-ann-zoom-title="${escH(a.title)}" class="text-brand-700 dark:text-brand-300 hover:underline">تكبير الصورة</button>
+                <a href="${escH(a.attachmentUrl)}" target="_blank" download="${escH(a.attachmentName || 'attachment')}" class="text-slate-500 dark:text-slate-400 hover:underline">تنزيل</a>
+              </div>
+            </div>`) : ''}
       </div>`;
     }
 
@@ -11565,6 +11654,11 @@ ${annWaCurrentMessage}`;
         }
       }
 
+      if (pubEl) {
+        pubEl.querySelectorAll('[data-ann-zoom]').forEach(el => {
+          el.addEventListener('click', () => window.__openMediaLightbox?.(el.dataset.annZoom, el.dataset.annZoomTitle || 'مرفق التبليغ'));
+        });
+      }
       const admEl = document.getElementById('admin-ann-list');
       if (admEl) {
         const admVisible = sortedList.filter(canCurrentUserSeeAnnouncement);
@@ -11631,7 +11725,27 @@ ${ann.body}`;
       renderAnnouncements();
     });
 
-    document.getElementById('admin-add-ann-form')?.addEventListener('submit', (e) => {
+    document.getElementById('adm-ann-file-inp')?.addEventListener('change', (e) => {
+      const f = e.target.files?.[0];
+      const lbl = document.getElementById('adm-ann-file-label');
+      const clr = document.getElementById('adm-ann-file-clear');
+      if (f) {
+        if (lbl) lbl.textContent = `مرفق: ${f.name}`;
+        clr?.classList.remove('hidden');
+      } else {
+        if (lbl) lbl.textContent = 'إرفاق صورة أو ملف PDF (اختياري)';
+        clr?.classList.add('hidden');
+      }
+    });
+    document.getElementById('adm-ann-file-clear')?.addEventListener('click', () => {
+      const inp = document.getElementById('adm-ann-file-inp');
+      if (inp) inp.value = '';
+      const lbl = document.getElementById('adm-ann-file-label');
+      if (lbl) lbl.textContent = 'إرفاق صورة أو ملف PDF (اختياري)';
+      document.getElementById('adm-ann-file-clear')?.classList.add('hidden');
+    });
+
+    document.getElementById('admin-add-ann-form')?.addEventListener('submit', async (e) => {
       e.preventDefault();
       const title = document.getElementById('adm-ann-title').value.trim();
       const category = document.getElementById('adm-ann-cat').value;
@@ -11673,6 +11787,35 @@ ${ann.body}`;
         }
       }
 
+      const attFile = document.getElementById('adm-ann-file-inp')?.files?.[0] || null;
+      let attachmentUrl = '', attachmentType = '', attachmentName = '';
+      if (attFile) {
+        const isPdfAtt = (attFile.type || '').includes('pdf') || attFile.name.toLowerCase().endsWith('.pdf');
+        const isImgAtt = (attFile.type || '').startsWith('image/');
+        if (!isPdfAtt && !isImgAtt) {
+          showToast('المرفق يجب أن يكون صورة أو ملف PDF', 'error');
+          return;
+        }
+        try {
+          if (window.__uploadScheduleMedia) {
+            showToast('جاري رفع المرفق...', 'info');
+            attachmentUrl = await window.__uploadScheduleMedia(attFile, attFile.name);
+          } else {
+            throw new Error('إعدادات التخزين غير جاهزة بعد — لا يمكن رفع المرفق حالياً');
+          }
+          attachmentType = isPdfAtt ? 'pdf' : 'image';
+          attachmentName = attFile.name;
+        } catch (err) {
+          showToast(err?.message || 'تعذّر رفع المرفق', 'error');
+          return;
+        }
+      }
+      const admFileInp = document.getElementById('adm-ann-file-inp');
+      if (admFileInp) admFileInp.value = '';
+      const admFileLbl = document.getElementById('adm-ann-file-label');
+      if (admFileLbl) admFileLbl.textContent = 'إرفاق صورة أو ملف PDF (اختياري)';
+      document.getElementById('adm-ann-file-clear')?.classList.add('hidden');
+
       const newAnn = {
         id: 'ann-' + Date.now(),
         title,
@@ -11685,7 +11828,8 @@ ${ann.body}`;
         targetStudentNames: targetNames,
         targetSections,
         approvalStatus: isRequest ? 'pending' : 'approved',
-        requestedFromSection: fromSec
+        requestedFromSection: fromSec,
+        ...(attachmentUrl ? { attachmentUrl, attachmentType, attachmentName } : {})
       };
 
       if (!Array.isArray(state.announcements)) state.announcements = [];
@@ -14497,7 +14641,99 @@ ${body}`;
         });
         syncSchToolbarFromCell();
       }
+      if (typeof renderExamScheduleBlock === 'function') renderExamScheduleBlock();
       if (window.lucide) lucide.createIcons();
+    }
+
+    function renderExamScheduleBlock() {
+      const tbl = getActiveSchTable();
+      if (!tbl) return;
+      const canEdit = !!(isAdminUnlocked && getAllowedSchGroups().includes(activeSchGroup));
+      const activeSecLabel = /^[A-Za-z]$/.test(activeSchGroup) ? `شعبة ${activeSchGroup}` : activeSchGroup;
+      const hasMedia = !!(tbl.examMediaUrl);
+
+      const subEl = document.getElementById('exam-sch-sec-subtitle');
+      if (subEl) subEl.textContent = activeSecLabel;
+      const upBtn = document.getElementById('exam-sch-upload-media-btn');
+      if (upBtn) {
+        upBtn.classList.toggle('hidden', !canEdit);
+        const sp = upBtn.querySelector('span');
+        if (sp) sp.textContent = `رفع جدول امتحانات ${activeSecLabel}`;
+      }
+      document.getElementById('exam-sch-delete-media-btn')?.classList.toggle('hidden', !(canEdit && hasMedia));
+      document.getElementById('exam-sch-notes-editor')?.classList.toggle('hidden', !canEdit);
+
+      const topV = document.getElementById('exam-sch-top-note-view');
+      const botV = document.getElementById('exam-sch-bottom-note-view');
+      const mediaV = document.getElementById('exam-sch-media-view');
+      const emptyV = document.getElementById('exam-sch-empty-view');
+
+      if (topV) {
+        topV.textContent = tbl.examTopNote || '';
+        topV.classList.toggle('hidden', !(tbl.examTopNote || '').trim());
+      }
+      if (botV) {
+        botV.textContent = tbl.examBottomNote || '';
+        botV.classList.toggle('hidden', !(tbl.examBottomNote || '').trim());
+      }
+      const topI = document.getElementById('exam-sch-top-note-inp');
+      const botI = document.getElementById('exam-sch-bottom-note-inp');
+      if (topI && document.activeElement !== topI) topI.value = tbl.examTopNote || '';
+      if (botI && document.activeElement !== botI) botI.value = tbl.examBottomNote || '';
+
+      if (mediaV) {
+        if (hasMedia) {
+          mediaV.classList.remove('hidden');
+          const rawUrl = String(tbl.examMediaUrl || '');
+          const isPdf = tbl.examMediaType === 'pdf' || String(tbl.examMediaName || '').toLowerCase().endsWith('.pdf') || rawUrl.toLowerCase().includes('.pdf');
+          if (mediaV.dataset.renderedUrl !== rawUrl) {
+            mediaV.dataset.renderedUrl = rawUrl;
+            if (isPdf) {
+              mediaV.innerHTML = `<div id="exam-sch-pdf-canvas-list" class="space-y-2.5"><p class="text-xs font-bold text-slate-500 py-4">جاري عرض جدول الامتحانات...</p></div>
+                <a href="${escH(rawUrl)}" target="_blank" rel="noopener" class="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-rose-600 text-white text-xs font-extrabold">فتح / تنزيل PDF</a>`;
+              (async () => {
+                const holder = document.getElementById('exam-sch-pdf-canvas-list');
+                if (!holder) return;
+                try {
+                  if (!window.pdfjsLib) throw new Error('no_pdfjs');
+                  const resp = await fetch(rawUrl);
+                  if (!resp.ok) throw new Error('fetch_failed');
+                  const buf = await resp.arrayBuffer();
+                  const doc = await openPdf(buf);
+                  holder.innerHTML = '';
+                  const maxPages = Math.min(doc.numPages, 6);
+                  for (let p = 1; p <= maxPages; p++) {
+                    const page = await doc.getPage(p);
+                    const vp = page.getViewport({ scale: 1.6 });
+                    const canvas = document.createElement('canvas');
+                    canvas.width = vp.width; canvas.height = vp.height;
+                    canvas.className = 'w-full h-auto rounded-xl border border-slate-200 dark:border-slate-700 shadow-sm bg-white block mx-auto';
+                    holder.appendChild(canvas);
+                    await page.render({ canvasContext: canvas.getContext('2d'), viewport: vp }).promise;
+                  }
+                } catch (_) {
+                  holder.innerHTML = `<p class="text-xs font-bold text-slate-500 py-2">افتح أو حمّل ملف جدول الامتحانات من الزر أدناه:</p>`;
+                }
+              })();
+            } else {
+              mediaV.innerHTML = `<img src="${escH(rawUrl)}" alt="جدول الامتحانات" data-zoom-img="${escH(rawUrl)}" class="w-full max-w-full h-auto mx-auto rounded-xl border border-slate-200 dark:border-slate-700 shadow-sm bg-white block cursor-zoom-in" />
+                <div class="flex justify-center gap-2">
+                  <button type="button" data-zoom-img="${escH(rawUrl)}" class="px-3 py-1.5 rounded-xl bg-slate-100 dark:bg-slate-800 text-xs font-extrabold text-slate-700 dark:text-slate-200">تكبير الصورة</button>
+                  <a href="${escH(rawUrl)}" target="_blank" download="${escH(tbl.examMediaName || 'exam-schedule')}" class="px-3 py-1.5 rounded-xl bg-rose-600 text-white text-xs font-extrabold">تنزيل</a>
+                </div>`;
+              mediaV.querySelectorAll('[data-zoom-img]').forEach(el => {
+                el.addEventListener('click', () => window.__openMediaLightbox?.(el.dataset.zoomImg, 'جدول الامتحانات'));
+              });
+            }
+          }
+        } else {
+          mediaV.classList.add('hidden');
+          mediaV.dataset.renderedUrl = '';
+          mediaV.innerHTML = '';
+        }
+      }
+      const hasAnyContent = hasMedia || (tbl.examTopNote || '').trim() || (tbl.examBottomNote || '').trim();
+      if (emptyV) emptyV.classList.toggle('hidden', !!hasAnyContent);
     }
 
     // Toolbar actions
@@ -14711,20 +14947,111 @@ ${body}`;
       document.getElementById('sch-rowh-val').textContent = tbl.rowHeights[selSchR];
       saveState(); renderCustomSchedule();
     });
-    document.getElementById('sch-top-note-inp')?.addEventListener('input', (e) => {
+    // Save Weekly Schedule notes ONLY when Save button is clicked
+    document.getElementById('sch-save-notes-btn')?.addEventListener('click', () => {
       if (!isAdminUnlocked || !getAllowedSchGroups().includes(activeSchGroup)) return;
-      getActiveSchTable().topNote = e.target.value;
+      const tbl = getActiveSchTable();
+      const topVal = (document.getElementById('sch-top-note-inp')?.value || '');
+      const botVal = (document.getElementById('sch-bottom-note-inp')?.value || '');
+      tbl.topNote = topVal;
+      tbl.bottomNote = botVal;
       saveState();
-      const v = document.getElementById('sch-top-note-view');
-      if (v) { v.textContent = e.target.value; v.classList.toggle('hidden', !e.target.value.trim()); }
+      const tv = document.getElementById('sch-top-note-view');
+      const bv = document.getElementById('sch-bottom-note-view');
+      if (tv) { tv.textContent = topVal; tv.classList.toggle('hidden', !topVal.trim()); }
+      if (bv) { bv.textContent = botVal; bv.classList.toggle('hidden', !botVal.trim()); }
+      showToast('تم حفظ ملاحظات الجدول الأسبوعي ✓');
     });
-    document.getElementById('sch-bottom-note-inp')?.addEventListener('input', (e) => {
+
+    // Save Exam Schedule notes ONLY when Save button is clicked
+    document.getElementById('exam-sch-save-notes-btn')?.addEventListener('click', () => {
       if (!isAdminUnlocked || !getAllowedSchGroups().includes(activeSchGroup)) return;
-      getActiveSchTable().bottomNote = e.target.value;
+      const tbl = getActiveSchTable();
+      tbl.examTopNote = (document.getElementById('exam-sch-top-note-inp')?.value || '');
+      tbl.examBottomNote = (document.getElementById('exam-sch-bottom-note-inp')?.value || '');
       saveState();
-      const v = document.getElementById('sch-bottom-note-view');
-      if (v) { v.textContent = e.target.value; v.classList.toggle('hidden', !e.target.value.trim()); }
+      renderExamScheduleBlock();
+      showToast('تم حفظ ملاحظات جدول الامتحانات ✓');
     });
+
+    // Upload Exam Schedule image/PDF
+    document.getElementById('exam-sch-upload-file-inp')?.addEventListener('change', async (e) => {
+      const file = e.target.files?.[0];
+      if (!file) return;
+      if (!isAdminUnlocked) { e.target.value = ''; return showToast('هذه الميزة للممثل والمدير فقط', 'error'); }
+      const isPdf = (file.type || '').includes('pdf') || file.name.toLowerCase().endsWith('.pdf');
+      const isImg = (file.type || '').startsWith('image/');
+      if (!isPdf && !isImg) { e.target.value = ''; return showToast('اختار صورة أو ملف PDF لجدول الامتحانات', 'error'); }
+      showToast('جاري رفع جدول الامتحانات...', 'info');
+      try {
+        let url = '';
+        if (window.__uploadScheduleMedia) {
+          url = await window.__uploadScheduleMedia(file, file.name);
+        } else {
+          throw new Error('إعدادات التخزين غير جاهزة بعد');
+        }
+        const tbl = getActiveSchTable();
+        tbl.examMediaUrl = url;
+        tbl.examMediaType = isPdf ? 'pdf' : 'image';
+        tbl.examMediaName = file.name;
+        saveState();
+        const mv = document.getElementById('exam-sch-media-view');
+        if (mv) mv.dataset.renderedUrl = '';
+        renderExamScheduleBlock();
+        const secLbl = /^[A-Za-z]$/.test(activeSchGroup) ? `شعبة ${activeSchGroup}` : activeSchGroup;
+        window.__autoPushBatch?.({ title: 'تحديث جدول الامتحانات', body: `تم رفع جدول امتحانات ${secLbl}`, section: secLbl });
+        showToast(`تم رفع جدول امتحانات ${secLbl} ✓`);
+      } catch (err) {
+        showToast(err?.message || 'تعذّر رفع جدول الامتحانات', 'error');
+      } finally {
+        e.target.value = '';
+      }
+    });
+
+    document.getElementById('exam-sch-delete-media-btn')?.addEventListener('click', () => {
+      if (!isAdminUnlocked) return;
+      openConfirm('حذف جدول الامتحانات', 'هل تريد حذف صورة / ملف جدول الامتحانات المرفوع؟', () => {
+        const tbl = getActiveSchTable();
+        delete tbl.examMediaUrl;
+        delete tbl.examMediaType;
+        delete tbl.examMediaName;
+        const mv = document.getElementById('exam-sch-media-view');
+        if (mv) mv.dataset.renderedUrl = '';
+        saveState();
+        renderExamScheduleBlock();
+        showToast('تم حذف جدول الامتحانات المرفوع');
+      });
+    });
+
+    // Global image lightbox for zoomed schedule/announcement images
+    window.__openMediaLightbox = (url, caption) => {
+      if (!url) return;
+      let lb = document.getElementById('global-media-lightbox');
+      if (!lb) {
+        lb = document.createElement('div');
+        lb.id = 'global-media-lightbox';
+        lb.className = 'fixed inset-0 z-[9999] bg-slate-950/92 backdrop-blur-sm flex flex-col items-center justify-center p-3 gap-3';
+        lb.dir = 'rtl';
+        lb.innerHTML = `
+          <div class="w-full max-w-4xl flex items-center justify-between gap-2 text-white">
+            <span id="gm-lb-title" class="text-sm font-extrabold truncate"></span>
+            <div class="flex items-center gap-2 shrink-0">
+              <a id="gm-lb-dl" href="#" target="_blank" download class="px-3 py-1.5 rounded-xl bg-white/15 hover:bg-white/25 text-white text-xs font-bold">تنزيل</a>
+              <button type="button" id="gm-lb-close" class="px-3 py-1.5 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-extrabold">إغلاق</button>
+            </div>
+          </div>
+          <div class="w-full max-w-4xl max-h-[82vh] overflow-auto flex items-center justify-center">
+            <img id="gm-lb-img" src="" alt="" class="max-w-full h-auto rounded-xl shadow-2xl bg-white" />
+          </div>`;
+        document.body.appendChild(lb);
+        lb.querySelector('#gm-lb-close').onclick = () => lb.classList.add('hidden');
+        lb.addEventListener('click', (ev) => { if (ev.target === lb) lb.classList.add('hidden'); });
+      }
+      lb.querySelector('#gm-lb-title').textContent = caption || '';
+      lb.querySelector('#gm-lb-img').src = url;
+      lb.querySelector('#gm-lb-dl').href = url;
+      lb.classList.remove('hidden');
+    };
 
     // Export Group Schedule as crisp PNG Image
     document.getElementById('sch-download-img-btn')?.addEventListener('click', () => {
