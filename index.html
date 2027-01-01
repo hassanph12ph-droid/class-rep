@@ -192,12 +192,12 @@ body:has(#studio-fs-topbar:not(.hidden):not(.opacity-0)) #studio-fs-menu-btn { o
   <!-- Urgent Announcement Banner -->
   <div id="urgent-banner" class="bg-gradient-to-l from-brand-700 via-brand-600 to-teal-700 text-white text-sm">
     <div class="max-w-7xl mx-auto px-4 py-2 flex items-center justify-between gap-3">
-      <div class="flex items-center gap-2 min-w-0">
+      <div class="flex items-center gap-2 min-w-0 flex-1">
         <span class="inline-flex items-center gap-1 bg-white/20 text-white text-xs font-bold px-2 py-0.5 rounded-full shrink-0">
           <i data-lucide="megaphone" class="w-3.5 h-3.5"></i>
           تنويه عاجل
         </span>
-        <p id="urgent-text" class="truncate font-medium">أهلاً بكم في منصة ممثل الدفعة — تابع المحاضرات والتبليغات والجداول هنا.</p>
+        <p id="urgent-text" class="flex-1 min-w-0 overflow-x-auto whitespace-nowrap no-scrollbar font-medium cursor-pointer" style="-webkit-overflow-scrolling: touch; touch-action: pan-x;" title="اسحب أو اضغط لعرض النص بالكامل">أهلاً بكم في منصة ممثل الدفعة — تابع المحاضرات والتبليغات والجداول هنا.</p>
       </div>
       <button id="dismiss-banner-btn" class="p-1 rounded hover:bg-white/15 shrink-0" title="إخفاء الشريط" aria-label="إخفاء التنويه">
         <i data-lucide="x" class="w-4 h-4"></i>
@@ -2237,17 +2237,18 @@ body:has(#studio-fs-topbar:not(.hidden):not(.opacity-0)) #studio-fs-menu-btn { o
     </div>
 
     <!-- Inline Editor Toolbar for Placed Translation Items (INSIDE #lecture-studio for fullscreen!) -->
-    <div id="tr-item-editor" class="hidden fixed bottom-20 left-1/2 -translate-x-1/2 z-[69] w-[300px] max-w-[92vw] bg-white/98 dark:bg-slate-900/98 backdrop-blur rounded-2xl border border-slate-200 dark:border-slate-700 shadow-2xl p-3 space-y-2.5 animate-fade" dir="rtl">
-      <div class="flex items-center justify-between text-xs font-extrabold">
-        <span>تعديل الترجمة داخل الصفحة</span>
+    <div id="tr-item-editor" class="hidden fixed bottom-20 left-1/2 -translate-x-1/2 z-[69] w-[300px] max-w-[92vw] bg-white dark:bg-slate-900 text-slate-800 dark:text-slate-100 rounded-2xl border border-slate-200 dark:border-slate-700 shadow-2xl p-3 space-y-2.5 animate-fade" dir="rtl">
+      <div id="tr-ed-drag-handle" class="flex items-center justify-between text-xs font-extrabold cursor-move select-none pb-1 border-b border-slate-100 dark:border-slate-800" style="touch-action:none;">
+        <span class="inline-flex items-center gap-1.5"><i data-lucide="grip-horizontal" class="w-4 h-4 text-slate-400"></i><span>تعديل الترجمة داخل الصفحة</span></span>
         <button type="button" id="tr-ed-close-btn" class="p-0.5 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800"><i data-lucide="x" class="w-3.5 h-3.5"></i></button>
       </div>
-      <input id="tr-ed-text" type="text" class="w-full px-3 py-1.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs font-bold" />
+      <input id="tr-ed-text" type="text" class="w-full px-3 py-1.5 rounded-xl bg-slate-50 dark:bg-slate-800 text-slate-900 dark:text-white border border-slate-200 dark:border-slate-700 text-xs font-bold" />
       <div class="flex items-center justify-between gap-2">
         <div class="flex items-center gap-1">
-          <button type="button" id="tr-ed-size-dec" class="w-7 h-7 rounded-lg bg-slate-100 dark:bg-slate-800 text-xs font-extrabold">−</button>
-          <span id="tr-ed-size-val" class="text-[11px] font-bold en-text w-8 text-center">14</span>
-          <button type="button" id="tr-ed-size-inc" class="w-7 h-7 rounded-lg bg-slate-100 dark:bg-slate-800 text-xs font-extrabold">+</button>
+          <span class="text-[11px] font-bold ml-1">حجم الخط</span>
+          <button type="button" id="tr-ed-size-dec" class="w-7 h-7 rounded-lg bg-slate-100 dark:bg-slate-800 text-slate-800 dark:text-white text-xs font-extrabold">−</button>
+          <span id="tr-ed-size-val" class="text-[11px] font-bold en-text w-7 text-center">14</span>
+          <button type="button" id="tr-ed-size-inc" class="w-7 h-7 rounded-lg bg-slate-100 dark:bg-slate-800 text-slate-800 dark:text-white text-xs font-extrabold">+</button>
         </div>
         <div class="flex items-center gap-1.5" id="tr-ed-colors">
           <button type="button" data-tr-color="#0f172a" class="w-5 h-5 rounded-full bg-slate-900 border border-slate-300"></button>
@@ -3314,7 +3315,7 @@ body:has(#studio-fs-topbar:not(.hidden):not(.opacity-0)) #studio-fs-menu-btn { o
             <div class="space-y-1">
               <div class="text-sm font-extrabold text-slate-900 dark:text-white">إصدار المنصة وإشعار التحديث الفوري</div>
               <p class="text-[11px] text-slate-500 dark:text-slate-400 leading-5">
-                بعد رفع <span dir="ltr" class="font-mono">index.html</span> جديد، زِد رقم الإصدار هنا حتى يظهر لكل الطلاب شريط <b>«يوجد تحديث جديد — تحديث الآن»</b> ويمسح الكاش تلقائياً. (الإصدار الحالي بالملف: <b class="en-text">85</b>)
+                بعد رفع <span dir="ltr" class="font-mono">index.html</span> جديد، زِد رقم الإصدار هنا حتى يظهر لكل الطلاب شريط <b>«يوجد تحديث جديد — تحديث الآن»</b> ويمسح الكاش تلقائياً. (الإصدار الحالي بالملف: <b class="en-text">86</b>)
               </p>
             </div>
             <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
@@ -5100,109 +5101,8 @@ function bindLectureCardButtons(container) {
         container.innerHTML = `<div class="col-span-full rounded-xl border border-dashed border-slate-300 dark:border-slate-700 p-6 text-center text-xs font-bold text-slate-400">لا توجد محاضرات ${kindLabel} بعد.</div>`;
         return;
       }
-      const curMonthKey = todayStr().slice(0, 7);
-      const currentMonthLecs = [];
-      const archiveLecs = [];
-      lecs.forEach(l => {
-        const k = getMonthKeyFromDate(l.date);
-        if (k === curMonthKey) currentMonthLecs.push(l);
-        else archiveLecs.push(l);
-      });
-      const groups = new Map();
-      archiveLecs.forEach(l => {
-        const k = getMonthKeyFromDate(l.date);
-        if (!groups.has(k)) groups.set(k, []);
-        groups.get(k).push(l);
-      });
-      const sortedArchKeys = [...groups.keys()].sort((a, b) => {
-        if (a === '__undated__') return 1;
-        if (b === '__undated__') return -1;
-        return b.localeCompare(a);
-      });
-      const showArch = !!window.__lecShowArchive;
-      const activeMonth = window.__activeLectureMonth || null;
-
-      if (!showArch) {
-        const topBar = archiveLecs.length ? `<div class="col-span-full flex items-center justify-between gap-2 pb-1">
-          <span class="text-[11px] font-bold text-slate-500 dark:text-slate-400">${escH(formatMonthKeyLabel(curMonthKey))}</span>
-          <button type="button" data-lec-open-arch="1" class="px-3 py-1.5 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 hover:border-brand-500 text-[11px] font-extrabold text-slate-700 dark:text-slate-200 inline-flex items-center gap-1.5 transition active:scale-95">
-            <i data-lucide="archive" class="w-3.5 h-3.5 text-amber-600"></i>
-            <span>الأرشيف (${archiveLecs.length})</span>
-          </button>
-        </div>` : '';
-        container.innerHTML = topBar + (currentMonthLecs.length
-          ? currentMonthLecs.map(lec => lectureCardHtml(lec)).join('')
-          : `<div class="col-span-full rounded-xl border border-dashed border-slate-300 dark:border-slate-700 p-6 text-center text-xs font-bold text-slate-400">لا توجد محاضرات ${kindLabel} في هذا الشهر. ${archiveLecs.length ? 'اضغط على «الأرشيف» لعرض الأشهر السابقة.' : ''}</div>`);
-        container.querySelector('[data-lec-open-arch]')?.addEventListener('click', () => {
-          window.__lecShowArchive = true;
-          window.__activeLectureMonth = null;
-          renderLectures();
-        });
-        bindLectureCardButtons(container);
-        return;
-      }
-
-      if (!activeMonth) {
-        const archHeader = `<div class="col-span-full flex items-center justify-between gap-2 pb-1">
-          <button type="button" data-lec-close-arch="1" class="px-3 py-1.5 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-[11px] font-extrabold inline-flex items-center gap-1.5 transition">
-            <i data-lucide="arrow-right" class="w-3.5 h-3.5"></i>
-            <span>رجوع لهذا الشهر</span>
-          </button>
-          <span class="text-[11px] font-bold text-slate-500 dark:text-slate-400">أرشيف الأشهر السابقة</span>
-        </div>`;
-        const cards = sortedArchKeys.map(k => {
-          const cnt = groups.get(k).length;
-          return `<button type="button" data-lec-month="${escH(k)}" class="col-span-full w-full text-right bg-white dark:bg-slate-900 rounded-2xl border ${accentCls} hover:shadow-md p-4 flex items-center justify-between gap-3 transition active:scale-[0.99]">
-            <div class="flex items-center gap-3 min-w-0">
-              <div class="w-11 h-11 rounded-xl ${badgeCls} flex items-center justify-center shrink-0">
-                <i data-lucide="calendar-days" class="w-5 h-5"></i>
-              </div>
-              <div class="min-w-0">
-                <div class="text-sm font-black text-slate-900 dark:text-white truncate">${escH(formatMonthKeyLabel(k))}</div>
-                <div class="text-[11px] font-bold text-slate-400">${k === '__undated__' ? 'محاضرات أضيفت بدون تاريخ محدد' : 'اضغط لفتح محاضرات هذا الشهر'}</div>
-              </div>
-            </div>
-            <span class="px-2.5 py-1 rounded-full ${badgeCls} text-[11px] font-black shrink-0">${cnt} محاضرة</span>
-          </button>`;
-        }).join('');
-        container.innerHTML = archHeader + cards;
-        container.querySelector('[data-lec-close-arch]')?.addEventListener('click', () => {
-          window.__lecShowArchive = false;
-          window.__activeLectureMonth = null;
-          renderLectures();
-        });
-        container.querySelectorAll('[data-lec-month]').forEach(btn => {
-          btn.addEventListener('click', () => {
-            window.__activeLectureMonth = btn.dataset.lecMonth || null;
-            renderLectures();
-          });
-        });
-        return;
-      }
-
-      const items = groups.get(activeMonth) || [];
-      const backBar = `<div class="col-span-full flex items-center justify-between gap-2 pb-1 flex-wrap">
-        <div class="flex items-center gap-1.5">
-          <button type="button" data-lec-month-back="1" class="px-3 py-1.5 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-[11px] font-extrabold inline-flex items-center gap-1.5 transition">
-            <i data-lucide="arrow-right" class="w-3.5 h-3.5"></i>
-            <span>رجوع إلى الأشهر</span>
-          </button>
-          <button type="button" data-lec-close-arch="1" class="px-2.5 py-1.5 rounded-xl border border-slate-200 dark:border-slate-700 text-[11px] font-bold">هذا الشهر</button>
-        </div>
-        <span class="text-xs font-black text-slate-700 dark:text-slate-200 truncate">${escH(formatMonthKeyLabel(activeMonth))} (${items.length})</span>
-      </div>`;
-      container.innerHTML = backBar + (items.length
-        ? items.map(lec => lectureCardHtml(lec)).join('')
-        : `<div class="col-span-full rounded-xl border border-dashed border-slate-300 dark:border-slate-700 p-6 text-center text-xs font-bold text-slate-400">لا توجد محاضرات في هذا الشهر.</div>`);
-      container.querySelector('[data-lec-month-back]')?.addEventListener('click', () => {
-        window.__activeLectureMonth = null;
-        renderLectures();
-      });
-      container.querySelector('[data-lec-close-arch]')?.addEventListener('click', () => {
-        window.__lecShowArchive = false;
-        window.__activeLectureMonth = null;
-        renderLectures();
-      });
+      const sorted = lecs.slice().sort((a, b) => String(b.date || '').localeCompare(String(a.date || '')));
+      container.innerHTML = sorted.map(lec => lectureCardHtml(lec)).join('');
       bindLectureCardButtons(container);
     }
 
@@ -12509,7 +12409,7 @@ ${body}`;
           <button type="button" data-tr-reveal="${tr.id}" style="position:absolute; left:${tr.xPct}%; top:${tr.yPct}%;" class="pointer-events-auto w-7 h-7 rounded-full bg-emerald-600/90 hover:bg-emerald-700 text-white text-xs font-extrabold shadow-md border-2 border-white flex items-center justify-center cursor-pointer" title="اضغط لإظهار الترجمة واختبار نفسك">؟</button>`;
         }
         return `
-        <div data-tr-item="${tr.id}" style="position:absolute; left:${tr.xPct}%; top:${tr.yPct}%; font-size:${tr.fontSize || 14}px; color:${tr.color || '#0f766e'}; width:max-content; max-width:${tr.w || 46}%;${tr.oneLine ? ' white-space:nowrap; max-width:none;' : ''} touch-action:none; -webkit-user-select:none; -webkit-touch-callout:none;" class="pointer-events-auto px-2.5 py-1.5 rounded-lg bg-white/85 shadow-sm border border-slate-200/70 font-bold leading-snug cursor-grab active:cursor-grabbing select-none">${escH(tr.text)}</div>`;
+        <div data-tr-item="${tr.id}" style="position:absolute; left:${tr.xPct}%; top:${tr.yPct}%; font-size:${tr.fontSize || 14}px; color:${tr.color || '#0f766e'}; text-shadow:0 0 2px rgba(255,255,255,0.85); width:max-content; max-width:${tr.w || 46}%;${tr.oneLine ? ' white-space:nowrap; max-width:none;' : ''} touch-action:none; -webkit-user-select:none; -webkit-touch-callout:none;" class="pointer-events-auto px-0.5 py-0 font-bold leading-tight cursor-grab active:cursor-grabbing select-none">${escH(tr.text)}</div>`;
       }).join('');
 
       fitSlideTranslations(layer, items);
@@ -12587,7 +12487,7 @@ ${body}`;
         if (!tr) return;
         if (tr.oneLine) {
           let size = tr.fontSize || 14;
-          while (el.offsetWidth > avail && size > 8) el.style.fontSize = `${--size}px`;
+          while (el.offsetWidth > avail && size > 6) el.style.fontSize = `${--size}px`;
           if (el.offsetWidth > avail) {
             el.style.whiteSpace = 'normal';
             el.style.maxWidth = '100%';
@@ -12661,7 +12561,7 @@ ${body}`;
       const bucket = ensureAnnotationBucket(currentLecture.id, currentSlideIdx);
       const item = bucket.translations.find(x => x.id === editingTrId);
       if (!item) return;
-      item.fontSize = Math.min(30, (item.fontSize || 14) + 2);
+      item.fontSize = Math.min(30, (item.fontSize || 14) + 1);
       document.getElementById('tr-ed-size-val').textContent = item.fontSize;
       saveAnnotationsToStorage();
       renderSlideTranslations();
@@ -12671,7 +12571,7 @@ ${body}`;
       const bucket = ensureAnnotationBucket(currentLecture.id, currentSlideIdx);
       const item = bucket.translations.find(x => x.id === editingTrId);
       if (!item) return;
-      item.fontSize = Math.max(10, (item.fontSize || 14) - 2);
+      item.fontSize = Math.max(6, (item.fontSize || 14) - 1);
       document.getElementById('tr-ed-size-val').textContent = item.fontSize;
       saveAnnotationsToStorage();
       renderSlideTranslations();
@@ -13356,14 +13256,6 @@ ${body}`;
 
       const grid = document.getElementById('student-summaries-grid');
       if (grid) {
-        const curMK = todayStr().slice(0, 7);
-        const curSums = [];
-        const archSums = [];
-        filteredPub.forEach(s => {
-          const mk = typeof getMonthKeyFromDate === 'function' ? getMonthKeyFromDate(s.date) : '__undated__';
-          if (mk === curMK) curSums.push(s);
-          else archSums.push(s);
-        });
         const renderSumCard = s => `
           <article class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-4 shadow-sm flex flex-col justify-between gap-3">
             <div class="space-y-1.5">
@@ -13376,87 +13268,9 @@ ${body}`;
             </div>
             <button type="button" data-prev-sum="${s.id}" class="w-full py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-extrabold">عرض الملخص</button>
           </article>`;
-        if (!window.__sumShowArchive) {
-          const topBar = archSums.length ? `<div class="col-span-full flex items-center justify-between gap-2">
-            <span class="text-[11px] font-bold text-slate-500 dark:text-slate-400">${escH(typeof formatMonthKeyLabel === 'function' ? formatMonthKeyLabel(curMK) : curMK)}</span>
-            <button type="button" data-sum-open-arch="1" class="px-3 py-1.5 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 hover:border-indigo-500 text-[11px] font-extrabold text-slate-700 dark:text-slate-200 inline-flex items-center gap-1.5 transition active:scale-95">
-              <i data-lucide="archive" class="w-3.5 h-3.5 text-amber-600"></i>
-              <span>الأرشيف (${archSums.length})</span>
-            </button>
-          </div>` : '';
-          grid.innerHTML = topBar + (curSums.length === 0
-            ? `<div class="col-span-full bg-white dark:bg-slate-900 rounded-2xl border border-dashed border-slate-300 dark:border-slate-700 p-8 text-center text-sm text-slate-500">لا توجد ملخصات منشورة لهذا الشهر. ${archSums.length ? 'اضغط على «الأرشيف» لعرض الأشهر السابقة.' : ''}</div>`
-            : curSums.map(renderSumCard).join(''));
-          grid.querySelector('[data-sum-open-arch]')?.addEventListener('click', () => {
-            window.__sumShowArchive = true;
-            window.__sumArchiveMonth = null;
-            renderStudentSummaries();
-          });
-        } else {
-          const groups = new Map();
-          archSums.forEach(s => {
-            const mk = typeof getMonthKeyFromDate === 'function' ? getMonthKeyFromDate(s.date) : '__undated__';
-            if (!groups.has(mk)) groups.set(mk, []);
-            groups.get(mk).push(s);
-          });
-          const keys = [...groups.keys()].sort((a, b) => {
-            if (a === '__undated__') return 1;
-            if (b === '__undated__') return -1;
-            return b.localeCompare(a);
-          });
-          const selM = window.__sumArchiveMonth || null;
-          if (!selM || !groups.has(selM)) {
-            const hdr = `<div class="col-span-full flex items-center justify-between gap-2">
-              <button type="button" data-sum-close-arch="1" class="px-3 py-1.5 rounded-xl bg-slate-100 dark:bg-slate-800 text-[11px] font-extrabold inline-flex items-center gap-1.5">
-                <i data-lucide="arrow-right" class="w-3.5 h-3.5"></i><span>رجوع لهذا الشهر</span>
-              </button>
-              <span class="text-[11px] font-bold text-slate-500">أرشيف الملخصات</span>
-            </div>`;
-            grid.innerHTML = hdr + (keys.length ? keys.map(mk => `
-              <button type="button" data-sum-arch-month="${escH(mk)}" class="col-span-full w-full text-right bg-white dark:bg-slate-900 rounded-2xl border border-indigo-200 dark:border-indigo-900/60 hover:border-indigo-500 hover:shadow-md p-4 flex items-center justify-between gap-3 transition active:scale-[0.99]">
-                <div class="flex items-center gap-3 min-w-0">
-                  <div class="w-10 h-10 rounded-xl bg-indigo-50 dark:bg-indigo-950/40 text-indigo-700 dark:text-indigo-300 flex items-center justify-center shrink-0">
-                    <i data-lucide="calendar-days" class="w-5 h-5"></i>
-                  </div>
-                  <div class="min-w-0">
-                    <div class="text-sm font-black text-slate-900 dark:text-white truncate">${escH(typeof formatMonthKeyLabel === 'function' ? formatMonthKeyLabel(mk) : mk)}</div>
-                    <div class="text-[11px] font-bold text-slate-400">اضغط لفتح ملخصات هذا الشهر</div>
-                  </div>
-                </div>
-                <span class="px-2.5 py-1 rounded-full bg-indigo-50 dark:bg-indigo-950/40 text-indigo-700 dark:text-indigo-300 text-[11px] font-black shrink-0">${groups.get(mk).length} ملخص</span>
-              </button>`).join('') : `<div class="col-span-full text-center text-xs text-slate-500 py-6">لا توجد ملخصات مؤرشفة.</div>`);
-            grid.querySelector('[data-sum-close-arch]')?.addEventListener('click', () => {
-              window.__sumShowArchive = false;
-              window.__sumArchiveMonth = null;
-              renderStudentSummaries();
-            });
-            grid.querySelectorAll('[data-sum-arch-month]').forEach(btn => btn.addEventListener('click', () => {
-              window.__sumArchiveMonth = btn.dataset.sumArchMonth || null;
-              renderStudentSummaries();
-            }));
-          } else {
-            const mItems = groups.get(selM) || [];
-            const hdr = `<div class="col-span-full flex items-center justify-between gap-2 flex-wrap">
-              <div class="flex items-center gap-1.5">
-                <button type="button" data-sum-arch-back="1" class="px-3 py-1.5 rounded-xl bg-slate-100 dark:bg-slate-800 text-[11px] font-extrabold inline-flex items-center gap-1.5">
-                  <i data-lucide="arrow-right" class="w-3.5 h-3.5"></i><span>رجوع إلى الأشهر</span>
-                </button>
-                <button type="button" data-sum-close-arch="1" class="px-2.5 py-1.5 rounded-xl border border-slate-200 dark:border-slate-700 text-[11px] font-bold">هذا الشهر</button>
-              </div>
-              <span class="text-xs font-black text-slate-700 dark:text-slate-200">${escH(typeof formatMonthKeyLabel === 'function' ? formatMonthKeyLabel(selM) : selM)} (${mItems.length})</span>
-            </div>`;
-            grid.innerHTML = hdr + mItems.map(renderSumCard).join('');
-            grid.querySelector('[data-sum-arch-back]')?.addEventListener('click', () => {
-              window.__sumArchiveMonth = null;
-              renderStudentSummaries();
-            });
-            grid.querySelector('[data-sum-close-arch]')?.addEventListener('click', () => {
-              window.__sumShowArchive = false;
-              window.__sumArchiveMonth = null;
-              renderStudentSummaries();
-            });
-          }
-        }
+        grid.innerHTML = filteredPub.length === 0
+          ? `<div class="col-span-full bg-white dark:bg-slate-900 rounded-2xl border border-dashed border-slate-300 dark:border-slate-700 p-8 text-center text-sm text-slate-500">لا توجد ملخصات منشورة مطابقة حالياً.</div>`
+          : filteredPub.map(renderSumCard).join('');
         grid.querySelectorAll('[data-prev-sum]').forEach(b => b.addEventListener('click', () => openPreviewSummaryModal(b.dataset.prevSum)));
       }
 
@@ -17934,7 +17748,7 @@ show(list);
     box.id = 'fb-account-box';
     box.className = 'space-y-2 my-3';
     box.innerHTML = `${staff ? `<button id="fb-members" class="${primary}">طلبات التسجيل والأعضاء</button>` : ''}
-      <button id="fb-logout" class="w-full py-2.5 rounded-xl bg-rose-600 text-white text-sm font-extrabold">تسجيل الخروج من الحساب</button><p id="fb-app-version-label" class="text-center text-[11px] text-slate-500">الإصدار ${window.__APP_VERSION || 85}</p>`;
+      <button id="fb-logout" class="w-full py-2.5 rounded-xl bg-rose-600 text-white text-sm font-extrabold">تسجيل الخروج من الحساب</button><p id="fb-app-version-label" class="text-center text-[11px] text-slate-500">الإصدار ${window.__APP_VERSION || 86}</p>`;
     // الممثل يرى لوحة التحكم بدل صفحة الحساب
     $(staff ? 'view-admin' : 'view-account')?.prepend(box);
     if (window.__isOwner) {
@@ -22247,7 +22061,7 @@ if (reps) html += `<p>المسؤول عن الموافقة: <b>${h(reps.map(r =>
 <script>
 /* ===== In-App Forced Update Checker (Firestore config/app_version) ===== */
 (function () {
-  const LOCAL_APP_VERSION = 85;
+  const LOCAL_APP_VERSION = 86;
   window.__APP_VERSION = LOCAL_APP_VERSION;
   const docRef = () => window.firebase?.firestore?.().collection('config').doc('app_version');
 
@@ -22425,5 +22239,76 @@ if (reps) html += `<p>المسؤول عن الموافقة: <b>${h(reps.map(r =>
   });
 })();
 </script>
+  <div id="urgent-full-modal" class="hidden fixed inset-0 z-[210] bg-black/55 backdrop-blur-xs flex items-center justify-center p-4" dir="rtl">
+    <div class="w-full max-w-md rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 shadow-2xl p-5 space-y-3 text-slate-800 dark:text-slate-100">
+      <div class="flex items-center justify-between gap-2">
+        <h3 class="text-sm font-black text-brand-700 dark:text-brand-400 flex items-center gap-1.5">
+          <i data-lucide="megaphone" class="w-4 h-4"></i>
+          <span>تنويه عاجل</span>
+        </h3>
+        <button type="button" id="urgent-full-close" class="w-8 h-8 rounded-xl bg-slate-100 dark:bg-slate-800 font-bold text-slate-600 dark:text-slate-300">✕</button>
+      </div>
+      <p id="urgent-full-text" class="text-sm font-bold leading-7 whitespace-pre-wrap break-words"></p>
+      <button type="button" id="urgent-full-ok" class="w-full py-2 rounded-xl bg-brand-600 hover:bg-brand-700 text-white text-xs font-extrabold">إغلاق</button>
+    </div>
+  </div>
+  <script>
+    (function(){
+      const p = document.getElementById('urgent-text');
+      const m = document.getElementById('urgent-full-modal');
+      const full = document.getElementById('urgent-full-text');
+      const openFull = () => {
+        if (!p || !m || !full) return;
+        full.textContent = p.textContent || '';
+        m.classList.remove('hidden');
+        if (window.lucide) lucide.createIcons();
+      };
+      const closeFull = () => m?.classList.add('hidden');
+      let sx = 0, moved = false;
+      p?.addEventListener('touchstart', e => { sx = e.touches[0]?.clientX || 0; moved = false; }, { passive: true });
+      p?.addEventListener('touchmove', e => { if (Math.abs((e.touches[0]?.clientX || 0) - sx) > 8) moved = true; }, { passive: true });
+      p?.addEventListener('click', () => { if (!moved) openFull(); });
+      document.getElementById('urgent-full-close')?.addEventListener('click', closeFull);
+      document.getElementById('urgent-full-ok')?.addEventListener('click', closeFull);
+      m?.addEventListener('click', e => { if (e.target === m) closeFull(); });
+
+      // Make #tr-item-editor draggable by its top header bar (touch + mouse)
+      const ed = document.getElementById('tr-item-editor');
+      const handle = document.getElementById('tr-ed-drag-handle');
+      if (ed && handle) {
+        let dragging = false, startX = 0, startY = 0, origLeft = 0, origTop = 0;
+        handle.addEventListener('pointerdown', e => {
+          if (e.target.closest('button')) return;
+          dragging = true;
+          const rect = ed.getBoundingClientRect();
+          ed.style.left = rect.left + 'px';
+          ed.style.top = rect.top + 'px';
+          ed.style.bottom = 'auto';
+          ed.style.transform = 'none';
+          origLeft = rect.left;
+          origTop = rect.top;
+          startX = e.clientX;
+          startY = e.clientY;
+          try { handle.setPointerCapture(e.pointerId); } catch (_) {}
+        });
+        handle.addEventListener('pointermove', e => {
+          if (!dragging) return;
+          const w = ed.offsetWidth || 300;
+          const h = ed.offsetHeight || 180;
+          const nx = Math.max(6, Math.min(window.innerWidth - w - 6, origLeft + (e.clientX - startX)));
+          const ny = Math.max(6, Math.min(window.innerHeight - h - 6, origTop + (e.clientY - startY)));
+          ed.style.left = nx + 'px';
+          ed.style.top = ny + 'px';
+        });
+        const stopDrag = e => {
+          if (!dragging) return;
+          dragging = false;
+          try { handle.releasePointerCapture(e.pointerId); } catch (_) {}
+        };
+        handle.addEventListener('pointerup', stopDrag);
+        handle.addEventListener('pointercancel', stopDrag);
+      }
+    })();
+  </script>
 </body>
 </html>
