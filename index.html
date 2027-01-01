@@ -141,9 +141,11 @@
       transform-origin: 0% 0%;
       user-select: text;
       -webkit-user-select: text;
-      border-radius: 4px;
-      padding: 1px 2px;
-      line-height: 1.15;
+      border-radius: 3px;
+      padding: 0 1px;
+      line-height: 1.0;
+      overflow: hidden;
+      box-sizing: border-box;
       transition: background-color 0.14s ease, box-shadow 0.14s ease;
     }
     #slide-text-layer .pdf-tr-line.tr-line-selected {
@@ -2206,8 +2208,8 @@ body:has(#studio-fs-topbar:not(.hidden):not(.opacity-0)) #studio-fs-menu-btn { o
     </button>
 
     <!-- Compact Translation Bubble (INSIDE #lecture-studio for fullscreen support!) -->
-    <div id="tr-mini-bubble" class="hidden fixed z-[69] w-[280px] max-w-[90vw] bg-white/98 dark:bg-slate-900/98 backdrop-blur rounded-2xl border border-emerald-300 dark:border-emerald-700 shadow-2xl p-3 space-y-2 animate-fade" dir="rtl">
-      <div class="flex items-center justify-between gap-1.5">
+    <div id="tr-mini-bubble" class="hidden fixed z-[69] w-[280px] max-w-[90vw] bg-white dark:bg-slate-900 text-slate-800 dark:text-slate-100 rounded-2xl border border-emerald-300 dark:border-emerald-700 shadow-2xl p-3 space-y-2 animate-fade" dir="rtl">
+      <div id="tr-mini-drag-handle" class="flex items-center justify-between gap-1.5 cursor-move select-none" style="touch-action:none;" title="اسحب لتحريك النافذة">
         <span id="tr-mini-badge" class="text-[10px] font-extrabold px-2 py-0.5 rounded-full bg-emerald-100 dark:bg-emerald-900/50 text-emerald-800 dark:text-emerald-300 truncate">جاهز</span>
         <div class="flex items-center gap-1 shrink-0">
           <button type="button" id="tr-mini-retry-btn" class="px-2 py-0.5 rounded-full bg-sky-50 hover:bg-sky-100 dark:bg-sky-900/40 text-sky-700 dark:text-sky-300 border border-sky-200 dark:border-sky-800 text-[10px] font-extrabold inline-flex items-center gap-1 transition" title="إعادة الترجمة من الإنترنت">
@@ -2317,75 +2319,83 @@ body:has(#studio-fs-topbar:not(.hidden):not(.opacity-0)) #studio-fs-menu-btn { o
 
     <!-- Compact Floating Tools Box + Organized Popover Panel -->
     <div id="studio-tools-launcher" class="fixed bottom-5 right-4 z-[55] flex flex-col items-end gap-2.5">
-      <!-- Organized Popup Tools Card (hidden by default!) -->
-      <div id="studio-tools-popover" class="hidden w-[300px] sm:w-[320px] max-w-[92vw] max-h-[calc(100dvh-84px)] overflow-y-auto overscroll-contain bg-white/98 dark:bg-slate-900/98 backdrop-blur rounded-2xl border border-slate-200 dark:border-slate-700 shadow-2xl p-3.5 space-y-2.5 animate-fade">
-        <!-- Popover Header (sticky so close button stays visible in landscape) -->
-        <div class="sticky top-0 z-10 -mx-3.5 -mt-3.5 px-3.5 pt-3 pb-2 bg-white/95 dark:bg-slate-900/95 backdrop-blur flex items-center justify-between border-b border-slate-100 dark:border-slate-800">
-          <div class="flex items-center gap-1.5 text-xs font-extrabold text-slate-900 dark:text-white">
-            <i data-lucide="sliders-horizontal" class="w-4 h-4 text-brand-600"></i>
-            <span>أدوات التدوين والعرض</span>
-          </div>
-          <div class="flex items-center gap-2">
+      <!-- Organized Popup Tools Card (starts compact: Translate, Highlighter, Pen, Undo, Redo, More) -->
+      <div id="studio-tools-popover" class="hidden max-w-[94vw] max-h-[calc(100dvh-84px)] overflow-y-auto overscroll-contain bg-white dark:bg-slate-900 text-slate-800 dark:text-slate-100 rounded-2xl border border-slate-200 dark:border-slate-700 shadow-2xl p-2 animate-fade">
+        <!-- Compact Quick Strip (always visible when tools open) -->
+        <div id="studio-tools-quick-bar" class="flex items-center gap-1.5 flex-nowrap">
+          <button data-tool="select-translate" id="tool-select-translate-btn" class="hidden tool-btn h-11 min-w-[50px] px-2 rounded-xl border border-emerald-300 dark:border-emerald-700 text-[10px] font-extrabold flex flex-col items-center justify-center gap-0.5 transition text-emerald-700 dark:text-emerald-300 shrink-0" title="تحديد نص من المحاضرة وترجمته فوراً داخل الصفحة">
+            <i data-lucide="languages" class="w-4 h-4"></i>
+            <span>ترجمة</span>
+          </button>
+          <button data-tool="highlighter" class="tool-btn h-11 min-w-[48px] px-2 rounded-xl border border-slate-200 dark:border-slate-700 text-[10px] font-extrabold flex flex-col items-center justify-center gap-0.5 transition shrink-0" title="قلم تأشير شفاف">
+            <i data-lucide="highlighter" class="w-4 h-4"></i>
+            <span>تأشير</span>
+          </button>
+          <button data-tool="pen" class="tool-btn h-11 min-w-[44px] px-2 rounded-xl border border-slate-200 dark:border-slate-700 text-[10px] font-extrabold flex flex-col items-center justify-center gap-0.5 transition shrink-0" title="قلم رسم">
+            <i data-lucide="pen" class="w-4 h-4"></i>
+            <span>قلم</span>
+          </button>
+          <div class="w-px h-7 bg-slate-200 dark:bg-slate-700 mx-0.5 shrink-0"></div>
+          <button type="button" id="studio-pop-undo-btn" class="h-11 w-9 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-slate-700 inline-flex items-center justify-center transition disabled:opacity-35 shrink-0" title="تراجع للخلف">
+            <i data-lucide="undo-2" class="w-4 h-4"></i>
+          </button>
+          <button type="button" id="studio-pop-redo-btn" class="h-11 w-9 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-slate-700 inline-flex items-center justify-center transition disabled:opacity-35 shrink-0" title="إعادة للأمام">
+            <i data-lucide="redo-2" class="w-4 h-4"></i>
+          </button>
+          <button type="button" id="studio-tools-more-btn" class="h-11 px-2.5 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-800 dark:text-slate-100 border border-slate-200 dark:border-slate-700 text-[10px] font-extrabold inline-flex flex-col items-center justify-center gap-0.5 transition shrink-0" title="عرض باقي الأدوات والإعدادات">
+            <i data-lucide="sliders-horizontal" class="w-3.5 h-3.5 text-brand-600"></i>
+            <span id="studio-tools-more-label">المزيد</span>
+          </button>
+          <button type="button" id="studio-tools-close-btn" class="h-11 w-8 rounded-xl hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-500 dark:text-slate-400 inline-flex items-center justify-center shrink-0" title="إغلاق">
+            <i data-lucide="x" class="w-4 h-4"></i>
+          </button>
+        </div>
+
+        <!-- Expandable Full Tools Section (hidden by default until user clicks المزيد) -->
+        <div id="studio-tools-more-section" class="hidden w-[300px] sm:w-[316px] max-w-[90vw] mt-2.5 pt-2.5 border-t border-slate-100 dark:border-slate-800 space-y-2.5">
+          <div class="flex items-center justify-between">
+            <span class="text-[11px] font-extrabold text-slate-700 dark:text-slate-200">باقي الأدوات والإعدادات</span>
             <span id="studio-save-status" class="text-[10px] font-bold text-emerald-600 dark:text-emerald-400 inline-flex items-center gap-0.5">
               <i data-lucide="check-check" class="w-3 h-3"></i>
               محفوظ
             </span>
-            <button id="studio-tools-close-btn" class="p-1 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-500" title="إغلاق">
-              <i data-lucide="x" class="w-4 h-4"></i>
-            </button>
           </div>
-        </div>
 
-        <!-- Tools Grid -->
-        <div class="space-y-1.5">
-          <div class="text-[11px] font-bold text-slate-400">الأداة النشطة</div>
-          <div class="grid grid-cols-3 gap-1.5" id="annotation-tools">
-            <button data-tool="pan" class="tool-btn px-2 py-2 rounded-xl border border-slate-200 dark:border-slate-700 text-[11px] font-bold flex flex-col items-center justify-center gap-1 transition" title="وضع القراءة فقط">
+          <!-- Extra Tools Grid -->
+          <div class="grid grid-cols-4 gap-1.5" id="annotation-tools">
+            <button data-tool="pan" class="tool-btn px-1.5 py-2 rounded-xl border border-slate-200 dark:border-slate-700 text-[10px] font-bold flex flex-col items-center justify-center gap-1 transition" title="وضع القراءة فقط">
               <i data-lucide="hand" class="w-4 h-4"></i>
               <span>قراءة</span>
             </button>
-            <button data-tool="pen" class="tool-btn px-2 py-2 rounded-xl border border-slate-200 dark:border-slate-700 text-[11px] font-bold flex flex-col items-center justify-center gap-1 transition" title="قلم رسم">
-              <i data-lucide="pen" class="w-4 h-4"></i>
-              <span>قلم</span>
-            </button>
-            <button data-tool="highlighter" class="tool-btn px-2 py-2 rounded-xl border border-slate-200 dark:border-slate-700 text-[11px] font-bold flex flex-col items-center justify-center gap-1 transition" title="قلم تأشير شفاف">
-              <i data-lucide="highlighter" class="w-4 h-4"></i>
-              <span>تأشير شفاف</span>
-            </button>
-            <button data-tool="rect" class="tool-btn px-2 py-2 rounded-xl border border-slate-200 dark:border-slate-700 text-[11px] font-bold flex flex-col items-center justify-center gap-1 transition" title="مستطيل / مربع">
+            <button data-tool="rect" class="tool-btn px-1.5 py-2 rounded-xl border border-slate-200 dark:border-slate-700 text-[10px] font-bold flex flex-col items-center justify-center gap-1 transition" title="مستطيل / مربع">
               <i data-lucide="square" class="w-4 h-4"></i>
               <span>مربع</span>
             </button>
-            <button data-tool="arrow" class="tool-btn px-2 py-2 rounded-xl border border-slate-200 dark:border-slate-700 text-[11px] font-bold flex flex-col items-center justify-center gap-1 transition" title="سهم إشارة">
+            <button data-tool="arrow" class="tool-btn px-1.5 py-2 rounded-xl border border-slate-200 dark:border-slate-700 text-[10px] font-bold flex flex-col items-center justify-center gap-1 transition" title="سهم إشارة">
               <i data-lucide="arrow-up-left" class="w-4 h-4"></i>
               <span>سهم</span>
             </button>
-            <button data-tool="text" class="tool-btn px-2 py-2 rounded-xl border border-slate-200 dark:border-slate-700 text-[11px] font-bold flex flex-col items-center justify-center gap-1 transition" title="إضافة ملاحظة نصية فوق المحاضرة">
+            <button data-tool="text" class="tool-btn px-1.5 py-2 rounded-xl border border-slate-200 dark:border-slate-700 text-[10px] font-bold flex flex-col items-center justify-center gap-1 transition" title="إضافة ملاحظة نصية فوق المحاضرة">
               <i data-lucide="sticky-note" class="w-4 h-4"></i>
               <span>ملاحظة</span>
             </button>
-            <button type="button" id="studio-open-freetext-btn" class="px-2 py-2 rounded-xl border border-slate-200 dark:border-slate-700 text-[11px] font-bold flex flex-col items-center justify-center gap-1 transition hover:bg-slate-50 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-200" title="إضافة أو حذف نص في الصفحة">
+            <button type="button" id="studio-open-freetext-btn" class="px-1.5 py-2 rounded-xl border border-slate-200 dark:border-slate-700 text-[10px] font-bold flex flex-col items-center justify-center gap-1 transition hover:bg-slate-50 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-200" title="إضافة أو حذف نص في الصفحة">
               <i data-lucide="type" class="w-4 h-4 text-brand-600"></i>
               <span>نص</span>
             </button>
-            <button data-tool="mask" class="tool-btn px-2 py-2 rounded-xl border border-slate-200 dark:border-slate-700 text-[11px] font-bold flex flex-col items-center justify-center gap-1 transition" title="تغطية التسميات والرسومات للمراجعة">
+            <button data-tool="mask" class="tool-btn px-1.5 py-2 rounded-xl border border-slate-200 dark:border-slate-700 text-[10px] font-bold flex flex-col items-center justify-center gap-1 transition" title="تغطية التسميات والرسومات للمراجعة">
               <i data-lucide="eye-off" class="w-4 h-4"></i>
               <span>تغطية</span>
             </button>
-            <button data-tool="eraser" class="tool-btn px-2 py-2 rounded-xl border border-slate-200 dark:border-slate-700 text-[11px] font-bold flex flex-col items-center justify-center gap-1 transition" title="ممحاة">
+            <button data-tool="eraser" class="tool-btn px-1.5 py-2 rounded-xl border border-slate-200 dark:border-slate-700 text-[10px] font-bold flex flex-col items-center justify-center gap-1 transition" title="ممحاة">
               <i data-lucide="eraser" class="w-4 h-4"></i>
               <span>ممحاة</span>
             </button>
-            <button type="button" id="studio-img-add-btn" class="px-2 py-2 rounded-xl border border-slate-200 dark:border-slate-700 text-[11px] font-bold flex flex-col items-center justify-center gap-1 transition hover:bg-slate-50 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-200" title="إضافة صورة للمحاضرة (الحد الأقصى 5 صور)">
+            <button type="button" id="studio-img-add-btn" class="px-1.5 py-2 rounded-xl border border-slate-200 dark:border-slate-700 text-[10px] font-bold flex flex-col items-center justify-center gap-1 transition hover:bg-slate-50 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-200" title="إضافة صورة للمحاضرة (الحد الأقصى 5 صور)">
               <i data-lucide="image-plus" class="w-4 h-4 text-brand-600"></i>
               <span>صورة</span>
             </button>
-            <button data-tool="select-translate" id="tool-select-translate-btn" class="hidden tool-btn px-2 py-2 rounded-xl border border-emerald-300 dark:border-emerald-700 text-[11px] font-bold flex flex-col items-center justify-center gap-1 transition text-emerald-700 dark:text-emerald-300" title="تحديد نص من المحاضرة وترجمته فوراً داخل الصفحة">
-              <i data-lucide="languages" class="w-4 h-4"></i>
-              <span>ترجمة</span>
-            </button>
           </div>
-        </div>
 
         <!-- Colors, Brush Size & Highlighter Opacity -->
         <div class="space-y-2 border-t border-slate-100 dark:border-slate-800 pt-2.5">
@@ -2500,6 +2510,7 @@ body:has(#studio-fs-topbar:not(.hidden):not(.opacity-0)) #studio-fs-menu-btn { o
           <input type="file" id="studio-img-upload-input" accept="image/*" class="hidden" />
 
           <div id="studio-tools-images-list" class="space-y-1.5"></div>
+        </div>
         </div>
       </div>
 
@@ -2704,8 +2715,8 @@ body:has(#studio-fs-topbar:not(.hidden):not(.opacity-0)) #studio-fs-menu-btn { o
   </div>
 
   <!-- Floating In-App Translation Popup Card -->
-  <div id="translate-floating-card" class="hidden fixed bottom-4 left-1/2 -translate-x-1/2 z-[65] w-[94vw] max-w-md bg-white dark:bg-slate-900 rounded-2xl border border-emerald-300 dark:border-emerald-700 shadow-2xl p-4 space-y-2.5 animate-fade">
-    <div class="flex items-center justify-between gap-2">
+  <div id="translate-floating-card" class="hidden fixed bottom-4 left-1/2 -translate-x-1/2 z-[65] w-[94vw] max-w-md bg-white dark:bg-slate-900 text-slate-800 dark:text-slate-100 rounded-2xl border border-emerald-300 dark:border-emerald-700 shadow-2xl p-4 space-y-2.5 animate-fade">
+    <div id="tr-fc-drag-handle" class="flex items-center justify-between gap-2 cursor-move select-none" style="touch-action:none;" title="اسحب لتحريك النافذة">
       <div class="flex items-center gap-1.5 text-xs font-extrabold text-emerald-700 dark:text-emerald-400">
         <i data-lucide="languages" class="w-4 h-4"></i>
         <span>ترجمة فورية داخل المحاضرة</span>
@@ -3315,7 +3326,7 @@ body:has(#studio-fs-topbar:not(.hidden):not(.opacity-0)) #studio-fs-menu-btn { o
             <div class="space-y-1">
               <div class="text-sm font-extrabold text-slate-900 dark:text-white">إصدار المنصة وإشعار التحديث الفوري</div>
               <p class="text-[11px] text-slate-500 dark:text-slate-400 leading-5">
-                بعد رفع <span dir="ltr" class="font-mono">index.html</span> جديد، زِد رقم الإصدار هنا حتى يظهر لكل الطلاب شريط <b>«يوجد تحديث جديد — تحديث الآن»</b> ويمسح الكاش تلقائياً. (الإصدار الحالي بالملف: <b class="en-text">86</b>)
+                بعد رفع <span dir="ltr" class="font-mono">index.html</span> جديد، زِد رقم الإصدار هنا حتى يظهر لكل الطلاب شريط <b>«يوجد تحديث جديد — تحديث الآن»</b> ويمسح الكاش تلقائياً. (الإصدار الحالي بالملف: <b class="en-text">89</b>)
               </p>
             </div>
             <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
@@ -8873,12 +8884,23 @@ function bindLectureCardButtons(container) {
       'select-translate': 'ترجمة'
     };
 
+    function setToolsMoreExpanded(expanded) {
+      const moreSec = document.getElementById('studio-tools-more-section');
+      const lbl = document.getElementById('studio-tools-more-label');
+      const btn = document.getElementById('studio-tools-more-btn');
+      if (moreSec) moreSec.classList.toggle('hidden', !expanded);
+      if (lbl) lbl.textContent = expanded ? 'أقل' : 'المزيد';
+      if (btn) btn.classList.toggle('border-brand-500', expanded);
+      if (expanded && window.lucide) lucide.createIcons();
+    }
+
     function toggleToolsPopover(forceOpen) {
       const pop = document.getElementById('studio-tools-popover');
       if (!pop) return;
       const isHidden = pop.classList.contains('hidden');
       const shouldOpen = typeof forceOpen === 'boolean' ? forceOpen : isHidden;
       pop.classList.toggle('hidden', !shouldOpen);
+      if (shouldOpen) setToolsMoreExpanded(false);
       if (typeof isStudioFocusFs !== 'undefined' && isStudioFocusFs) {
         const launcher = document.getElementById('studio-tools-launcher');
         if (launcher) launcher.classList.toggle('hidden', !shouldOpen);
@@ -8889,6 +8911,10 @@ function bindLectureCardButtons(container) {
 
     document.getElementById('studio-tools-fab').addEventListener('click', () => toggleToolsPopover());
     document.getElementById('studio-tools-close-btn').addEventListener('click', () => toggleToolsPopover(false));
+    document.getElementById('studio-tools-more-btn')?.addEventListener('click', () => {
+      const moreSec = document.getElementById('studio-tools-more-section');
+      setToolsMoreExpanded(moreSec ? moreSec.classList.contains('hidden') : false);
+    });
 
     // Tools & Swatches
     function setTool(tool, silent = false) {
@@ -9345,16 +9371,31 @@ function bindLectureCardButtons(container) {
         // Sort top-to-bottom, then left-to-right
         rawItems.sort((a, b) => (a.yBottom - b.yBottom) || (a.x - b.x));
 
-        // Merge fragments sharing the same visual line into single continuous lines
+        // Merge fragments sharing the same visual line accurately (strict baseline tolerance + column gap guard)
         const lines = [];
         rawItems.forEach(it => {
-          const tol = Math.max(6, it.fontHeight * 0.65);
-          let line = lines.find(l => Math.abs(l.yBottom - it.yBottom) <= tol);
+          let line = null;
+          let bestDiff = Infinity;
+          for (const l of lines) {
+            const refH = Math.min(it.fontHeight, l.fontHeight);
+            const tol = Math.max(2, refH * 0.28);
+            const diff = Math.abs(l.baseY - it.yBottom);
+            if (diff <= tol && diff < bestDiff) {
+              const gapLeft = l.minX - (it.x + it.w);
+              const gapRight = it.x - l.maxX;
+              const gap = Math.max(gapLeft, gapRight, 0);
+              if (gap <= Math.max(it.fontHeight, l.fontHeight) * 5.0) {
+                bestDiff = diff;
+                line = l;
+              }
+            }
+          }
           if (!line) {
-            line = { items: [], yTop: it.yTop, yBottom: it.yBottom, minX: it.x, maxX: it.x + it.w, fontHeight: it.fontHeight };
+            line = { items: [], baseY: it.yBottom, yTop: it.yTop, yBottom: it.yBottom, minX: it.x, maxX: it.x + it.w, fontHeight: it.fontHeight };
             lines.push(line);
           }
           line.items.push(it);
+          line.baseY = (line.baseY * (line.items.length - 1) + it.yBottom) / line.items.length;
           line.yTop = Math.min(line.yTop, it.yTop);
           line.yBottom = Math.max(line.yBottom, it.yBottom);
           line.minX = Math.min(line.minX, it.x);
@@ -9385,9 +9426,9 @@ function bindLectureCardButtons(container) {
           span.textContent = text;
           span.style.left = `${(Math.max(0, line.minX) / vw) * 100}%`;
           span.style.top = `${(Math.max(0, line.yTop) / vh) * 100}%`;
-          span.style.minWidth = `${Math.min(100, ((line.maxX - line.minX) / vw) * 100)}%`;
-          span.style.height = `${Math.max(3, ((line.yBottom - line.yTop + 4) / vh) * 100)}%`;
-          span.style.fontSize = `${Math.max(9, line.fontHeight)}px`;
+          span.style.width = `${Math.min(100, Math.max(1, ((line.maxX - line.minX) / vw) * 100))}%`;
+          span.style.height = `${Math.max(0.8, ((line.yBottom - line.yTop) / vh) * 100)}%`;
+          span.style.fontSize = `${Math.max(8, line.fontHeight)}px`;
           span.style.fontFamily = 'sans-serif';
 
           // Single tap toggles this line for easy multi-line selection on mobile!
@@ -9730,10 +9771,14 @@ function bindLectureCardButtons(container) {
       const qr = document.getElementById('studio-quick-redo-btn');
       const pu = document.getElementById('studio-undo-btn');
       const pr = document.getElementById('studio-redo-btn');
+      const qpu = document.getElementById('studio-pop-undo-btn');
+      const qpr = document.getElementById('studio-pop-redo-btn');
       if (qu) qu.disabled = !canUndo;
       if (pu) pu.disabled = !canUndo;
+      if (qpu) qpu.disabled = !canUndo;
       if (qr) qr.disabled = !canRedo;
       if (pr) pr.disabled = !canRedo;
+      if (qpr) qpr.disabled = !canRedo;
     }
 
     function doUndo() {
@@ -9760,6 +9805,8 @@ function bindLectureCardButtons(container) {
     document.getElementById('studio-redo-btn').addEventListener('click', doRedo);
     document.getElementById('studio-quick-undo-btn').addEventListener('click', doUndo);
     document.getElementById('studio-quick-redo-btn').addEventListener('click', doRedo);
+    document.getElementById('studio-pop-undo-btn')?.addEventListener('click', doUndo);
+    document.getElementById('studio-pop-redo-btn')?.addEventListener('click', doRedo);
     document.getElementById('studio-clear-btn').addEventListener('click', () => {
       openConfirm('مسح تدوينات الصفحة', 'هل تريد مسح جميع الرسومات والملاحظات اللاصقة في هذه الصفحة فقط؟', () => {
         if (pendingSave) { clearTimeout(pendingSave.timer); pendingSave = null; }
@@ -17748,7 +17795,7 @@ show(list);
     box.id = 'fb-account-box';
     box.className = 'space-y-2 my-3';
     box.innerHTML = `${staff ? `<button id="fb-members" class="${primary}">طلبات التسجيل والأعضاء</button>` : ''}
-      <button id="fb-logout" class="w-full py-2.5 rounded-xl bg-rose-600 text-white text-sm font-extrabold">تسجيل الخروج من الحساب</button><p id="fb-app-version-label" class="text-center text-[11px] text-slate-500">الإصدار ${window.__APP_VERSION || 86}</p>`;
+      <button id="fb-logout" class="w-full py-2.5 rounded-xl bg-rose-600 text-white text-sm font-extrabold">تسجيل الخروج من الحساب</button><p id="fb-app-version-label" class="text-center text-[11px] text-slate-500">الإصدار ${window.__APP_VERSION || 89}</p>`;
     // الممثل يرى لوحة التحكم بدل صفحة الحساب
     $(staff ? 'view-admin' : 'view-account')?.prepend(box);
     if (window.__isOwner) {
@@ -21793,18 +21840,20 @@ if (reps) html += `<p>المسؤول عن الموافقة: <b>${h(reps.map(r =>
     modal.className = 'fixed inset-0 z-[190] bg-black/50 backdrop-blur-sm flex items-center justify-center p-4';
     const isRep = s.status === 'approved' && s.role === 'rep';
     const curPrefs = getPushPrefs();
-    const prefDefs = [
-      { key: 'announcements', label: 'التبليغات والإعلانات' },
-      { key: 'lectures', label: 'المحاضرات الجديدة' },
-      { key: 'exams', label: 'مواعيد الامتحانات' },
-      { key: 'polls', label: 'التصويتات' },
-      { key: 'schedules', label: 'الجداول (الأسبوعي والامتحانات)' },
-      { key: 'resources', label: 'الملخصات والمصادر والكتب' },
-      ...(isRep ? [
-        { key: 'meeting', label: 'رسائل Meeting · اجتماع (للممثلين)' },
-        { key: 'staff', label: 'طلبات الانضمام ونقل الشعب' }
-      ] : [])
-    ];
+    const prefDefs = isAdmin
+      ? [{ key: 'staff', label: 'طلبات انضمام الممثلين الجدد' }]
+      : [
+          { key: 'announcements', label: 'التبليغات والإعلانات' },
+          { key: 'lectures', label: 'المحاضرات الجديدة' },
+          { key: 'exams', label: 'مواعيد الامتحانات' },
+          { key: 'polls', label: 'التصويتات' },
+          { key: 'schedules', label: 'الجداول (الأسبوعي والامتحانات)' },
+          { key: 'resources', label: 'الملخصات والمصادر والكتب' },
+          ...(isRep ? [
+            { key: 'meeting', label: 'رسائل Meeting · اجتماع (للممثلين)' },
+            { key: 'staff', label: 'طلبات الانضمام ونقل الشعب' }
+          ] : [])
+        ];
     modal.innerHTML = `
       <div class="w-full max-w-md max-h-[90vh] overflow-y-auto rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 shadow-2xl p-5 space-y-4 text-slate-800 dark:text-slate-100" dir="rtl">
         <div class="flex items-center justify-between gap-2">
@@ -21832,11 +21881,12 @@ if (reps) html += `<p>المسؤول عن الموافقة: <b>${h(reps.map(r =>
         <div class="pt-3 border-t border-slate-200 dark:border-slate-700 space-y-2.5">
           <div class="flex items-center justify-between gap-2 flex-wrap">
             <h4 class="text-xs font-extrabold text-slate-800 dark:text-slate-100">تخصيص الإشعارات</h4>
-            <div class="flex items-center gap-1.5">
+            ${isAdmin ? '' : `<div class="flex items-center gap-1.5">
               <button type="button" id="push-prefs-all-on" class="px-2.5 py-1 rounded-lg bg-emerald-50 hover:bg-emerald-100 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-800 text-emerald-700 dark:text-emerald-300 text-[10px] font-extrabold">تشغيل الكل</button>
               <button type="button" id="push-prefs-all-off" class="px-2.5 py-1 rounded-lg bg-rose-50 hover:bg-rose-100 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-800 text-rose-700 dark:text-rose-300 text-[10px] font-extrabold">إطفاء الكل</button>
-            </div>
+            </div>`}
           </div>
+          ${isAdmin ? `<p class="text-[11px] text-slate-500 dark:text-slate-400">حساب المدير يستلم فقط طلبات انضمام الممثلين الجدد.</p>` : ''}
           <div class="space-y-1.5">
             ${prefDefs.map(p => `
               <label class="flex items-center justify-between gap-2 px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700 text-xs font-bold cursor-pointer">
@@ -22061,7 +22111,7 @@ if (reps) html += `<p>المسؤول عن الموافقة: <b>${h(reps.map(r =>
 <script>
 /* ===== In-App Forced Update Checker (Firestore config/app_version) ===== */
 (function () {
-  const LOCAL_APP_VERSION = 86;
+  const LOCAL_APP_VERSION = 89;
   window.__APP_VERSION = LOCAL_APP_VERSION;
   const docRef = () => window.firebase?.firestore?.().collection('config').doc('app_version');
 
@@ -22272,19 +22322,19 @@ if (reps) html += `<p>المسؤول عن الموافقة: <b>${h(reps.map(r =>
       document.getElementById('urgent-full-ok')?.addEventListener('click', closeFull);
       m?.addEventListener('click', e => { if (e.target === m) closeFull(); });
 
-      // Make #tr-item-editor draggable by its top header bar (touch + mouse)
-      const ed = document.getElementById('tr-item-editor');
-      const handle = document.getElementById('tr-ed-drag-handle');
-      if (ed && handle) {
+      // Reusable drag helper for floating translation popups (touch + mouse)
+      const makeFloatingDraggable = (el, handle) => {
+        if (!el || !handle) return;
         let dragging = false, startX = 0, startY = 0, origLeft = 0, origTop = 0;
         handle.addEventListener('pointerdown', e => {
-          if (e.target.closest('button')) return;
+          if (e.target.closest('button, input, textarea, select, a')) return;
           dragging = true;
-          const rect = ed.getBoundingClientRect();
-          ed.style.left = rect.left + 'px';
-          ed.style.top = rect.top + 'px';
-          ed.style.bottom = 'auto';
-          ed.style.transform = 'none';
+          const rect = el.getBoundingClientRect();
+          el.style.left = rect.left + 'px';
+          el.style.top = rect.top + 'px';
+          el.style.right = 'auto';
+          el.style.bottom = 'auto';
+          el.style.transform = 'none';
           origLeft = rect.left;
           origTop = rect.top;
           startX = e.clientX;
@@ -22293,12 +22343,12 @@ if (reps) html += `<p>المسؤول عن الموافقة: <b>${h(reps.map(r =>
         });
         handle.addEventListener('pointermove', e => {
           if (!dragging) return;
-          const w = ed.offsetWidth || 300;
-          const h = ed.offsetHeight || 180;
+          const w = el.offsetWidth || 280;
+          const h = el.offsetHeight || 140;
           const nx = Math.max(6, Math.min(window.innerWidth - w - 6, origLeft + (e.clientX - startX)));
           const ny = Math.max(6, Math.min(window.innerHeight - h - 6, origTop + (e.clientY - startY)));
-          ed.style.left = nx + 'px';
-          ed.style.top = ny + 'px';
+          el.style.left = nx + 'px';
+          el.style.top = ny + 'px';
         });
         const stopDrag = e => {
           if (!dragging) return;
@@ -22307,7 +22357,10 @@ if (reps) html += `<p>المسؤول عن الموافقة: <b>${h(reps.map(r =>
         };
         handle.addEventListener('pointerup', stopDrag);
         handle.addEventListener('pointercancel', stopDrag);
-      }
+      };
+      makeFloatingDraggable(document.getElementById('tr-item-editor'), document.getElementById('tr-ed-drag-handle'));
+      makeFloatingDraggable(document.getElementById('tr-mini-bubble'), document.getElementById('tr-mini-drag-handle'));
+      makeFloatingDraggable(document.getElementById('translate-floating-card'), document.getElementById('tr-fc-drag-handle'));
     })();
   </script>
 </body>
