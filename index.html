@@ -864,25 +864,17 @@ body:has(#studio-fs-topbar:not(.hidden):not(.opacity-0)) #studio-fs-menu-btn { o
             <div id="past-progress-bar" class="h-full rounded-full bg-teal-500 transition-all duration-300" style="width:0%"></div>
           </div>
         </div>
-        <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-4 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3">
+        <div id="past-filters-bar" class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-4 grid grid-cols-1 sm:grid-cols-3 gap-3">
           <select id="past-filter-subject" class="px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs font-bold">
             <option value="all">كل المواد</option>
           </select>
           <select id="past-filter-year" class="px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs font-bold">
             <option value="all">كل السنوات</option>
           </select>
-          <select id="past-filter-attempt" class="px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs font-bold">
-            <option value="all">كل الأدوار والفترات</option>
-          </select>
           <select id="past-filter-type" class="px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs font-bold">
             <option value="all">نظري وعملي</option>
             <option value="نظري">نظري</option>
             <option value="عملي">عملي</option>
-          </select>
-          <select id="past-filter-reviewed" class="px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs font-bold">
-            <option value="all">كل الحالات</option>
-            <option value="reviewed">تمت مراجعتها ✓</option>
-            <option value="unreviewed">غير مراجَعة</option>
           </select>
         </div>
         <div id="past-exams-list" class="space-y-3"></div>
@@ -3322,7 +3314,7 @@ body:has(#studio-fs-topbar:not(.hidden):not(.opacity-0)) #studio-fs-menu-btn { o
             <div class="space-y-1">
               <div class="text-sm font-extrabold text-slate-900 dark:text-white">إصدار المنصة وإشعار التحديث الفوري</div>
               <p class="text-[11px] text-slate-500 dark:text-slate-400 leading-5">
-                بعد رفع <span dir="ltr" class="font-mono">index.html</span> جديد، زِد رقم الإصدار هنا حتى يظهر لكل الطلاب شريط <b>«يوجد تحديث جديد — تحديث الآن»</b> ويمسح الكاش تلقائياً. (الإصدار الحالي بالملف: <b class="en-text">80</b>)
+                بعد رفع <span dir="ltr" class="font-mono">index.html</span> جديد، زِد رقم الإصدار هنا حتى يظهر لكل الطلاب شريط <b>«يوجد تحديث جديد — تحديث الآن»</b> ويمسح الكاش تلقائياً. (الإصدار الحالي بالملف: <b class="en-text">85</b>)
               </p>
             </div>
             <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
@@ -6555,7 +6547,7 @@ function bindLectureCardButtons(container) {
           : diff === 1
           ? `<span class="px-2 py-0.5 rounded-full bg-amber-500 text-white">غداً</span>`
           : diff !== null && diff > 1
-          ? `<span class="px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 dark:bg-emerald-900/50 dark:text-emerald-300">باقي ${diff} ${diff === 2 ? 'يومين' : diff <= 10 ? 'أيام' : 'يوماً'}</span>`
+          ? `<span class="px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 dark:bg-emerald-900/50 dark:text-emerald-300">${diff === 2 ? 'باقي يومين' : `باقي ${diff} ${diff <= 10 ? 'أيام' : 'يوماً'}`}</span>`
           : '';
         const menuHtml = isAdminUnlocked ? `
           <div class="relative shrink-0">
@@ -14455,9 +14447,9 @@ ${body}`;
       const items = [...autoFinished, ...manualItems];
       const reviewed = getReviewedPast();
       updatePastProgress(items, reviewed);
+      document.getElementById('past-filters-bar')?.classList.toggle('hidden', items.length === 0);
       const subSel = document.getElementById('past-filter-subject');
       const yearSel = document.getElementById('past-filter-year');
-      const attSel = document.getElementById('past-filter-attempt');
       if (subSel) {
         const cur = subSel.value || 'all';
         const subs = [...new Set(items.map(x => x.subject).filter(Boolean))];
@@ -14470,23 +14462,13 @@ ${body}`;
         yearSel.innerHTML = `<option value="all">كل السنوات</option>` + years.map(y => `<option value="${y}">${y}</option>`).join('');
         if (years.includes(cur)) yearSel.value = cur;
       }
-      if (attSel) {
-        const cur = attSel.value || 'all';
-        const attempts = [...new Set(items.map(x => (x.attempt || '').trim()).filter(Boolean))];
-        attSel.innerHTML = `<option value="all">كل الأدوار والفترات</option>` + attempts.map(a => `<option value="${escH(a)}">${escH(a)}</option>`).join('');
-        if (attempts.includes(cur)) attSel.value = cur;
-      }
       const fSub = subSel?.value || 'all';
       const fYear = yearSel?.value || 'all';
-      const fAtt = attSel?.value || 'all';
       const fType = document.getElementById('past-filter-type')?.value || 'all';
-      const fRev = document.getElementById('past-filter-reviewed')?.value || 'all';
       const filtered = items.filter(x =>
         (fSub === 'all' || x.subject === fSub) &&
         (fYear === 'all' || String(x.year) === String(fYear)) &&
-        (fAtt === 'all' || x.attempt === fAtt) &&
-        (fType === 'all' || (x.type || 'نظري') === fType) &&
-        (fRev === 'all' || (fRev === 'reviewed' ? reviewed.has(x.id) : !reviewed.has(x.id)))
+        (fType === 'all' || (x.type || 'نظري') === fType)
       );
 
       const listEl = document.getElementById('past-exams-list');
@@ -14872,7 +14854,7 @@ ${body}`;
     document.getElementById('study-add-quiz-btn')?.addEventListener('click', openAdminAddQuizForm);
     document.getElementById('study-add-past-btn')?.addEventListener('click', openAdminAddPastForm);
     document.getElementById('adm-past-cancel')?.addEventListener('click', resetPastForm);
-    ['past-filter-subject', 'past-filter-year', 'past-filter-attempt', 'past-filter-type', 'past-filter-reviewed'].forEach(id => {
+    ['past-filter-subject', 'past-filter-year', 'past-filter-type'].forEach(id => {
       document.getElementById(id)?.addEventListener('change', renderPastExams);
     });
 
@@ -17952,7 +17934,7 @@ show(list);
     box.id = 'fb-account-box';
     box.className = 'space-y-2 my-3';
     box.innerHTML = `${staff ? `<button id="fb-members" class="${primary}">طلبات التسجيل والأعضاء</button>` : ''}
-      <button id="fb-logout" class="w-full py-2.5 rounded-xl bg-rose-600 text-white text-sm font-extrabold">تسجيل الخروج من الحساب</button><p id="fb-app-version-label" class="text-center text-[11px] text-slate-500">الإصدار ${window.__APP_VERSION || 80}</p>`;
+      <button id="fb-logout" class="w-full py-2.5 rounded-xl bg-rose-600 text-white text-sm font-extrabold">تسجيل الخروج من الحساب</button><p id="fb-app-version-label" class="text-center text-[11px] text-slate-500">الإصدار ${window.__APP_VERSION || 85}</p>`;
     // الممثل يرى لوحة التحكم بدل صفحة الحساب
     $(staff ? 'view-admin' : 'view-account')?.prepend(box);
     if (window.__isOwner) {
@@ -19784,8 +19766,33 @@ function enterUniversityAsAdmin(uniId, uniName, collegeId, collegeName, stage, s
     const cKey = myCollegeKey();
     if (!cKey) return;
     const colRef = db.collection('colleges').doc(cKey).collection('meeting_chat');
+    const MEETING_TTL_MS = 30 * 24 * 60 * 60 * 1000;
+    const _meetingPrunedIds = new Set();
+    const pruneExpiredMeetingMsgs = () => {
+      const cutoff = Date.now() - MEETING_TTL_MS;
+      colRef.where('createdAt', '<', cutoff).limit(50).get().then(expSnap => {
+        expSnap.forEach(doc => {
+          const data = doc.data() || {};
+          if (data.pinned || _meetingPrunedIds.has(doc.id)) return;
+          _meetingPrunedIds.add(doc.id);
+          doc.ref.delete().catch(() => {});
+        });
+      }).catch(() => {});
+    };
+    pruneExpiredMeetingMsgs();
     meetingUnsub = colRef.orderBy('createdAt', 'desc').limit(40).onSnapshot(snap => {
-      meetingMsgs = snap.docs.map(d => ({ id: d.id, ...d.data() })).reverse();
+      const cutoff = Date.now() - MEETING_TTL_MS;
+      meetingMsgs = snap.docs
+        .map(d => ({ id: d.id, ...d.data() }))
+        .filter(m => {
+          const expired = Number(m.createdAt || 0) > 0 && Number(m.createdAt) < cutoff && !m.pinned;
+          if (expired && !_meetingPrunedIds.has(m.id)) {
+            _meetingPrunedIds.add(m.id);
+            colRef.doc(m.id).delete().catch(() => {});
+          }
+          return !expired;
+        })
+        .reverse();
       const modalOpen = !$('meeting-chat-modal')?.classList.contains('hidden');
       const badge = $('meeting-unread-badge');
       if (modalOpen) {
@@ -20352,6 +20359,12 @@ return (i && g(reps[i - 1]) === g(r) ? '' : `<div class="pt-2 text-[11px] font-b
         });
         if (inp) inp.value = '';
         try { localStorage.setItem(meetingSeenKey(), String(Date.now())); } catch (_) {}
+        const senderLbl = (profile.role === 'admin' || !!window.__isOwner) ? 'الإدارة' : (profile.name || 'ممثل');
+        window.__autoPushMeeting?.({
+          title: `Meeting · ${senderLbl}`,
+          body: text.slice(0, 140),
+          targetStage: meetingStageFilter || ''
+        });
       }
     } catch (e) {
       showToast(errorText(e), 'error');
@@ -21771,7 +21784,7 @@ if (reps) html += `<p>المسؤول عن الموافقة: <b>${h(reps.map(r =>
         'Content-Type': 'application/json',
         Authorization: `Bearer ${token}`
       },
-      body: JSON.stringify({ subscription: sub.toJSON() })
+      body: JSON.stringify({ subscription: sub.toJSON(), prefs: getPushPrefs() })
     });
     const saveData = await saveRes.json().catch(() => ({}));
     if (!saveRes.ok) {
@@ -21798,7 +21811,54 @@ if (reps) html += `<p>المسؤول عن الموافقة: <b>${h(reps.map(r =>
     await updateBellDot();
   }
 
-  async function sendWebPush({ title, body, url = './', section = '', targetUid = '', targetRole = '', allUsers = false }) {
+  const PUSH_PREFS_KEY = 'ph_push_prefs_v1';
+  const DEFAULT_PUSH_PREFS = {
+    announcements: true,
+    lectures: true,
+    exams: true,
+    polls: true,
+    schedules: true,
+    resources: true,
+    meeting: true,
+    staff: true
+  };
+  function getPushPrefs() {
+    try {
+      const saved = JSON.parse(localStorage.getItem(PUSH_PREFS_KEY) || '{}');
+      return { ...DEFAULT_PUSH_PREFS, ...(saved && typeof saved === 'object' ? saved : {}) };
+    } catch (_) {
+      return { ...DEFAULT_PUSH_PREFS };
+    }
+  }
+  function savePushPrefs(prefs) {
+    const clean = { ...DEFAULT_PUSH_PREFS, ...(prefs || {}) };
+    try { localStorage.setItem(PUSH_PREFS_KEY, JSON.stringify(clean)); } catch (_) {}
+    return clean;
+  }
+  function inferPushCategory(title = '') {
+    const t = String(title || '');
+    if (/meeting|ميتنك|اجتماع/i.test(t)) return 'meeting';
+    if (/طلب انضمام|نقل شعبة/.test(t)) return 'staff';
+    if (/تبليغ|عاجل/.test(t)) return 'announcements';
+    if (/محاضرة/.test(t)) return 'lectures';
+    if (/امتحان|اختبار|كويز/.test(t)) return 'exams';
+    if (/تصويت|استطلاع/.test(t)) return 'polls';
+    if (/جدول/.test(t)) return 'schedules';
+    if (/ملخص|مصدر|كتاب/.test(t)) return 'resources';
+    return '';
+  }
+  async function syncPushPrefsToWorker(prefs) {
+    const token = await getIdToken();
+    if (!token) return;
+    const workerUrl = await loadWorkerUrl(true);
+    if (!workerUrl) return;
+    await fetch(`${workerUrl}/push/update-prefs`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+      body: JSON.stringify({ prefs })
+    });
+  }
+  async function sendWebPush({ title, body, url = './', section = '', targetUid = '', targetRole = '', allUsers = false, category = '' }) {
     const token = await getIdToken();
     if (!token) throw new Error('سجّل دخول أولاً');
     const workerUrl = await loadWorkerUrl(true);
@@ -21818,6 +21878,7 @@ if (reps) html += `<p>المسؤول عن الموافقة: <b>${h(reps.map(r =>
         targetUid,
         targetRole,
         allUsers,
+        category: category || inferPushCategory(title),
         uniId: allUsers ? '' : s.uniId,
         collegeId: allUsers ? '' : s.collegeId,
         stage: allUsers ? '' : s.stage
@@ -21843,11 +21904,24 @@ if (reps) html += `<p>المسؤول عن الموافقة: <b>${h(reps.map(r =>
   }
 
   // دوال تلقائية صامتة (لا تعطل أي عملية حفظ، ولا ترسل أبداً لجميع الجامعات)
-  window.__autoPushBatch = ({ title, body, section = '' }) => {
+  window.__autoPushBatch = ({ title, body, section = '', category = '' }) => {
     const s = getScope();
     if (!s.uniId || !s.collegeId || !s.stage) return;
     if (s.status !== 'approved' || (s.role !== 'admin' && s.role !== 'rep')) return;
-    sendWebPush({ title, body, section: section || '', allUsers: false }).catch(() => {});
+    sendWebPush({ title, body, section: section || '', allUsers: false, category: category || inferPushCategory(title) }).catch(() => {});
+  };
+  window.__autoPushMeeting = async ({ title, body, targetStage = '' }) => {
+    try {
+      const token = await getIdToken();
+      if (!token) return;
+      const workerUrl = await loadWorkerUrl(true);
+      if (!workerUrl) return;
+      await fetch(`${workerUrl}/push/notify-meeting`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+        body: JSON.stringify({ title, body, targetStage })
+      });
+    } catch (_) {}
   };
   window.__autoPushStudent = (targetUid, { title, body }) => {
     if (!targetUid) return;
@@ -21903,8 +21977,22 @@ if (reps) html += `<p>المسؤول عن الموافقة: <b>${h(reps.map(r =>
     const modal = document.createElement('div');
     modal.id = 'push-notify-modal';
     modal.className = 'fixed inset-0 z-[190] bg-black/50 backdrop-blur-sm flex items-center justify-center p-4';
+    const isRep = s.status === 'approved' && s.role === 'rep';
+    const curPrefs = getPushPrefs();
+    const prefDefs = [
+      { key: 'announcements', label: 'التبليغات والإعلانات' },
+      { key: 'lectures', label: 'المحاضرات الجديدة' },
+      { key: 'exams', label: 'مواعيد الامتحانات' },
+      { key: 'polls', label: 'التصويتات' },
+      { key: 'schedules', label: 'الجداول (الأسبوعي والامتحانات)' },
+      { key: 'resources', label: 'الملخصات والمصادر والكتب' },
+      ...(isRep ? [
+        { key: 'meeting', label: 'رسائل Meeting · اجتماع (للممثلين)' },
+        { key: 'staff', label: 'طلبات الانضمام ونقل الشعب' }
+      ] : [])
+    ];
     modal.innerHTML = `
-      <div class="w-full max-w-md rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 shadow-2xl p-5 space-y-4 text-slate-800 dark:text-slate-100" dir="rtl">
+      <div class="w-full max-w-md max-h-[90vh] overflow-y-auto rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 shadow-2xl p-5 space-y-4 text-slate-800 dark:text-slate-100" dir="rtl">
         <div class="flex items-center justify-between gap-2">
           <h3 class="text-base font-extrabold">إشعارات المنصة</h3>
           <button type="button" id="push-modal-close" class="w-8 h-8 rounded-xl bg-slate-100 dark:bg-slate-800 font-bold text-slate-600 dark:text-slate-300">✕</button>
@@ -21926,6 +22014,24 @@ if (reps) html += `<p>المسؤول عن الموافقة: <b>${h(reps.map(r =>
         <p class="text-[11px] text-slate-500 dark:text-slate-400 leading-5">
           توصلك الإشعارات حتى لو الموقع مغلق. على آيفون (iOS 16.4+) لازم تضيف الموقع للشاشة الرئيسية أولاً.
         </p>
+
+        <div class="pt-3 border-t border-slate-200 dark:border-slate-700 space-y-2.5">
+          <div class="flex items-center justify-between gap-2 flex-wrap">
+            <h4 class="text-xs font-extrabold text-slate-800 dark:text-slate-100">تخصيص الإشعارات</h4>
+            <div class="flex items-center gap-1.5">
+              <button type="button" id="push-prefs-all-on" class="px-2.5 py-1 rounded-lg bg-emerald-50 hover:bg-emerald-100 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-800 text-emerald-700 dark:text-emerald-300 text-[10px] font-extrabold">تشغيل الكل</button>
+              <button type="button" id="push-prefs-all-off" class="px-2.5 py-1 rounded-lg bg-rose-50 hover:bg-rose-100 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-800 text-rose-700 dark:text-rose-300 text-[10px] font-extrabold">إطفاء الكل</button>
+            </div>
+          </div>
+          <div class="space-y-1.5">
+            ${prefDefs.map(p => `
+              <label class="flex items-center justify-between gap-2 px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700 text-xs font-bold cursor-pointer">
+                <span>${p.label}</span>
+                <input type="checkbox" data-push-pref="${p.key}" ${curPrefs[p.key] !== false ? 'checked' : ''} class="w-4 h-4 accent-emerald-600 cursor-pointer" />
+              </label>`).join('')}
+          </div>
+          <p id="push-prefs-status" class="hidden text-[10px] font-bold text-emerald-600 dark:text-emerald-400 text-center"></p>
+        </div>
 
         ${isStaff ? `
         <div class="pt-3 border-t border-slate-200 dark:border-slate-700 space-y-2.5">
@@ -21972,6 +22078,36 @@ if (reps) html += `<p>المسؤول عن الموافقة: <b>${h(reps.map(r =>
       }
     };
 
+    const prefsStatus = modal.querySelector('#push-prefs-status');
+    const persistPrefs = async (next) => {
+      const saved = savePushPrefs(next);
+      modal.querySelectorAll('[data-push-pref]').forEach(ch => { ch.checked = saved[ch.dataset.pushPref] !== false; });
+      if (prefsStatus) { prefsStatus.textContent = 'جاري حفظ التفضيلات...'; prefsStatus.classList.remove('hidden'); }
+      try {
+        await syncPushPrefsToWorker(saved);
+        if (prefsStatus) prefsStatus.textContent = 'تم حفظ تفضيلات الإشعارات ✓';
+      } catch (_) {
+        if (prefsStatus) prefsStatus.textContent = 'تم الحفظ على جهازك (سيتزامن عند الاتصال).';
+      }
+      setTimeout(() => prefsStatus?.classList.add('hidden'), 2200);
+    };
+    modal.querySelectorAll('[data-push-pref]').forEach(ch => {
+      ch.addEventListener('change', () => {
+        const next = getPushPrefs();
+        next[ch.dataset.pushPref] = !!ch.checked;
+        persistPrefs(next);
+      });
+    });
+    modal.querySelector('#push-prefs-all-on')?.addEventListener('click', () => {
+      const next = getPushPrefs();
+      prefDefs.forEach(p => { next[p.key] = true; });
+      persistPrefs(next);
+    });
+    modal.querySelector('#push-prefs-all-off')?.addEventListener('click', () => {
+      const next = getPushPrefs();
+      prefDefs.forEach(p => { next[p.key] = false; });
+      persistPrefs(next);
+    });
     modal.querySelector('#push-modal-close').onclick = () => modal.remove();
     modal.onclick = e => { if (e.target === modal) modal.remove(); };
 
@@ -22012,7 +22148,7 @@ if (reps) html += `<p>المسؤول عن الموافقة: <b>${h(reps.map(r =>
         sendBtn.textContent = 'جاري الإرسال...';
         try {
           const r = await sendWebPush({ title, body, allUsers });
-          alert(`تم الإرسال: ${r.sent} ناجح، ${r.failed} فشل، ${r.removed} اشتراك منتهي حُذف.`);
+          alert(`تم الإرسال: ${r.sent} ناجح، ${r.failed} فشل، ${r.removed} اشتراك منتهي حُذف.${Array.isArray(r.failedReasons) && r.failedReasons.length ? '\nأسباب الفشل: ' + r.failedReasons.join(' | ') : ''}`);
           modal.querySelector('#push-send-title').value = '';
           modal.querySelector('#push-send-body').value = '';
         } catch (err) {
@@ -22111,7 +22247,7 @@ if (reps) html += `<p>المسؤول عن الموافقة: <b>${h(reps.map(r =>
 <script>
 /* ===== In-App Forced Update Checker (Firestore config/app_version) ===== */
 (function () {
-  const LOCAL_APP_VERSION = 80;
+  const LOCAL_APP_VERSION = 85;
   window.__APP_VERSION = LOCAL_APP_VERSION;
   const docRef = () => window.firebase?.firestore?.().collection('config').doc('app_version');
 
