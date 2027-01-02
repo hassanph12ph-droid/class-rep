@@ -3338,7 +3338,7 @@ body:has(#studio-fs-topbar:not(.hidden):not(.opacity-0)) #studio-fs-menu-btn { o
             <div class="space-y-1">
               <div class="text-sm font-extrabold text-slate-900 dark:text-white">إصدار المنصة وإشعار التحديث الفوري</div>
               <p class="text-[11px] text-slate-500 dark:text-slate-400 leading-5">
-                بعد رفع <span dir="ltr" class="font-mono">index.html</span> جديد، زِد رقم الإصدار هنا حتى يظهر لكل الطلاب شريط <b>«يوجد تحديث جديد — تحديث الآن»</b> ويمسح الكاش تلقائياً. (الإصدار الحالي بالملف: <b class="en-text">93</b>)
+                بعد رفع <span dir="ltr" class="font-mono">index.html</span> جديد، زِد رقم الإصدار هنا حتى يظهر لكل الطلاب شريط <b>«يوجد تحديث جديد — تحديث الآن»</b> ويمسح الكاش تلقائياً. (الإصدار الحالي بالملف: <b class="en-text">94</b>)
               </p>
             </div>
             <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
@@ -9753,7 +9753,7 @@ function bindLectureCardButtons(container) {
       startY = pos.y;
       const width = tool === 'highlighter' ? Math.max(14, brushSize * 3.5)
         : tool === 'eraser' ? Math.max(16, brushSize * 3) : brushSize;
-      stroke = { tool, width, rect: drawCanvas.getBoundingClientRect(), last: pos, mid: pos, moved: false };
+      stroke = { tool, width, rect: drawCanvas.getBoundingClientRect(), last: pos, mid: pos, moved: false, minY: pos.y, maxY: pos.y, sumY: pos.y, count: 1 };
       strokeCancelSnapshot = tool === 'eraser' ? drawCtx.getImageData(0, 0, CANVAS_W, CANVAS_H) : null;
       try { drawCanvas.setPointerCapture(e.pointerId); } catch (_) {}
 
@@ -9806,6 +9806,12 @@ function bindLectureCardButtons(container) {
           ctx.quadraticCurveTo(stroke.last.x, stroke.last.y, mid.x, mid.y);
           stroke.last = p;
           stroke.mid = mid;
+          if (stroke.tool === 'highlighter') {
+            if (p.y < stroke.minY) stroke.minY = p.y;
+            if (p.y > stroke.maxY) stroke.maxY = p.y;
+            stroke.sumY += p.y;
+            stroke.count += 1;
+          }
         }
         ctx.stroke();
         if (stroke.tool === 'highlighter') {
@@ -9853,10 +9859,28 @@ function bindLectureCardButtons(container) {
 
       if (FREEHAND.includes(done.tool)) {
         const ctx = done.tool === 'eraser' ? drawCtx : liveCtx;
-        ctx.beginPath();
-        ctx.moveTo(done.mid.x, done.mid.y);
-        ctx.lineTo(done.last.x, done.last.y);
-        ctx.stroke();
+        const absDx = Math.abs(done.last.x - startX);
+        const absDy = Math.abs(done.last.y - startY);
+        const dySpread = (done.maxY ?? startY) - (done.minY ?? startY);
+        const maxTilt = Math.max(28, absDx * 0.14);
+        if (done.tool === 'highlighter' && !done.snapped && absDx >= 35 && dySpread <= maxTilt && absDy <= maxTilt) {
+          const avgY = (done.sumY ?? startY) / Math.max(1, done.count || 1);
+          liveCtx.clearRect(0, 0, CANVAS_W, CANVAS_H);
+          liveCtx.beginPath();
+          liveCtx.strokeStyle = currentColor;
+          liveCtx.lineWidth = done.width;
+          liveCtx.lineCap = 'round';
+          liveCtx.lineJoin = 'round';
+          liveCtx.moveTo(startX, avgY);
+          liveCtx.lineTo(done.last.x, avgY);
+          liveCtx.stroke();
+          done.snapped = true;
+        } else if (!done.snapped) {
+          ctx.beginPath();
+          ctx.moveTo(done.mid.x, done.mid.y);
+          ctx.lineTo(done.last.x, done.last.y);
+          ctx.stroke();
+        }
       }
       drawCtx.globalCompositeOperation = 'source-over';
       if (done.tool !== 'eraser') {
@@ -17907,7 +17931,7 @@ show(list);
     box.id = 'fb-account-box';
     box.className = 'space-y-2 my-3';
     box.innerHTML = `${staff ? `<button id="fb-members" class="${primary}">طلبات التسجيل والأعضاء</button>` : ''}
-      <button id="fb-logout" class="w-full py-2.5 rounded-xl bg-rose-600 text-white text-sm font-extrabold">تسجيل الخروج من الحساب</button><p id="fb-app-version-label" class="text-center text-[11px] text-slate-500">الإصدار ${window.__APP_VERSION || 93}</p>`;
+      <button id="fb-logout" class="w-full py-2.5 rounded-xl bg-rose-600 text-white text-sm font-extrabold">تسجيل الخروج من الحساب</button><p id="fb-app-version-label" class="text-center text-[11px] text-slate-500">الإصدار ${window.__APP_VERSION || 94}</p>`;
     // الممثل يرى لوحة التحكم بدل صفحة الحساب
     $(staff ? 'view-admin' : 'view-account')?.prepend(box);
     if (window.__isOwner) {
@@ -22223,7 +22247,7 @@ if (reps) html += `<p>المسؤول عن الموافقة: <b>${h(reps.map(r =>
 <script>
 /* ===== In-App Forced Update Checker (Firestore config/app_version) ===== */
 (function () {
-  const LOCAL_APP_VERSION = 93;
+  const LOCAL_APP_VERSION = 94;
   window.__APP_VERSION = LOCAL_APP_VERSION;
   const docRef = () => window.firebase?.firestore?.().collection('config').doc('app_version');
 
