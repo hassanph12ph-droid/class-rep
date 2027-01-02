@@ -2355,6 +2355,18 @@ body:has(#studio-fs-topbar:not(.hidden):not(.opacity-0)) #studio-fs-menu-btn { o
           </button>
         </div>
 
+        <!-- Quick Colors Row (auto-shown only when pen/highlighter/shape active) -->
+        <div id="studio-quick-colors" class="hidden shrink-0 flex items-center justify-between gap-2 mt-1.5 pt-1.5 border-t border-slate-100 dark:border-slate-800 px-1">
+          <div class="flex items-center gap-2">
+            <button type="button" data-color="#facc15" class="swatch-btn w-5 h-5 rounded-full bg-yellow-400 border border-slate-300 dark:border-slate-600 transition" title="أصفر"></button>
+            <button type="button" data-color="#0d9488" class="swatch-btn w-5 h-5 rounded-full bg-teal-600 border border-slate-300 dark:border-slate-600 transition" title="فيروزي"></button>
+            <button type="button" data-color="#e11d48" class="swatch-btn w-5 h-5 rounded-full bg-rose-600 ring-2 ring-offset-2 ring-slate-900 dark:ring-white transition" title="أحمر"></button>
+            <button type="button" data-color="#2563eb" class="swatch-btn w-5 h-5 rounded-full bg-blue-600 border border-slate-300 dark:border-slate-600 transition" title="أزرق"></button>
+            <button type="button" data-color="#0f172a" class="swatch-btn w-5 h-5 rounded-full bg-slate-900 border border-slate-300 dark:border-slate-600 transition" title="أسود"></button>
+          </div>
+          <button type="button" id="studio-palm-toggle-btn" class="hidden text-[10px] font-extrabold px-2 py-0.5 rounded-full bg-emerald-100 dark:bg-emerald-900/50 text-emerald-800 dark:text-emerald-300 border border-emerald-300 dark:border-emerald-700" title="تبديل منع لمس راحة اليد للآيباد والقلم">منع اليد ✓</button>
+        </div>
+
         <!-- Expandable Full Tools Section (scrolls internally so quick bar never leaves screen!) -->
         <div id="studio-tools-more-section" class="hidden min-h-0 flex-1 overflow-y-auto overscroll-contain w-[310px] sm:w-[324px] max-w-[92vw] mt-2 pt-2 border-t border-slate-100 dark:border-slate-800 space-y-2.5 pl-0.5">
           <div class="flex items-center justify-between">
@@ -3326,7 +3338,7 @@ body:has(#studio-fs-topbar:not(.hidden):not(.opacity-0)) #studio-fs-menu-btn { o
             <div class="space-y-1">
               <div class="text-sm font-extrabold text-slate-900 dark:text-white">إصدار المنصة وإشعار التحديث الفوري</div>
               <p class="text-[11px] text-slate-500 dark:text-slate-400 leading-5">
-                بعد رفع <span dir="ltr" class="font-mono">index.html</span> جديد، زِد رقم الإصدار هنا حتى يظهر لكل الطلاب شريط <b>«يوجد تحديث جديد — تحديث الآن»</b> ويمسح الكاش تلقائياً. (الإصدار الحالي بالملف: <b class="en-text">91</b>)
+                بعد رفع <span dir="ltr" class="font-mono">index.html</span> جديد، زِد رقم الإصدار هنا حتى يظهر لكل الطلاب شريط <b>«يوجد تحديث جديد — تحديث الآن»</b> ويمسح الكاش تلقائياً. (الإصدار الحالي بالملف: <b class="en-text">92</b>)
               </p>
             </div>
             <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
@@ -8938,6 +8950,10 @@ function bindLectureCardButtons(container) {
       }
       const textLayer = document.getElementById('slide-text-layer');
       const stageEl = document.getElementById('slide-stage');
+      const qcRow = document.getElementById('studio-quick-colors');
+      if (qcRow) {
+        qcRow.classList.toggle('hidden', !['pen', 'highlighter', 'rect', 'arrow'].includes(tool));
+      }
       if (tool === 'select-translate') {
         drawCanvas.style.pointerEvents = 'none';
         if (textLayer) textLayer.style.pointerEvents = 'auto';
@@ -8976,8 +8992,13 @@ function bindLectureCardButtons(container) {
     document.querySelectorAll('.swatch-btn').forEach(btn => {
       btn.addEventListener('click', () => {
         currentColor = btn.dataset.color;
-        document.querySelectorAll('.swatch-btn').forEach(b => b.classList.remove('ring-2', 'ring-offset-2', 'ring-slate-900', 'dark:ring-white'));
-        btn.classList.add('ring-2', 'ring-offset-2', 'ring-slate-900', 'dark:ring-white');
+        document.querySelectorAll('.swatch-btn').forEach(b => {
+          const match = b.dataset.color === currentColor;
+          b.classList.toggle('ring-2', match);
+          b.classList.toggle('ring-offset-2', match);
+          b.classList.toggle('ring-slate-900', match);
+          b.classList.toggle('dark:ring-white', match);
+        });
         const customColorEl = document.getElementById('studio-custom-color');
         if (customColorEl) customColorEl.value = currentColor;
         updateHighlighterPreview();
@@ -9634,6 +9655,59 @@ function bindLectureCardButtons(container) {
     }
 
     let stroke = null;
+    let holdSnapTimer = null;
+    let stylusDetected = false;
+    let palmRejectEnabled = true;
+    const isIpadLike = (() => {
+      const ua = navigator.userAgent || '';
+      return /iPad/i.test(ua) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+    })();
+    if (drawCanvas) drawCanvas.style.mixBlendMode = 'multiply';
+    if (liveCanvas) liveCanvas.style.mixBlendMode = 'multiply';
+
+    function updatePalmToggleUI() {
+      const btn = document.getElementById('studio-palm-toggle-btn');
+      if (!btn) return;
+      btn.classList.toggle('hidden', !(stylusDetected || isIpadLike));
+      btn.textContent = palmRejectEnabled ? 'منع اليد ✓' : 'رسم بالإصبع';
+      btn.classList.toggle('bg-emerald-100', palmRejectEnabled);
+      btn.classList.toggle('dark:bg-emerald-900/50', palmRejectEnabled);
+      btn.classList.toggle('text-emerald-800', palmRejectEnabled);
+      btn.classList.toggle('bg-slate-100', !palmRejectEnabled);
+      btn.classList.toggle('dark:bg-slate-800', !palmRejectEnabled);
+      btn.classList.toggle('text-slate-600', !palmRejectEnabled);
+    }
+    document.getElementById('studio-palm-toggle-btn')?.addEventListener('click', () => {
+      palmRejectEnabled = !palmRejectEnabled;
+      updatePalmToggleUI();
+      showToast(palmRejectEnabled ? 'تم تفعيل منع راحة اليد (القلم يرسم فقط)' : 'تم السماح بالرسم بالإصبع والقلم معاً', 'info');
+    });
+    updatePalmToggleUI();
+
+    function clearHoldSnapTimer() {
+      if (holdSnapTimer) { clearTimeout(holdSnapTimer); holdSnapTimer = null; }
+    }
+    function applyHighlighterSnapLine() {
+      if (!isDrawing || !stroke || stroke.tool !== 'highlighter' || stroke.snapped) return;
+      const dx = stroke.last.x - startX;
+      const dy = stroke.last.y - startY;
+      if (Math.hypot(dx, dy) < 25) return;
+      let ex = stroke.last.x, ey = stroke.last.y;
+      if (Math.abs(dy) <= Math.abs(dx) * 0.28) ey = startY; // lock horizontal along text line
+      liveCtx.clearRect(0, 0, CANVAS_W, CANVAS_H);
+      liveCtx.beginPath();
+      liveCtx.strokeStyle = currentColor;
+      liveCtx.lineWidth = stroke.width;
+      liveCtx.lineCap = 'round';
+      liveCtx.lineJoin = 'round';
+      liveCtx.moveTo(startX, startY);
+      liveCtx.lineTo(ex, ey);
+      liveCtx.stroke();
+      stroke.last = { x: ex, y: ey };
+      stroke.mid = { x: ex, y: ey };
+      stroke.snapped = true;
+    }
+
     const FREEHAND = ['pen', 'highlighter', 'eraser'];
     const SHAPES = ['rect', 'arrow', 'mask'];
 
@@ -9643,9 +9717,19 @@ function bindLectureCardButtons(container) {
     }
 
     drawCanvas.addEventListener('pointerdown', (e) => {
+      if (e.pointerType === 'pen' && !stylusDetected) {
+        stylusDetected = true;
+        updatePalmToggleUI();
+        if (typeof showToast === 'function') showToast('تم اكتشاف القلم — تفعيل الضغط ومنع راحة اليد تلقائياً', 'info');
+      }
+      // Auto Palm Rejection: once stylus is active, ignore accidental finger/palm touches for freehand drawing
+      if (stylusDetected && palmRejectEnabled && e.pointerType === 'touch' && FREEHAND.includes(currentTool)) {
+        return;
+      }
       activeDrawPointers.add(e.pointerId);
       // If 2+ fingers are touching, cancel any accidental mark and let pinch-to-zoom handle it!
       if (activeDrawPointers.size >= 2 || isPinchingGesture) {
+        clearHoldSnapTimer();
         cancelActiveStrokeForPinch();
         return;
       }
@@ -9693,8 +9777,26 @@ function bindLectureCardButtons(container) {
 
       if (FREEHAND.includes(stroke.tool)) {
         const ctx = stroke.tool === 'eraser' ? drawCtx : liveCtx;
+        if (stroke.tool === 'highlighter' && stroke.snapped) {
+          // Allow adjusting the straight highlight endpoint while still holding after snap
+          const p = strokePos(e);
+          let ex = p.x, ey = p.y;
+          if (Math.abs(ey - startY) <= Math.abs(ex - startX) * 0.28) ey = startY;
+          liveCtx.clearRect(0, 0, CANVAS_W, CANVAS_H);
+          liveCtx.beginPath();
+          liveCtx.moveTo(startX, startY);
+          liveCtx.lineTo(ex, ey);
+          liveCtx.stroke();
+          stroke.last = { x: ex, y: ey };
+          stroke.mid = { x: ex, y: ey };
+          return;
+        }
         let events = e.getCoalescedEvents ? e.getCoalescedEvents() : [];
         if (!events.length) events = [e];
+        const usePressure = stroke.tool === 'pen' && e.pointerType === 'pen' && e.pressure > 0;
+        if (usePressure) {
+          ctx.lineWidth = Math.max(1.2, stroke.width * (0.45 + Math.min(1, e.pressure) * 1.15));
+        }
         ctx.beginPath();
         ctx.moveTo(stroke.mid.x, stroke.mid.y);
         for (const ev of events) {
@@ -9705,6 +9807,10 @@ function bindLectureCardButtons(container) {
           stroke.mid = mid;
         }
         ctx.stroke();
+        if (stroke.tool === 'highlighter') {
+          clearHoldSnapTimer();
+          holdSnapTimer = setTimeout(applyHighlighterSnapLine, 450);
+        }
         return;
       }
 
@@ -9724,6 +9830,7 @@ function bindLectureCardButtons(container) {
     });
 
     function finishStroke(e) {
+      clearHoldSnapTimer();
       if (e && e.pointerId !== undefined) activeDrawPointers.delete(e.pointerId);
       if (isPinchingGesture) {
         isDrawing = false;
@@ -17795,7 +17902,7 @@ show(list);
     box.id = 'fb-account-box';
     box.className = 'space-y-2 my-3';
     box.innerHTML = `${staff ? `<button id="fb-members" class="${primary}">طلبات التسجيل والأعضاء</button>` : ''}
-      <button id="fb-logout" class="w-full py-2.5 rounded-xl bg-rose-600 text-white text-sm font-extrabold">تسجيل الخروج من الحساب</button><p id="fb-app-version-label" class="text-center text-[11px] text-slate-500">الإصدار ${window.__APP_VERSION || 91}</p>`;
+      <button id="fb-logout" class="w-full py-2.5 rounded-xl bg-rose-600 text-white text-sm font-extrabold">تسجيل الخروج من الحساب</button><p id="fb-app-version-label" class="text-center text-[11px] text-slate-500">الإصدار ${window.__APP_VERSION || 92}</p>`;
     // الممثل يرى لوحة التحكم بدل صفحة الحساب
     $(staff ? 'view-admin' : 'view-account')?.prepend(box);
     if (window.__isOwner) {
@@ -22111,7 +22218,7 @@ if (reps) html += `<p>المسؤول عن الموافقة: <b>${h(reps.map(r =>
 <script>
 /* ===== In-App Forced Update Checker (Firestore config/app_version) ===== */
 (function () {
-  const LOCAL_APP_VERSION = 91;
+  const LOCAL_APP_VERSION = 92;
   window.__APP_VERSION = LOCAL_APP_VERSION;
   const docRef = () => window.firebase?.firestore?.().collection('config').doc('app_version');
 
