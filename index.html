@@ -3338,7 +3338,7 @@ body:has(#studio-fs-topbar:not(.hidden):not(.opacity-0)) #studio-fs-menu-btn { o
             <div class="space-y-1">
               <div class="text-sm font-extrabold text-slate-900 dark:text-white">إصدار المنصة وإشعار التحديث الفوري</div>
               <p class="text-[11px] text-slate-500 dark:text-slate-400 leading-5">
-                بعد رفع <span dir="ltr" class="font-mono">index.html</span> جديد، زِد رقم الإصدار هنا حتى يظهر لكل الطلاب شريط <b>«يوجد تحديث جديد — تحديث الآن»</b> ويمسح الكاش تلقائياً. (الإصدار الحالي بالملف: <b class="en-text">92</b>)
+                بعد رفع <span dir="ltr" class="font-mono">index.html</span> جديد، زِد رقم الإصدار هنا حتى يظهر لكل الطلاب شريط <b>«يوجد تحديث جديد — تحديث الآن»</b> ويمسح الكاش تلقائياً. (الإصدار الحالي بالملف: <b class="en-text">93</b>)
               </p>
             </div>
             <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
@@ -9693,7 +9693,7 @@ function bindLectureCardButtons(container) {
       const dy = stroke.last.y - startY;
       if (Math.hypot(dx, dy) < 25) return;
       let ex = stroke.last.x, ey = stroke.last.y;
-      if (Math.abs(dy) <= Math.abs(dx) * 0.28) ey = startY; // lock horizontal along text line
+      if (Math.abs(dy) <= Math.abs(dx) * 0.32) ey = startY; // lock horizontal along text line
       liveCtx.clearRect(0, 0, CANVAS_W, CANVAS_H);
       liveCtx.beginPath();
       liveCtx.strokeStyle = currentColor;
@@ -9706,6 +9706,7 @@ function bindLectureCardButtons(container) {
       stroke.last = { x: ex, y: ey };
       stroke.mid = { x: ex, y: ey };
       stroke.snapped = true;
+      try { navigator.vibrate?.(15); } catch (_) {}
     }
 
     const FREEHAND = ['pen', 'highlighter', 'eraser'];
@@ -9781,7 +9782,7 @@ function bindLectureCardButtons(container) {
           // Allow adjusting the straight highlight endpoint while still holding after snap
           const p = strokePos(e);
           let ex = p.x, ey = p.y;
-          if (Math.abs(ey - startY) <= Math.abs(ex - startX) * 0.28) ey = startY;
+          if (Math.abs(ey - startY) <= Math.abs(ex - startX) * 0.32) ey = startY;
           liveCtx.clearRect(0, 0, CANVAS_W, CANVAS_H);
           liveCtx.beginPath();
           liveCtx.moveTo(startX, startY);
@@ -9808,8 +9809,12 @@ function bindLectureCardButtons(container) {
         }
         ctx.stroke();
         if (stroke.tool === 'highlighter') {
-          clearHoldSnapTimer();
-          holdSnapTimer = setTimeout(applyHighlighterSnapLine, 450);
+          const cur = stroke.last;
+          if (!stroke.holdAnchor || Math.hypot(cur.x - stroke.holdAnchor.x, cur.y - stroke.holdAnchor.y) > 12) {
+            stroke.holdAnchor = { x: cur.x, y: cur.y };
+            clearHoldSnapTimer();
+            holdSnapTimer = setTimeout(applyHighlighterSnapLine, 350);
+          }
         }
         return;
       }
@@ -17902,7 +17907,7 @@ show(list);
     box.id = 'fb-account-box';
     box.className = 'space-y-2 my-3';
     box.innerHTML = `${staff ? `<button id="fb-members" class="${primary}">طلبات التسجيل والأعضاء</button>` : ''}
-      <button id="fb-logout" class="w-full py-2.5 rounded-xl bg-rose-600 text-white text-sm font-extrabold">تسجيل الخروج من الحساب</button><p id="fb-app-version-label" class="text-center text-[11px] text-slate-500">الإصدار ${window.__APP_VERSION || 92}</p>`;
+      <button id="fb-logout" class="w-full py-2.5 rounded-xl bg-rose-600 text-white text-sm font-extrabold">تسجيل الخروج من الحساب</button><p id="fb-app-version-label" class="text-center text-[11px] text-slate-500">الإصدار ${window.__APP_VERSION || 93}</p>`;
     // الممثل يرى لوحة التحكم بدل صفحة الحساب
     $(staff ? 'view-admin' : 'view-account')?.prepend(box);
     if (window.__isOwner) {
@@ -22218,7 +22223,7 @@ if (reps) html += `<p>المسؤول عن الموافقة: <b>${h(reps.map(r =>
 <script>
 /* ===== In-App Forced Update Checker (Firestore config/app_version) ===== */
 (function () {
-  const LOCAL_APP_VERSION = 92;
+  const LOCAL_APP_VERSION = 93;
   window.__APP_VERSION = LOCAL_APP_VERSION;
   const docRef = () => window.firebase?.firestore?.().collection('config').doc('app_version');
 
